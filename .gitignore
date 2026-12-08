@@ -1,0 +1,38 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+htmlcov/
+.benchmarks/
+
+# Docs
+site/
+
+# Benchmarks / caches
+.llm_cache/
+benchmarks/results/*.parquet
+
+# Node
+node_modules/
+.next/
+demo/web/.env*
+
+# OS / editor
+.DS_Store
+.idea/
+
+# Working docs (local only)
+PLAN.md
+CLAUDE.md

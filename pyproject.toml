@@ -1,0 +1,86 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "contextanvil"
+version = "0.0.0"
+description = "Hammer your LLM context down to size, without losing what matters."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pydantic>=2",
+    "pyyaml",
+    "tiktoken",
+    "numpy",
+]
+
+[project.optional-dependencies]
+hf = ["tokenizers", "huggingface_hub"]
+embed = ["sentence-transformers"]
+rerank = ["sentence-transformers", "onnxruntime", "optimum"]
+lingua = ["llmlingua"]
+llm = ["litellm", "diskcache"]
+otel = ["opentelemetry-api", "opentelemetry-sdk"]
+langgraph = ["langgraph"]
+proxy = ["fastapi", "uvicorn", "httpx", "sse-starlette", "litellm"]
+all = [
+    "tokenizers", "huggingface_hub",
+    "sentence-transformers", "onnxruntime", "optimum",
+    "llmlingua",
+    "litellm", "diskcache",
+    "opentelemetry-api", "opentelemetry-sdk",
+    "langgraph",
+    "fastapi", "uvicorn", "httpx", "sse-starlette",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "pytest-benchmark",
+    "hypothesis",
+    "ruff",
+    "pyright",
+    "mkdocs-material",
+    "mkdocstrings[python]",
+    "pre-commit",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contextanvil"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not integration'"
+markers = ["integration: needs real models or network (skipped by default)"]
+
+[tool.coverage.run]
+source = ["src/contextanvil"]
+
+[tool.ruff.format]
+exclude = ["*.md"]

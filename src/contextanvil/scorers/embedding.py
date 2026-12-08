@@ -1,0 +1,1 @@
+"""EmbeddingScorer (optional extra: embed)."""

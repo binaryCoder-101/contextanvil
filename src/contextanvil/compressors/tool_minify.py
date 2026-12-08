@@ -1,0 +1,1 @@
+"""ToolMinifyCompressor: shrink tool schemas."""
