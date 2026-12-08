@@ -36,3 +36,5 @@ demo/web/.env*
 # Working docs (local only)
 PLAN.md
 CLAUDE.md
+.tiktoken-cache/
+STUDY.md

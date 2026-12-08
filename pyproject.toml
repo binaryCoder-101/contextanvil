@@ -75,8 +75,8 @@ pythonVersion = "3.11"
 typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-m 'not integration'"
+testpaths = ["tests", "src"]
+addopts = "-m 'not integration' --doctest-modules"
 markers = ["integration: needs real models or network (skipped by default)"]
 
 [tool.coverage.run]
