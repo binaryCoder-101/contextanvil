@@ -108,3 +108,38 @@ def test_preset_budget() -> None:
     large = preset_budget("gpt-4o")
     assert large is not None and large.reserve_output == 4_096
     assert preset_budget("unknown-model") is None
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"scoring": {"history_recency_weight": 0, "history_similarity_weight": 0}},
+        {"compression": {"truncate_ratios": [0.5], "truncate_utility_factors": [0.6, 0.3]}},
+        {"compression": {"truncate_ratios": [1.5], "truncate_utility_factors": [0.6]}},
+        {"compression": {"truncate_ratios": [0.5], "truncate_utility_factors": [1.6]}},
+        {"doc_template": "<doc>{id}</doc>"},
+        {"docs_role": "assistant"},
+        {"history": {"recent_min_score": 2}},
+    ],
+    ids=[
+        "zero-weights",
+        "ratio-length",
+        "ratio-range",
+        "utility-range",
+        "no-text",
+        "role",
+        "floor",
+    ],
+)
+def test_m2_settings_are_validated(data: dict[str, object]) -> None:
+    with pytest.raises(ConfigError):
+        AssemblerConfig.from_dict(data)
+
+
+def test_m2_settings_defaults() -> None:
+    cfg = AssemblerConfig()
+    assert cfg.scoring.half_life_turns == 6
+    assert cfg.compression.truncate_ratios == (0.5, 0.25)
+    assert cfg.compression.minify_utility_factor == 0.85
+    assert cfg.history.recent_min_score == 0.9
+    assert cfg.docs_role == "user"

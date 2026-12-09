@@ -12,8 +12,7 @@ test:
 	uv run pytest
 
 test-props:
-	# Exit code 5 = no tests collected (none until Milestone 2).
-	uv run pytest tests/property || [ $$? -eq 5 ]
+	uv run pytest tests/property --hypothesis-profile=thorough --hypothesis-show-statistics
 
 # Calls LLMs unless --fake-llm is used. ASK BEFORE RUNNING with a real backend.
 bench-smoke:

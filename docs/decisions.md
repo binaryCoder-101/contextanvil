@@ -38,3 +38,66 @@ One short entry per place where the spec was ambiguous and a choice was made.
 14. **tiktoken data.** tiktoken downloads its public BPE files once and caches them. Tests
     need them; CI caches them in `TIKTOKEN_CACHE_DIR`. No other network access in tests.
 15. **Doctests** in `src/` run as part of `make test`, so docstring examples stay correct.
+
+## M2: Allocator, ordering, report, heuristic scorers
+
+16. **Allocation units.** Items sharing a `group` (within one section) become one unit with
+    two options: every member FULL, or every member DROPPED (no DROPPED if any member is
+    pinned). Group utility = sum of member scores; group score = highest member score.
+17. **No zero-value upgrades.** The allocator only applies upgrades that add utility, so an
+    item with score 0 is dropped even when budget is left over. Irrelevant context is
+    noise, and the report says "low relevance (0.00)".
+18. **Greedy refinements.** Plain ratio-greedy reached 0.05 of optimal on some random inputs.
+    Three standard refinements were added (see `allocator/greedy.py`): (A) re-plan a unit's
+    smaller upgrades when its big step stops fitting; (B) re-run greedy seeded with one
+    upgrade chosen first (every seed when there are ≤ 16 units, else only the most useful
+    one); (C) for ≤ 16 units, a local search that moves one unit to a cheaper option and
+    refills. Cost: about 2 ms for 200 units, about 3.5 ms at 16 units.
+19. **Property 6 gap (reported, threshold not loosened).** Over about 8,800 random
+    instances with ≤ 12 items, greedy averages 99.9% of the exact optimum and was never below
+    0.87. The property test passes 1000 Hypothesis examples on 5 different seeds. A
+    20,000-example search does find rare constructed cases at 0.75–0.81, e.g. two 1-token
+    items that each block one of two 144-token upgrades that exactly fill the budget; fixing
+    those needs exact search. The default (CI) Hypothesis profile is derandomized so CI is
+    stable; `make test-props` searches randomly and may surface such a case.
+20. **Recent history.** The last `keep_recent_turns` turns get a score floor of
+    `history.recent_min_score` (0.9) rather than being pinned. Collapsing older turns into a
+    summary group needs the LLM summarizer and is deferred to M4; until then older messages
+    are separate items (partial keeps by per-message score).
+21. **Lexical scoring.** BM25 with k1=1.5, b=0.75, IDF over the items scored together,
+    max-normalized so the best item in a section gets 1.0. Words are lowercased, split on
+    punctuation, underscores and camelCase, stripped of stopwords (including filler verbs
+    such as "get", common in tool names), and plurals are stemmed. Scores are rounded to 6
+    decimals so floating-point noise cannot change decisions across machines.
+22. **Pinned items, system and query score 1.0.** A failing scorer gives its items 0.5 and a
+    warning; timeouts arrive with the model-based scorers in M4.
+23. **Docs rendering.** All kept docs go into one message (role `docs_role`, default
+    `user`). `doc_template` must contain `{text}`; `{id}` and `{text}` are replaced with a
+    regex, so braces inside documents are safe. Each doc is costed as its block plus the
+    separator; the docs message overhead and the reply priming are reserved up front.
+24. **Exact recount.** After rendering, the prompt is counted exactly. If it ever exceeds
+    the budget (an estimate was off), the lowest-scored non-pinned unit is dropped and the
+    prompt re-rendered until it fits, with a warning. This is the final budget guarantee.
+25. **Truncation** works on characters and snaps cuts to word boundaries; a variant is only
+    kept if it is strictly cheaper than FULL once rendered. Docs under 40 tokens are not
+    truncated.
+26. **Tool minification** drops `description`, `title` and `examples` keywords, shortens the
+    tool description to its first sentence, and removes enums with more than 10 values
+    entirely (rather than truncating them, which would forbid valid values).
+27. **Tool order.** `cache_friendly` sorts tools by name; `relevance` sorts by score.
+28. **Report additions** beyond §5.8: `tokenizer`, `tokens_overhead` (chat-format tokens),
+    a typed `SectionStats` per section (all five sections always present) and `counts()`.
+29. **Exact solver** returns the best utility only (enough to measure the gap), using DP
+    over tokens; section minimums are hard constraints there.
+30. **`abuild`** runs `build` in a worker thread for now; concurrent I/O comes in M4.
+31. **Performance tests** compare the benchmark median against the target times
+    `CONTEXTANVIL_PERF_FACTOR` (CI sets 3 because shared runners are slower).
+
+### Open question for the benchmarks (M3)
+
+The objective (sum of score × utility factor) ignores item size, so many short, slightly
+relevant items can outbid one long, very relevant item. In `examples/02_support_bot.py` at
+900 tokens, twenty old small-talk messages (score 0.13–0.38, ~10 tokens each) beat the
+`issue_refund` tool (score 1.0, 68 tokens minified) until a tools minimum was set. Options
+to evaluate with benchmarks: a minimum score below which items are dropped, utility that
+grows with item size, or a lower recency weight for old turns.

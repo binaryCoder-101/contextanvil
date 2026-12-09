@@ -14,6 +14,7 @@ jobs:
         python-version: ["3.11", "3.12", "3.13"]
     env:
       TIKTOKEN_CACHE_DIR: ${{ github.workspace }}/.tiktoken-cache
+      CONTEXTANVIL_PERF_FACTOR: "3"  # shared CI runners are slower than a laptop
     steps:
       - uses: actions/checkout@v4
       - name: Cache tiktoken encodings

@@ -9,10 +9,10 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal, Self, cast
 
 import yaml  # pyright: ignore[reportMissingModuleSource]
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from contextanvil.budget import Budget
 from contextanvil.errors import ConfigError
@@ -73,6 +73,54 @@ class HistoryConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     keep_recent_turns: int = Field(default=4, ge=0)
+    """The last N turns are high-priority items."""
+    recent_min_score: float = Field(default=0.9, ge=0.0, le=1.0)
+    """Score floor applied to messages in the recent turns."""
+
+
+class ScoringConfig(BaseModel):
+    """Settings for the heuristic scorers."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    half_life_turns: float = Field(default=6.0, gt=0)
+    """Recency score halves every this many turns."""
+    history_recency_weight: float = Field(default=0.6, ge=0)
+    history_similarity_weight: float = Field(default=0.4, ge=0)
+    tools_always_include: tuple[str, ...] = ()
+    """Tool names that always get score 1.0."""
+
+    @model_validator(mode="after")
+    def _check_weights(self) -> Self:
+        if self.history_recency_weight + self.history_similarity_weight <= 0:
+            raise ValueError("history weights must not both be zero")
+        return self
+
+
+class CompressionConfig(BaseModel):
+    """Settings for the compressors. Utility factors are estimates the benchmarks can tune."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = True
+    truncate_ratios: tuple[float, ...] = (0.5, 0.25)
+    """Fractions of a document's length to keep (head and tail)."""
+    truncate_utility_factors: tuple[float, ...] = (0.6, 0.35)
+    truncate_min_tokens: int = Field(default=40, ge=0)
+    """Documents shorter than this are never truncated."""
+    minify_utility_factor: float = Field(default=0.85, ge=0.0, le=1.0)
+    minify_max_enum: int = Field(default=10, ge=0)
+    """Enums with more values than this are removed from minified tool schemas."""
+
+    @model_validator(mode="after")
+    def _check_truncation(self) -> Self:
+        if len(self.truncate_ratios) != len(self.truncate_utility_factors):
+            raise ValueError("truncate_ratios and truncate_utility_factors must have equal length")
+        if any(not 0 < r < 1 for r in self.truncate_ratios):
+            raise ValueError("truncate_ratios must be between 0 and 1 (exclusive)")
+        if any(not 0 <= u <= 1 for u in self.truncate_utility_factors):
+            raise ValueError("truncate_utility_factors must be between 0 and 1")
+        return self
 
 
 class AssemblerConfig(BaseModel):
@@ -89,9 +137,21 @@ class AssemblerConfig(BaseModel):
     model: str | None = None
     budget: Budget | None = None
     history: HistoryConfig = Field(default_factory=HistoryConfig)
+    scoring: ScoringConfig = Field(default_factory=ScoringConfig)
+    compression: CompressionConfig = Field(default_factory=CompressionConfig)
     ordering: Literal["cache_friendly", "relevance"] = "cache_friendly"
     doc_template: str = DEFAULT_DOC_TEMPLATE
+    """Template for one document. ``{id}`` and ``{text}`` are replaced."""
+    docs_role: Literal["system", "user"] = "user"
+    """Role of the single message that carries all selected documents."""
     scorer_timeout_s: float = Field(default=2.0, gt=0)
+
+    @field_validator("doc_template")
+    @classmethod
+    def _check_template(cls, value: str) -> str:
+        if "{text}" not in value:
+            raise ValueError("doc_template must contain {text}")
+        return value
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> AssemblerConfig:
