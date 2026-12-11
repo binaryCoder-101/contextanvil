@@ -146,6 +146,23 @@ always consecutive (the M0 entries were written down after M2).
 30. **`abuild`** runs `build` in a worker thread for now; concurrent I/O comes in M4.
 31. **Performance tests** compare the benchmark median against the target times
     `CONTEXTANVIL_PERF_FACTOR` (CI sets 3 because shared runners are slower).
+51. **Objective.** The allocator maximizes the sum of `score x utility factor` over the
+    chosen options: the simplest objective a knapsack solver handles directly. Known weakness:
+    it ignores item size, so many short, mildly relevant items can outbid one longer, highly
+    relevant item (see the open question below).
+52. **Default ordering `cache_friendly`.** System, then older history, the docs message,
+    recent history, the query; tools by name; docs placed best-at-the-edges. Stable content
+    first maximizes the identical prompt prefix that providers can cache; edges-first
+    counters "lost in the middle". `relevance` is available for providers without caching.
+53. **Search-size cut-off.** All seeds and the local search run only for at most 16 units
+    (`SEED_ALL_MAX_UNITS`); above that, only the single most useful seed. Seeding with pairs
+    of upgrades was tried and removed: about 10 ms for 8 units, for little gain.
+54. **Allocator data types** (`AllocOption`, `AllocUnit`, `Allocation`) are frozen dataclasses
+    (`slots=True` for the first two), not Pydantic models, because they are created on the
+    hot path and need no validation of user input.
+55. **Deterministic tie-breaking.** Heap entries are ordered by value per token, then score,
+    then unit id, then insertion sequence; fill and minimum passes sort by (score, id). Equal
+    values therefore never depend on insertion details.
 
 ### Open question for the benchmarks (M3)
 
