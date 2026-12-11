@@ -70,6 +70,28 @@ always consecutive (the M0 entries were written down after M2).
 14. **tiktoken data.** tiktoken downloads its public BPE files once and caches them. Tests
     need them; CI caches them in `TIKTOKEN_CACHE_DIR`. No other network access in tests.
 15. **Doctests** in `src/` run as part of `make test`, so docstring examples stay correct.
+43. **Frozen models, unknown keys forbidden.** `Item`, `Variant`, `Budget`, `SectionLimit` and
+    the config models are immutable (`frozen=True`); "changes" are copies via `model_copy`.
+    Config models use `extra="forbid"` so typos fail instead of being ignored.
+44. **Hashes.** SHA-1 for content ids and cache keys (stable across runs, fast; not a
+    security use). SHA-256 truncated to 16 hex digits for `config_hash`. Python's `hash()`
+    is not used because it changes between processes.
+45. **Error hierarchy.** Every error derives from `ContextAnvilError`; `ConfigError` and
+    `InputError` are also `ValueError`s and `MissingExtraError` is also an `ImportError`, so
+    existing `except` clauses for the built-in types still catch them.
+46. **Token-count cache.** One process-wide, thread-safe `LRUCache` of 200,000 entries,
+    keyed by `("tokens:<tokenizer name>:<text|message|tool>", sha1(payload))`. Only the outer
+    `count_*` call is cached. Disk and Redis backends come in M5.
+47. **Model names → tokenizers** use an ordered prefix table (longer prefixes such as
+    `gpt-4o` before `gpt-4`), after stripping provider prefixes like `openai/`. Context
+    windows use the longest matching prefix. Dated model versions need no extra entries.
+48. **Tokenizer design.** `Tokenizer` is a `Protocol`; `BaseTokenizer` (an ABC) implements
+    message and tool counting on top of `count_text`; `CachedTokenizer` wraps any tokenizer.
+    A new tokenizer only implements `name` and `count_text`.
+49. **Inputs are deep-copied** during normalization, so later changes to the caller's dicts
+    can't change the items.
+50. **Heuristic ratio.** 3.5 characters per token plus 10% (PLAN §5.2), not the "chars/4" in
+    PLAN's file-tree comment: 4 under-counts more often, which risks the budget guarantee.
 
 ## M2: Allocator, ordering, report, heuristic scorers
 
