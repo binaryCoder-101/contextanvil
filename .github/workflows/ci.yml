@@ -34,6 +34,8 @@ jobs:
       - name: Ruff format
         run: uv run ruff format --check .
       - name: Pyright
-        run: uv run pyright
+        # `tokenizers` (extra `hf`) is added only for this step, so the tests below still
+        # prove the core works without any extras installed.
+        run: uv run --with tokenizers pyright
       - name: Tests
         run: uv run pytest
