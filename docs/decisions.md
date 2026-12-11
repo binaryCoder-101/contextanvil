@@ -1,6 +1,38 @@
 # Decisions
 
 One short entry per place where the spec was ambiguous and a choice was made.
+Numbers are stable ids in the order entries were recorded, so a milestone's entries are not
+always consecutive (the M0 entries were written down after M2).
+
+## M0: Scaffold
+
+32. **src layout.** The package lives in `src/contextanvil/`, so tests import the installed
+    package rather than the folder on disk, and packaging mistakes show up in tests.
+33. **uv + hatchling.** uv creates the environment, resolves and locks versions (`uv.lock`)
+    and runs commands, all in one fast tool; hatchling builds the package.
+34. **Light core, heavy features in extras.** Core is `pydantic`, `pyyaml`, `tiktoken`,
+    `numpy` (PLAN §3.1). Every heavy feature has its own extra; `all` lists them all for
+    development. Extras are imported lazily so `import contextanvil` never needs them.
+35. **Dev tools in a dependency group**, not an extra: groups are never published, so users
+    can't install test tooling by accident.
+36. **ruff for lint and format**, line length 100, rule families E, F, W, I, B, UP, SIM, RUF.
+    `*.md` is excluded from formatting because ruff format rewrote code blocks in Markdown.
+37. **pyright strict on `src/` only.** Strict mode leaves no untyped values in the library;
+    tests are not type-checked, to keep them quick to write.
+38. **CI matrix 3.11, 3.12, 3.13 with `fail-fast: false`**, so a version-specific failure is
+    visible on its own instead of cancelling the other jobs.
+39. **CI installs the core only.** The tests then prove the core works without extras.
+    Pyright gets the `hf` extra's types with `uv run --with tokenizers pyright`, which adds
+    the package for that step only. (Before this, CI failed on every push since M1: pyright
+    could not resolve the lazy import in `tokenizers/hf_tok.py`.) Rejected: installing extras
+    in CI (hides core-needs-extra bugs; `all` pulls in torch) and `# pyright: ignore` comments
+    (switch off checking).
+40. **Working documents stay local.** `PLAN.md`, `CLAUDE.md` and `STUDY.md` are in
+    `.gitignore`; `REVISIT.md` is in `.git/info/exclude`.
+41. **Portfolio scope.** MIT license; no code of conduct, security policy, contributing guide,
+    issue or PR templates.
+42. **pre-commit** runs `ruff --fix` and `ruff-format` at commit time. It is opt-in per clone
+    (`uv run pre-commit install`); CI is the real gate.
 
 ## M1: Data model, tokenizers, normalization
 
