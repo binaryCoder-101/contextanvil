@@ -44,7 +44,9 @@ class LRUCache:
         with self._lock:
             full_key = (namespace, key)
             if full_key not in self._data:
+                # Cache Miss
                 return None
+            # Cache Hit
             self._data.move_to_end(full_key)
             return self._data[full_key]
 
