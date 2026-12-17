@@ -172,3 +172,56 @@ relevant items can outbid one long, very relevant item. In `examples/02_support_
 `issue_refund` tool (score 1.0, 68 tokens minified) until a tools minimum was set. Options
 to evaluate with benchmarks: a minimum score below which items are dropped, utility that
 grows with item size, or a lower recency weight for old turns.
+
+## M2.5: Modular system prompt, routing, overflow hardening
+
+56. **When a system prompt is modular.** Only if the `system` list contains a string or dict.
+    A list of only `Item` objects keeps its M2 output (one message per item), because merging
+    them would change existing prompts. One existing test case had to change: it expected
+    `system=["not an item"]` to raise `InputError`, which §5.14 makes valid. It now uses `[123]`.
+57. **Module costs.** With two or more modules, each costs its text plus the separator, and the
+    message itself is counted once as overhead (the same method as docs). A single module is
+    costed as a whole message, so `["text"]` gives exactly the same result as `"text"`.
+58. **Stable prefix.** `cache_friendly` order: required stable modules, optional stable ones,
+    then the rest. Only the first group is guaranteed not to change between queries, because
+    an optional module can be dropped. Rejected: promising it for every stable module, as
+    §5.14 first said; it can't be kept.
+59. **Optional module scores** use the route configured for docs, over the optional modules
+    only. Module settings live next to the items (`NormalizedInput.modules`), not in the
+    user's `metadata`. Unknown keys raise `InputError`, so a typo like `requird` can't
+    silently turn an optional module into a required one.
+60. **Only optional modules are truncated.** Cutting the middle out of a required instruction
+    could remove the rule itself.
+61. **Routing never makes a feasible request fail.** If pinned items or a section minimum don't
+    fit the route's limits, the build is repeated with the default profile and a warning. A
+    minimum counts as "does not fit" only if the total budget blocks it; too little content or
+    a section maximum is not the route's fault. Cost: such a request is assembled twice.
+62. **Limits can only get tighter.** Maximum: the smaller of configured and route. Minimum: the
+    larger, but never above the maximum. Switching a section off also cancels its minimum.
+    `budget_scale` must be in (0, 1].
+63. **Verified context windows.** Windows were read from the providers' model pages on
+    2026-12-17. Only an exact name or dated snapshot, with no provider prefix or with
+    `openai/` or `anthropic/`, can raise `ConfigError`; a name like `azure/gpt-4` is chosen by
+    the user and may be another model. Other names keep a longest-prefix estimate, used for
+    default budgets only. Known gap: some models also limit *input* (e.g. GPT-5: 272,000 of
+    400,000), and that is not checked.
+64. **Router timeout.** Routers other than the built-in noop and rules run in a daemon thread;
+    after `timeout_ms` the answer is ignored. Python can't stop a thread, so it finishes in
+    the background. Models load, and the zero-shot model runs once, in the constructor. A
+    timeout is the one exception to "same input, same output", and always adds a warning.
+65. **Extra `route` = `transformers` + `torch`**, because `transformers` does not install
+    `torch`. Model libraries are imported with `importlib`, so strict pyright passes in CI
+    without them.
+66. **Repair rule: lowest value per token.** Frees the needed tokens for the least lost value.
+    The whole item is dropped, not shortened, to keep the rare repair path simple.
+67. **`route` timing only if routing is on**, so a default report looks as before.
+    `budget_available` stays the configured limit; the new `budget_effective` is the limit
+    after `budget_scale`.
+68. **Rules.** The first matching rule wins and has confidence 1.0; no match gives the default
+    profile. Keywords match whole words. `default` means "no overrides" and can't be redefined.
+69. **Embedding confidence** = share of the vote x mean similarity of the winning examples, with
+    3 neighbours. Similarity alone is not enough: unrelated sentences still score around 0.5
+    with the default model. In a trial with 7 queries, both wrong or meaningless matches got
+    less than 0.6 and so would use the default profile. M3 measures this properly.
+70. **`examples_file`** is merged into `examples` when the config loads, so the config hash
+    covers the examples themselves. The path is relative to the working directory.

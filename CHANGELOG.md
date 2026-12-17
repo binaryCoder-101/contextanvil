@@ -24,3 +24,25 @@ All notable changes to this project are documented here. The format follows
 - Exact recount after rendering, so the prompt never exceeds the budget.
 - Property tests (Hypothesis) and performance tests (pytest-benchmark).
 - Examples `01_quickstart.py` and `02_support_bot.py` (offline).
+- Milestone 2.5: modular system prompts. `system` also accepts a list of strings and dicts
+  (`id`, `text`, `required`, `priority`, `stable`). Optional modules are scored per query and
+  can be shortened or dropped; required stable modules form an unchanging prefix.
+- Pre-flight routing (off by default): `NoopRouter`, `RuleRouter`, `EmbeddingRouter` (extra
+  `embed`) and `ZeroShotRouter` (new extra `route`), configured under `routing:` with
+  profiles that switch sections off, tighten limits, scale the budget or give a model hint.
+  New `router=` argument, `result.route`, `report.route` and `report.budget_effective`.
+- Report: `per_section["system"]` splits its tokens into `required` and `optional`.
+- Context windows for current OpenAI and Claude models, checked against the providers' docs.
+- Example `05_routing.py` (offline).
+
+### Changed
+- A budget larger than a verified model's context window now raises `ConfigError`. For other
+  models the check is skipped and the report has a warning.
+- If the exact recount exceeds the budget, the item with the lowest value per token is
+  dropped (before: the lowest score).
+- `system=["text"]` is now a modular prompt; before, it raised `InputError`.
+
+### Fixed
+- Default budgets used wrong context windows for several models, e.g. `gpt-4-32k`,
+  `gpt-4-1106-preview` and `gpt-4-0125-preview` (were 8,192), `o1-mini`, `gpt-5-chat-latest`,
+  `gpt-5.4` and current Claude models.
