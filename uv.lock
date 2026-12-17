@@ -521,6 +521,8 @@ all = [
     { name = "sentence-transformers" },
     { name = "sse-starlette" },
     { name = "tokenizers" },
+    { name = "torch" },
+    { name = "transformers" },
     { name = "uvicorn" },
 ]
 embed = [
@@ -555,6 +557,10 @@ rerank = [
     { name = "onnxruntime" },
     { name = "optimum" },
     { name = "sentence-transformers" },
+]
+route = [
+    { name = "torch" },
+    { name = "transformers" },
 ]
 
 [package.dev-dependencies]
@@ -606,10 +612,14 @@ requires-dist = [
     { name = "tiktoken" },
     { name = "tokenizers", marker = "extra == 'all'" },
     { name = "tokenizers", marker = "extra == 'hf'" },
+    { name = "torch", marker = "extra == 'all'" },
+    { name = "torch", marker = "extra == 'route'" },
+    { name = "transformers", marker = "extra == 'all'" },
+    { name = "transformers", marker = "extra == 'route'" },
     { name = "uvicorn", marker = "extra == 'all'" },
     { name = "uvicorn", marker = "extra == 'proxy'" },
 ]
-provides-extras = ["hf", "embed", "rerank", "lingua", "llm", "otel", "langgraph", "proxy", "all"]
+provides-extras = ["hf", "embed", "route", "rerank", "lingua", "llm", "otel", "langgraph", "proxy", "all"]
 
 [package.metadata.requires-dev]
 dev = [

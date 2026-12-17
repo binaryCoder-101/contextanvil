@@ -29,6 +29,7 @@ dependencies = [
 [project.optional-dependencies]
 hf = ["tokenizers", "huggingface_hub"]
 embed = ["sentence-transformers"]
+route = ["transformers", "torch"]
 rerank = ["sentence-transformers", "onnxruntime", "optimum"]
 lingua = ["llmlingua"]
 llm = ["litellm", "diskcache"]
@@ -38,6 +39,7 @@ proxy = ["fastapi", "uvicorn", "httpx", "sse-starlette", "litellm"]
 all = [
     "tokenizers", "huggingface_hub",
     "sentence-transformers", "onnxruntime", "optimum",
+    "transformers", "torch",
     "llmlingua",
     "litellm", "diskcache",
     "opentelemetry-api", "opentelemetry-sdk",
