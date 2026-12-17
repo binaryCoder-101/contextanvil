@@ -10,16 +10,23 @@ Policies (PLAN §5.7):
 * ``relevance``: system → docs (best first) → history → query. Tools are sorted by score.
 
 History always stays in chronological order.
+
+A modular system prompt is rendered into one message. With ``cache_friendly``, required stable
+modules come first, then optional stable ones, then the rest; with ``relevance`` the modules
+keep their input order. Only the required stable modules are certain to be the same in every
+request: from the first optional module on, the text can depend on the query.
 """
 
 from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, TypeVar
 
+from contextanvil.config import SystemConfig
+from contextanvil.normalize import SystemModule
 from contextanvil.types import Content, Item, Section, VariantKind, canonical_json
 
 OrderingPolicy = Literal["cache_friendly", "relevance"]
@@ -56,6 +63,11 @@ def render_doc(template: str, doc_id: str, text: str) -> str:
     return _PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
 
 
+def render_module(item: Item, text: str, module: SystemModule, config: SystemConfig) -> str:
+    """One system module as it appears in the system message, with its header if enabled."""
+    return f"## {item.id}\n{text}" if config.module_headers and module.titled else text
+
+
 def to_message(item: Item, content: Content) -> dict[str, Any]:
     """The chat message for a system, history or query item."""
     if isinstance(content, dict):
@@ -87,6 +99,29 @@ def _position(placed: Placed) -> int:
     return position if isinstance(position, int) else 0
 
 
+def _module_group(module: SystemModule) -> int:
+    """0: never changes; 1: stable text that can be dropped; 2: text that may change."""
+    if not module.stable:
+        return 2
+    return 0 if module.required else 1
+
+
+def _system_messages(
+    placed: Sequence[Placed],
+    modules: Mapping[str, SystemModule],
+    config: SystemConfig,
+    policy: OrderingPolicy,
+) -> list[dict[str, Any]]:
+    if not modules:
+        return [to_message(p.item, p.content) for p in placed]
+    if not placed:
+        return []
+    if policy == "cache_friendly":
+        placed = sorted(placed, key=lambda p: _module_group(modules[p.item.id]))  # keeps ties
+    parts = [render_module(p.item, doc_text(p.content), modules[p.item.id], config) for p in placed]
+    return [{"role": "system", "content": config.separator.join(parts)}]
+
+
 def _by_score(placed: Placed) -> tuple[float, int, str]:
     return (-placed.score, _position(placed), placed.item.id)
 
@@ -102,17 +137,25 @@ def arrange(
     recent: frozenset[str] = frozenset(),
     doc_template: str = '<document id="{id}">\n{text}\n</document>',
     docs_role: str = "user",
+    modules: Mapping[str, SystemModule] | None = None,
+    system_config: SystemConfig | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Order kept items and render them into ``(messages, tools)``.
 
     ``placed`` may be in any order; the output depends only on the items, their scores and
-    positions, so it is deterministic.
+    positions, so it is deterministic. ``modules`` holds the settings of a modular system
+    prompt by item id; without it, every system item is its own message.
     """
     by_section: dict[Section, list[Placed]] = {section: [] for section in Section}
     for p in placed:
         by_section[p.item.section].append(p)
 
-    system = sorted(by_section[Section.SYSTEM], key=_position)
+    system = _system_messages(
+        sorted(by_section[Section.SYSTEM], key=_position),
+        modules or {},
+        system_config or SystemConfig(),
+        policy,
+    )
     history = sorted(by_section[Section.HISTORY], key=_position)
     query = by_section[Section.QUERY]
 
@@ -133,7 +176,7 @@ def arrange(
         old = [p for p in history if p.item.id not in recent]
         new = [p for p in history if p.item.id in recent]
         messages = [
-            *messages_of(system),
+            *system,
             *messages_of(old),
             *docs_message,
             *messages_of(new),
@@ -141,7 +184,7 @@ def arrange(
         ]
     else:
         messages = [
-            *messages_of(system),
+            *system,
             *docs_message,
             *messages_of(history),
             *messages_of(query),

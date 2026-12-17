@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from contextanvil.routing.base import RouteDecision
 from contextanvil.types import Section, VariantKind
 
 PREVIEW_CHARS = 200
@@ -27,7 +28,11 @@ class ItemDecision(BaseModel):
 
 
 class SectionStats(BaseModel):
-    """Token totals for one section, before and after assembly, with its limits."""
+    """Token totals for one section, before and after assembly, with its limits.
+
+    For the system section, ``required`` and ``optional`` split ``after`` into pinned and
+    optional parts. They are ``None`` for the other sections.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -35,6 +40,8 @@ class SectionStats(BaseModel):
     after: int
     min: int = 0
     max: int | None = None
+    required: int | None = None
+    optional: int | None = None
 
 
 class StageTiming(BaseModel):
@@ -51,6 +58,10 @@ class Report(BaseModel):
 
     ``tokens_after == sum(per_section[*].after) + tokens_overhead``, where the overhead is
     the per-message and reply-priming tokens of the chat format.
+
+    ``budget_available`` is the configured limit. ``budget_effective`` is the limit this
+    request was held to; it is lower if routing scaled the budget down. Section limits are the
+    ones in force for this request.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -59,6 +70,7 @@ class Report(BaseModel):
     tokenizer: str
     budget_total: int
     budget_available: int
+    budget_effective: int
     tokens_before: int
     tokens_after: int
     tokens_saved: int
@@ -68,6 +80,7 @@ class Report(BaseModel):
     timings: list[StageTiming]
     warnings: list[str]
     config_hash: str
+    route: RouteDecision | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The report as plain JSON-compatible Python data."""
@@ -96,9 +109,14 @@ class Report(BaseModel):
             f"Budget: {self.budget_available:,} tokens available of {self.budget_total:,}",
             f"Tokens: {self.tokens_before:,} -> {self.tokens_after:,} "
             f"(saved {self.tokens_saved:,}, {saved_pct:.1f}%)",
-            "",
-            f"{'Section':<9} {'Before':>8} {'After':>8} {'Min':>6} {'Max':>6}",
         ]
+        if self.route is not None and any(t.stage == "route" for t in self.timings):
+            hint = f", model hint {self.route.model_hint}" if self.route.model_hint else ""
+            lines.append(
+                f"Route: {self.route.profile} ({self.route.confidence:.2f}; {self.route.reason}), "
+                f"limit {self.budget_effective:,} tokens{hint}"
+            )
+        lines += ["", f"{'Section':<9} {'Before':>8} {'After':>8} {'Min':>6} {'Max':>6}"]
         for section, stats in self.per_section.items():
             maximum = "-" if stats.max is None else str(stats.max)
             minimum = str(stats.min) if stats.min else "-"

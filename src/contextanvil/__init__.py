@@ -11,6 +11,7 @@ from contextanvil.errors import (
     MissingExtraError,
 )
 from contextanvil.report import ItemDecision, Report, SectionStats, StageTiming
+from contextanvil.routing import Inventory, RouteDecision, Router
 from contextanvil.types import Item, Section, Variant, VariantKind
 
 __version__ = "0.0.0"
@@ -24,10 +25,13 @@ __all__ = [
     "ConfigError",
     "ContextAnvilError",
     "InputError",
+    "Inventory",
     "Item",
     "ItemDecision",
     "MissingExtraError",
     "Report",
+    "RouteDecision",
+    "Router",
     "Section",
     "SectionLimit",
     "SectionStats",

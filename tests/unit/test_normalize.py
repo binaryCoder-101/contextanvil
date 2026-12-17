@@ -64,9 +64,9 @@ def test_query_item_is_forced_pinned() -> None:
         {"query": 123},
         {"query": Item(section=Section.DOCS, content="q")},
         {"query": "q", "system": [Item(section=Section.DOCS, content="x")]},
-        {"query": "q", "system": ["not an item"]},
+        {"query": "q", "system": [123]},
     ],
-    ids=["query-int", "query-wrong-section", "system-wrong-section", "system-str-list"],
+    ids=["query-int", "query-wrong-section", "system-wrong-section", "system-int-list"],
 )
 def test_bad_system_or_query(kwargs: dict[str, Any]) -> None:
     with pytest.raises(InputError):

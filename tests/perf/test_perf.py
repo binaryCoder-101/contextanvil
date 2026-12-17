@@ -12,8 +12,10 @@ from typing import Any
 
 from pytest_benchmark.fixture import BenchmarkFixture
 
-from contextanvil import Assembler, Budget, Section
+from contextanvil import Assembler, Budget, Inventory, Section
 from contextanvil.allocator import AllocOption, AllocUnit, allocate_greedy
+from contextanvil.config import ProfileConfig, RoutingConfig, RuleConfig
+from contextanvil.routing import RuleRouter, run_router
 from contextanvil.types import VariantKind
 
 FACTOR = float(os.environ.get("CONTEXTANVIL_PERF_FACTOR", "1"))
@@ -112,3 +114,17 @@ def test_build_50_docs_80_tools_40_messages_under_30ms(benchmark: BenchmarkFixtu
     result = benchmark(run)
     assert result.total_tokens <= 7000
     assert _median_seconds(benchmark) < 0.030 * FACTOR
+
+
+def test_rule_routing_under_5ms(benchmark: BenchmarkFixture) -> None:
+    profiles = {f"p{i}": ProfileConfig() for i in range(20)}
+    rules = [
+        RuleConfig(profile=name, keywords=tuple(f"{word}{name}" for word in WORDS))
+        for name in profiles
+    ]
+    router = RuleRouter(rules, profiles)  # 380 keywords, none of which match: the worst case
+    query = _text(random.Random(3), 200)
+    inventory = Inventory(sections={}, budget_available=8000)
+    decision, warnings = benchmark(run_router, router, query, inventory, RoutingConfig())
+    assert decision.profile == "default" and not warnings
+    assert _median_seconds(benchmark) < 0.005 * FACTOR

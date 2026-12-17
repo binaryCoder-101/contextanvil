@@ -2,7 +2,9 @@
 
 Rules (PLAN §4):
 
-* ``system: str`` becomes one pinned system item. A list of ``Item`` is used as given.
+* ``system: str`` becomes one pinned system item. A list of only ``Item`` objects is used as
+  given, one message per item. A list with at least one string or dict is a *modular* system
+  prompt: every entry is a :class:`SystemModule`, and the kept ones share one message.
 * ``history`` is a list of OpenAI-format message dicts (or ``Item`` objects). Each message
   becomes one item with ``position`` and ``turn`` in its metadata. An assistant message with
   ``tool_calls`` and the ``tool`` messages answering it share a ``group``, so they are kept or
@@ -27,18 +29,39 @@ from typing import Any, cast
 from contextanvil.errors import InputError
 from contextanvil.types import Item, Section
 
-SystemInput = str | Sequence[Item] | None
+SystemInput = str | Sequence[str | Mapping[str, Any] | Item] | None
 HistoryInput = Sequence[Mapping[str, Any] | Item] | None
 DocsInput = Sequence[str | Mapping[str, Any] | Item] | None
 ToolsInput = Sequence[Mapping[str, Any] | Item] | None
 QueryInput = str | Item
 
 _DOC_KEYS = frozenset({"id", "text", "metadata"})
+_MODULE_KEYS = frozenset({"id", "text", "required", "priority", "stable"})
+DEFAULT_PRIORITY = 0.5
+
+
+@dataclass(frozen=True)
+class SystemModule:
+    """How one part of a modular system prompt is scored and rendered.
+
+    Required modules are pinned items. ``priority`` only matters for optional ones.
+    ``stable`` modules are placed first so providers can cache them. ``titled`` is true if
+    the module was given an id, which can then be shown as a header.
+    """
+
+    required: bool = True
+    priority: float = DEFAULT_PRIORITY
+    stable: bool = True
+    titled: bool = False
 
 
 @dataclass(frozen=True)
 class NormalizedInput:
-    """The normalized items for one ``build()`` call, plus any warnings found."""
+    """The normalized items for one ``build()`` call, plus any warnings found.
+
+    ``modules`` maps item ids to their settings if the system prompt is modular, and is empty
+    otherwise.
+    """
 
     system: tuple[Item, ...]
     history: tuple[Item, ...]
@@ -46,6 +69,7 @@ class NormalizedInput:
     tools: tuple[Item, ...]
     query: Item
     warnings: tuple[str, ...] = field(default=())
+    modules: Mapping[str, SystemModule] = field(default_factory=dict[str, SystemModule])
 
     def all_items(self) -> tuple[Item, ...]:
         """Every item, in section order: system, history, docs, tools, query."""
@@ -56,6 +80,7 @@ class NormalizedInput:
 class _Draft:
     item: Item
     explicit_id: bool
+    module: SystemModule | None = None
 
 
 def _check_sequence(value: object, name: str) -> Sequence[Any]:
@@ -82,13 +107,71 @@ def _normalize_system(system: SystemInput) -> list[_Draft]:
         if not system:
             return []
         return [_Draft(Item(section=Section.SYSTEM, content=system, pinned=True), False)]
+    entries = _check_sequence(system, "system")
+    if any(isinstance(entry, str | Mapping) for entry in entries):
+        return _normalize_modules(entries)
     drafts: list[_Draft] = []
-    for i, entry in enumerate(_check_sequence(system, "system")):
+    for i, entry in enumerate(entries):
         if not isinstance(entry, Item):
-            raise InputError(f"system[{i}] must be an Item, got {type(entry).__name__}")
+            raise InputError(f"system[{i}] must be a str, dict or Item, got {type(entry).__name__}")
         item = _check_item(entry, Section.SYSTEM, f"system[{i}]")
         drafts.append(_Draft(item, not item.has_auto_id))
     return drafts
+
+
+def _normalize_modules(entries: Sequence[Any]) -> list[_Draft]:
+    """A modular system prompt. Modules with empty text are skipped."""
+    drafts: list[_Draft] = []
+    for i, entry in enumerate(entries):
+        where = f"system[{i}]"
+        if isinstance(entry, str):
+            item = Item(section=Section.SYSTEM, content=entry)
+            module = SystemModule()
+        elif isinstance(entry, Mapping):
+            spec = cast(Mapping[str, Any], entry)
+            unknown = sorted(str(key) for key in set(spec) - _MODULE_KEYS)
+            if unknown:
+                raise InputError(
+                    f"{where} has unknown keys {unknown}; allowed: {sorted(_MODULE_KEYS)}"
+                )
+            text = spec.get("text")
+            if not isinstance(text, str):
+                raise InputError(f"{where} needs a string 'text'")
+            module_id = spec.get("id")
+            if module_id is not None and (not isinstance(module_id, str) or not module_id):
+                raise InputError(f"{where}['id'] must be a non-empty string")
+            item = Item(id=module_id or "", section=Section.SYSTEM, content=text)
+            required = _flag(spec, "required", True, where)
+            module = _module(spec, required, module_id is not None, where)
+        elif isinstance(entry, Item):
+            item = _check_item(entry, Section.SYSTEM, where)
+            if not isinstance(item.content, str) or item.role not in (None, "system"):
+                raise InputError(f"{where}: an Item among system modules must be plain system text")
+            module = _module(item.metadata, item.pinned, not item.has_auto_id, where)
+        else:
+            raise InputError(f"{where} must be a str, dict or Item, got {type(entry).__name__}")
+        if not item.content:
+            continue
+        item = _with_metadata(item, {"position": i}).model_copy(update={"pinned": module.required})
+        drafts.append(_Draft(item, module.titled, module))
+    return drafts
+
+
+def _flag(spec: Mapping[str, Any], key: str, default: bool, where: str) -> bool:
+    value = spec.get(key, default)
+    if not isinstance(value, bool):
+        raise InputError(f"{where}[{key!r}] must be true or false")
+    return value
+
+
+def _module(spec: Mapping[str, Any], required: bool, titled: bool, where: str) -> SystemModule:
+    priority = spec.get("priority", DEFAULT_PRIORITY)
+    if isinstance(priority, bool) or not isinstance(priority, int | float):
+        raise InputError(f"{where}['priority'] must be a number")
+    if not 0 <= priority <= 1:
+        raise InputError(f"{where}['priority'] must be between 0 and 1, got {priority}")
+    stable = _flag(spec, "stable", required, where)
+    return SystemModule(required, float(priority), stable, titled)
 
 
 def _message_view(item: Item) -> Mapping[str, Any]:
@@ -319,4 +402,5 @@ def normalize_inputs(
         tools=tuple(d.item for d in tools_d),
         query=query_d.item,
         warnings=tuple(warnings),
+        modules={d.item.id: d.module for d in system_d if d.module is not None},
     )

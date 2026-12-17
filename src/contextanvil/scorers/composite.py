@@ -50,31 +50,40 @@ class CompositeScorer:
         warnings: list[str] = []
         for section in Section:
             members = [item for item in items if item.section is section]
-            if not members:
-                continue
-            route = self.routes.get(section)
-            if route is None:
-                scores.update(dict.fromkeys((m.id for m in members), self.default))
-                continue
-            total_weight = sum(weight for _, weight in route)
-            combined = dict.fromkeys((m.id for m in members), 0.0)
-            for scorer, weight in route:
-                if weight <= 0:
-                    continue
-                try:
-                    result = scorer.score(query, members)
-                except Exception as exc:
-                    warnings.append(
-                        f"{type(scorer).__name__} failed on {section.value} "
-                        f"({type(exc).__name__}: {exc}); using fallback score {FALLBACK_SCORE}."
-                    )
-                    result = dict.fromkeys(combined, FALLBACK_SCORE)
-                for item_id in combined:
-                    value = min(max(float(result.get(item_id, 0.0)), 0.0), 1.0)
-                    combined[item_id] += weight * value
-            for item_id, value in combined.items():
-                scores[item_id] = round(value / total_weight, 6)
+            if members:
+                section_scores, section_warnings = self.score_as(section, query, members)
+                scores.update(section_scores)
+                warnings += section_warnings
         return scores, warnings
+
+    def score_as(
+        self, section: Section, query: str, items: Sequence[Item]
+    ) -> tuple[dict[str, float], list[str]]:
+        """Score ``items`` with the route of ``section``, whatever section they belong to.
+
+        Optional system modules use this to be ranked by the same scorers as documents.
+        """
+        route = self.routes.get(section)
+        if route is None:
+            return dict.fromkeys((item.id for item in items), self.default), []
+        warnings: list[str] = []
+        total_weight = sum(weight for _, weight in route)
+        combined = dict.fromkeys((item.id for item in items), 0.0)
+        for scorer, weight in route:
+            if weight <= 0:
+                continue
+            try:
+                result = scorer.score(query, items)
+            except Exception as exc:
+                warnings.append(
+                    f"{type(scorer).__name__} failed on {items[0].section.value} "
+                    f"({type(exc).__name__}: {exc}); using fallback score {FALLBACK_SCORE}."
+                )
+                result = dict.fromkeys(combined, FALLBACK_SCORE)
+            for item_id in combined:
+                value = min(max(float(result.get(item_id, 0.0)), 0.0), 1.0)
+                combined[item_id] += weight * value
+        return {i: round(value / total_weight, 6) for i, value in combined.items()}, warnings
 
 
 def default_scorer(config: AssemblerConfig) -> CompositeScorer:
