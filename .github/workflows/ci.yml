@@ -16,13 +16,14 @@ jobs:
       TIKTOKEN_CACHE_DIR: ${{ github.workspace }}/.tiktoken-cache
       CONTEXTANVIL_PERF_FACTOR: "3"  # shared CI runners are slower than a laptop
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Cache tiktoken encodings
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .tiktoken-cache
           key: tiktoken-o200k-cl100k-v1
-      - uses: astral-sh/setup-uv@v5
+      # setup-uv has no short tags such as v10 since v8, so an exact version is needed.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - name: Install Python ${{ matrix.python-version }}
