@@ -304,3 +304,27 @@ grows with item size, or a lower recency weight for old turns.
 - **The optional-modules ablation shows no difference at 2,000–4,000 tokens**: all six modules
   are short and score well enough to be kept even at 1,000. It matters only at very small
   budgets.
+
+### Found by the first real smoke run (`gpt-4o-mini`, 2026-12-23)
+
+The smoke run has only 5–6 questions per suite and size, so one question moves a cell by
+5–6 points. These are observations, not results.
+
+- **OpenAI accepts at most 128 tools per request.** `full` failed on every 200-tool question.
+  The report now lists failed calls under each suite, because the tables leave them out of
+  every average and `full` was shown at 100% on the questions that worked.
+- **Token counts match OpenAI's exactly for text** (documents, history). For tools ours are
+  higher, by 30 to about 4,500 tokens per prompt, because OpenAI formats tool schemas more
+  compactly than our estimate. That is the safe direction (never over budget) but leaves room
+  unused when there are many tools.
+- **The same prompt can get a different reply at temperature 0.** `contextanvil` and
+  `contextanvil-routed` (which fell back to the default profile) sent byte-identical prompts
+  at the same time, so neither hit the cache, and got "Greenwich Village." and "Greenwich
+  Village, New York City.". Differences of one question between variants are noise at this
+  size.
+- **Sending everything can hurt.** On document QA `full` (all paragraphs, 8,282 tokens) scored
+  44%, below `topk` and ContextAnvil (72–78% in under 2,000 tokens): with up to 100
+  paragraphs the model picked wrong answers it could see the right evidence for.
+- **The embedding router fell back to the default for every docs and history question**
+  (confidence below 0.6) and routed only chitchat reliably, so routing saved 14% of tokens at
+  2,000 but mostly through chitchat.

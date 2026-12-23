@@ -40,7 +40,9 @@ All notable changes to this project are documented here. The format follows
   turns) and mixed intent (routing). Strategies `full`, `truncate`, `topk`, `contextanvil`,
   `contextanvil-routed` and two ablations. Disk cache for model replies, a cost estimate with
   confirmation before paid calls, `--smoke`, and an offline `--fake-llm` mode. Reports with
-  accuracy-vs-budget charts and tables for tokens saved, ablations, routing and repair rate.
+  accuracy-vs-budget charts and tables for tokens saved, ablations, routing, repair rate and
+  failed calls.
+- First real smoke results (`gpt-4o-mini`, 988 calls) in `benchmarks/results/`.
 - Committed dataset files with their licenses (`benchmarks/data/`) and a script to rebuild them.
 - A `bench` dependency group (`litellm`, `diskcache`, `huggingface-hub`, `matplotlib`,
   `pyarrow`), a CI job for the harness, and `make bench-fake` / `bench-report`.
