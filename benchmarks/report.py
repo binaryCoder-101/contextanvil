@@ -23,7 +23,7 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any
 
-from benchmarks.results import load_latest
+from benchmarks.results import load_latest, summarize
 
 LINE_STYLES: Mapping[str, tuple[str, str, float, str]] = {
     "contextanvil-routed": ("#f2a600", "D", 9.0, ":"),
@@ -119,6 +119,25 @@ def tokens_saved(summary: Sequence[Mapping[str, Any]], suite: str, budgets: Sequ
     return (
         f"contextanvil does not reach `full` ({_fmt(full['accuracy'])}) at these budgets; "
         f"its best is {_fmt(best[0])} at {best[1]:,}."
+    )
+
+
+def headline(rows: Sequence[Mapping[str, Any]], suite: str, budgets: Sequence[int]) -> str:
+    """:func:`tokens_saved` on the questions where ``full`` worked, so both sides match.
+
+    Averages leave failed calls out. If ``full`` failed on some questions (e.g. a provider's
+    tool limit), comparing its average with contextanvil's over all questions would compare
+    different question sets, so those questions are left out of both.
+    """
+    failed = {r["sample_id"] for r in rows if r["strategy"] == "full" and r["error"] is not None}
+    if not failed:
+        return tokens_saved(summarize(rows), suite, budgets)
+    kept = [r for r in rows if r["sample_id"] not in failed]
+    ran = len({r["sample_id"] for r in kept})
+    return (
+        f"{tokens_saved(summarize(kept), suite, budgets)} Compared on the {ran:,} questions "
+        f"where `full` ran; it failed on the other {len(failed):,} (see the failed calls "
+        "below), so the tables' averages for `full` cover fewer questions."
     )
 
 
@@ -348,7 +367,7 @@ def build_report(results_dir: Path) -> Path:
             "",
             f"![Accuracy vs budget for {suite}](charts/{suite}.svg)",
             "",
-            tokens_saved(summary, suite, budgets),
+            headline(rows[suite], suite, budgets),
             "",
             *suite_tables(summary, suite, budgets, order),
         ]
