@@ -14,7 +14,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from benchmarks.config import SMOKE_MAX_SAMPLES, BenchConfig
@@ -68,20 +68,30 @@ def make_request(config: BenchConfig, model: str, assembled: Assembled) -> LLMRe
 def estimate(
     config: BenchConfig, jobs: Sequence[Job], is_cached: Callable[[str], bool]
 ) -> Estimate:
-    """The plan pass: build every prompt and count what the uncached calls would cost."""
-    cached = prompt_tokens = 0
+    """The plan pass: build every prompt and count what the uncached calls would cost.
+
+    A request that is the same as an earlier one in ``jobs`` is not counted again: the run
+    sends it once and reuses the reply (see :func:`run_jobs`).
+    """
+    cached = repeated = prompt_tokens = 0
+    seen: set[str] = set()
     for job in jobs:
         assembled = job.strategy.assemble(job.sample, job.budget)
-        if is_cached(make_request(config, config.answer_model, assembled).cache_key()):
+        key = make_request(config, config.answer_model, assembled).cache_key()
+        if key in seen:
+            repeated += 1
+        elif is_cached(key):
             cached += 1
         else:
             prompt_tokens += assembled.prompt_tokens
+        seen.add(key)
     return Estimate(
         calls=len(jobs),
         cached_calls=cached,
         prompt_tokens=prompt_tokens,
         max_tokens=config.max_tokens,
         prices=lookup_prices(config.answer_model),
+        repeated_calls=repeated,
     )
 
 
@@ -139,8 +149,15 @@ def run_jobs(
     model: str,
     progress: Callable[[int, int], None] | None = None,
 ) -> list[dict[str, Any]]:
-    """The run pass. Rows come back in job order, whatever order the calls finish in."""
+    """The run pass. Rows come back in job order, whatever order the calls finish in.
+
+    Each distinct request is sent once. Jobs that build the same request as an earlier job
+    (often several strategies, or several budgets once everything fits) reuse its reply,
+    marked ``cached``, so a run never pays twice for the same call and identical prompts
+    always get identical replies.
+    """
     rows: list[dict[str, Any] | None] = [None] * len(jobs)
+    sent: dict[str, Future[LLMResponse]] = {}  # cache key -> the call made for it
     window = config.concurrency * 4  # prompts waiting in memory at once
     done = 0
 
@@ -149,10 +166,15 @@ def run_jobs(
             assembled = job.strategy.assemble(job.sample, job.budget)
             yield index, job, assembled, make_request(config, model, assembled)
 
-    def finish(index: int, job: Job, assembled: Assembled, future: Future[LLMResponse]) -> None:
+    def finish(
+        index: int, job: Job, assembled: Assembled, future: Future[LLMResponse], repeat: bool
+    ) -> None:
         nonlocal done
         try:
-            rows[index] = result_row(config, model, job, assembled, future.result())
+            response = future.result()
+            if repeat:
+                response = replace(response, cached=True)
+            rows[index] = result_row(config, model, job, assembled, response)
         except Exception as exc:  # one failed call must not lose the whole run
             rows[index] = error_row(config, model, job, assembled, exc)
         done += 1
@@ -160,9 +182,13 @@ def run_jobs(
             progress(done, len(jobs))
 
     with ThreadPoolExecutor(max_workers=config.concurrency) as pool:
-        pending: list[tuple[int, Job, Assembled, Future[LLMResponse]]] = []
+        pending: list[tuple[int, Job, Assembled, Future[LLMResponse], bool]] = []
         for index, job, assembled, request in calls():
-            pending.append((index, job, assembled, pool.submit(llm.complete, request, job.sample)))
+            key = request.cache_key()
+            repeat = key in sent
+            if not repeat:
+                sent[key] = pool.submit(llm.complete, request, job.sample)
+            pending.append((index, job, assembled, sent[key], repeat))
             if len(pending) >= window:
                 finish(*pending.pop(0))
         for item in pending:

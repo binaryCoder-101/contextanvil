@@ -144,6 +144,12 @@ def test_estimate_is_a_range_over_new_calls_only() -> None:
     assert estimate.high_usd == pytest.approx(0.006 + 6 * 100 * 2e-6)
 
 
+def test_repeated_calls_are_not_new_calls() -> None:
+    estimate = Estimate(10, 4, 6000, 100, Prices(1e-6, 2e-6), repeated_calls=3)
+    assert estimate.new_calls == 3
+    assert estimate.high_usd == pytest.approx(0.006 + 3 * 100 * 2e-6)
+
+
 def test_estimate_with_unknown_prices_says_so() -> None:
     text = Estimate(1, 0, 10, 10, None).describe("mystery-model")
     assert "unknown" in text and "mystery-model" in text

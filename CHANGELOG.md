@@ -38,7 +38,7 @@ All notable changes to this project are documented here. The format follows
   `python -m benchmarks.report`). Suites: tool selection (BFCL v3 simple, 10–200 tools),
   document QA (HotpotQA distractor, 20–100 paragraphs), long conversation (generated, 20–60
   turns) and mixed intent (routing). Strategies `full`, `truncate`, `topk`, `contextanvil`,
-  `contextanvil-routed` and two ablations. Disk cache for model replies, a cost estimate with
+  `contextanvil-routed` and two ablations. Disk cache for model replies, each distinct request sent once per run, a cost estimate with
   confirmation before paid calls, `--smoke`, and an offline `--fake-llm` mode. Reports with
   accuracy-vs-budget charts and tables for tokens saved, ablations, routing, repair rate and
   failed calls.

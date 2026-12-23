@@ -290,6 +290,14 @@ grows with item size, or a lower recency weight for old turns.
 87. **`router_min_confidence`** is a config field (default 0.6, as in the library). The offline
     hashing encoder gives confidences around 0.1, so with the default the routed strategy
     always falls back in fake runs; tests use 0 to exercise the routing path.
+88. **Each distinct request is sent once per run.** Many jobs build byte-identical requests:
+    the ContextAnvil variants when their choices agree, and every strategy at budgets where
+    everything fits. The disk cache caught these only after the first reply had arrived, so
+    concurrent duplicates were paid for twice and could get different replies, and the cost
+    estimate counted every duplicate. Now `run_jobs` sends each cache key once and reuses the
+    reply (marked `cached`), and the estimate counts repeats separately. For `full.yaml` this
+    cut the estimate from $17.65–22.56 to $4.85–5.95 (26,017 of 33,480 calls are repeats),
+    without changing what any prompt contains.
 
 ### Found by the first fake run (not changed in M3)
 

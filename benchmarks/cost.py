@@ -39,10 +39,12 @@ class Estimate:
     prompt_tokens: int
     max_tokens: int
     prices: Prices | None
+    repeated_calls: int = 0
+    """Calls whose request is the same as an earlier call in this run: they reuse its reply."""
 
     @property
     def new_calls(self) -> int:
-        return self.calls - self.cached_calls
+        return self.calls - self.cached_calls - self.repeated_calls
 
     @property
     def low_usd(self) -> float | None:
@@ -60,16 +62,16 @@ class Estimate:
         """A short summary for the terminal.
 
         Example:
-            >>> print(Estimate(10, 4, 6000, 100, Prices(1e-6, 2e-6)).describe("m"))
+            >>> print(Estimate(10, 4, 6000, 100, Prices(1e-6, 2e-6), 1).describe("m"))
             Model: m
-            Calls: 10 planned, 4 already cached, 6 new
+            Calls: 10 planned, 4 already cached, 1 repeat a request of this run, 5 new
             New prompt tokens: 6,000 (contextanvil's count; the API's may differ slightly)
-            Estimated cost: $0.0060 to $0.0072 (no output to 100 output tokens per call)
+            Estimated cost: $0.0060 to $0.0070 (no output to 100 output tokens per call)
         """
         lines = [
             f"Model: {model}",
             f"Calls: {self.calls:,} planned, {self.cached_calls:,} already cached, "
-            f"{self.new_calls:,} new",
+            f"{self.repeated_calls:,} repeat a request of this run, {self.new_calls:,} new",
             f"New prompt tokens: {self.prompt_tokens:,} (contextanvil's count; the API's may "
             "differ slightly)",
         ]

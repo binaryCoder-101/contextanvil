@@ -86,6 +86,35 @@ def test_rows_come_back_in_job_order_with_concurrency() -> None:
     ]
 
 
+def test_a_request_repeated_in_one_run_is_sent_once() -> None:
+    config = BenchConfig.model_validate({**TINY, "concurrency": 4})
+    jobs = tiny_jobs(config)
+    twice = [*jobs, *jobs]  # every request appears twice
+    sent: list[str] = []
+
+    class Counting:
+        def complete(self, request: LLMRequest, sample: Sample) -> LLMResponse:
+            sent.append(request.cache_key())
+            return LLMResponse(f"reply {len(sent)}", cost_usd=0.01)
+
+    rows = run_jobs(config, twice, Counting(), "m")
+    assert len(sent) == len(set(sent))  # no request was sent twice
+    first, second = rows[: len(jobs)], rows[len(jobs) :]
+    assert all(a["reply"] == b["reply"] for a, b in zip(first, second, strict=True))
+    assert all(b["cached"] for b in second)  # reused replies are not new spend
+
+
+def test_estimate_counts_a_repeated_request_once() -> None:
+    config = BenchConfig.model_validate(TINY)
+    jobs = tiny_jobs(config)
+    once = estimate(config, jobs, lambda key: False)
+    twice = estimate(config, [*jobs, *jobs], lambda key: False)
+    assert twice.calls == 2 * once.calls
+    assert twice.repeated_calls == once.repeated_calls + len(jobs)
+    assert twice.new_calls == once.new_calls
+    assert twice.prompt_tokens == once.prompt_tokens
+
+
 def test_estimate_skips_cached_calls() -> None:
     config = BenchConfig.model_validate(TINY)
     jobs = tiny_jobs(config)
