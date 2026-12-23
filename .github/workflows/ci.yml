@@ -40,3 +40,31 @@ jobs:
         run: uv run --with tokenizers pyright
       - name: Tests
         run: uv run pytest
+
+  # The benchmark harness, with its own dependency group. Kept out of the job above so that job
+  # still proves the core library works without extras (litellm pulls in `tokenizers`).
+  bench:
+    runs-on: ubuntu-latest
+    env:
+      TIKTOKEN_CACHE_DIR: ${{ github.workspace }}/.tiktoken-cache
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache tiktoken encodings
+        uses: actions/cache@v6
+        with:
+          path: .tiktoken-cache
+          key: tiktoken-o200k-cl100k-v1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies
+        run: uv sync --python 3.12 --group bench
+      - name: Benchmark tests
+        run: uv run --group bench pytest tests/benchmarks benchmarks
+      - name: Smoke run with the fake model (offline, free)
+        run: |
+          uv run --group bench python -m benchmarks.run --config benchmarks/configs/smoke.yaml \
+            --smoke --fake-llm --output-dir "$RUNNER_TEMP/bench"
+          uv run --group bench python -m benchmarks.report --results-dir "$RUNNER_TEMP/bench"
