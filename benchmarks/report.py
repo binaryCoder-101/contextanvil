@@ -6,7 +6,7 @@ Reads ``latest.json`` and its parquet files, then writes ``REPORT.md`` and
 ``charts/<suite>.svg`` + ``.png`` into the same folder:
 
 * accuracy vs budget per suite (``full`` as a dashed reference line, since it has no budget);
-* accuracy, evidence and prompt-token tables per suite;
+* accuracy, evidence and prompt-token tables per suite, and the calls that failed;
 * tokens saved at equal accuracy (contextanvil vs full);
 * the ablation table, routing quality (mixed-intent suite), and the final-recount repair rate.
 
@@ -193,6 +193,42 @@ def routing_section(rows: Sequence[Mapping[str, Any]], budgets: Sequence[int]) -
     return lines
 
 
+def failures(rows: Sequence[Mapping[str, Any]], budgets: Sequence[int]) -> list[str]:
+    """Failed calls in one suite, per strategy and budget, with the first error message.
+
+    The tables leave failed calls out of every average, so this says what is missing.
+
+    Example:
+        >>> rows = [{"strategy": "full", "budget": None, "size": 200, "error": "too many tools"}]
+        >>> failures(rows, [2000])[2]
+        '| full | no budget | 200 | 1 | too many tools |'
+    """
+    groups: dict[tuple[str, int | None], list[Mapping[str, Any]]] = {}
+    for row in rows:
+        if row["error"] is not None:
+            groups.setdefault((row["strategy"], row["budget"]), []).append(row)
+    if not groups:
+        return []
+    order = {b: i for i, b in enumerate(budgets)}
+    table = []
+    for strategy, budget in sorted(groups, key=lambda k: (k[0], order.get(k[1], len(order)))):
+        group = groups[(strategy, budget)]
+        sizes = ", ".join(str(s) for s in sorted({int(r["size"]) for r in group}))
+        message = str(group[0]["error"]).splitlines()[0]
+        if len(message) > 160:
+            message = message[:157] + "..."
+        table.append(
+            [
+                strategy,
+                "no budget" if budget is None else f"{budget:,}",
+                sizes,
+                str(len(group)),
+                message.replace("|", "\\|"),
+            ]
+        )
+    return _table(["strategy", "budget", "sizes", "failed", "first error"], table)
+
+
 def repair_rates(all_rows: Sequence[Mapping[str, Any]]) -> list[str]:
     """How often the final exact recount had to drop something, per strategy."""
     table = []
@@ -316,6 +352,15 @@ def build_report(results_dir: Path) -> Path:
             "",
             *suite_tables(summary, suite, budgets, order),
         ]
+        failed = failures(rows[suite], budgets)
+        if failed:
+            lines += [
+                "**Failed calls.** The tables above leave these out, so the strategies "
+                "named here are measured on fewer questions.",
+                "",
+                *failed,
+                "",
+            ]
     lines += ["## Ablations", ""]
     for suite in rows:
         cells = _cells(summary, suite)
