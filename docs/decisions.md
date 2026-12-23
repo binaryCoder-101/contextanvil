@@ -225,3 +225,82 @@ grows with item size, or a lower recency weight for old turns.
     less than 0.6 and so would use the default profile. M3 measures this properly.
 70. **`examples_file`** is merged into `examples` when the config loads, so the config hash
     covers the examples themselves. The path is relative to the working directory.
+
+## M3: Benchmark harness
+
+71. **Bench dependencies in a dependency group**, not an extra: they are for this repository,
+    not for users of the library, and groups are never published. CI tests them in a separate
+    job, because `litellm` installs `tokenizers` and the main job must keep proving that the
+    core works without extras. Benchmark tests that need a bench library skip without it.
+72. **Datasets are committed**, so the fake run and CI need no network: the whole BFCL v3
+    `simple` set (400 questions, Apache-2.0) and the first 50 HotpotQA validation questions
+    (CC BY-SA 4.0, shared under the same license), about 670 KB. `source: hub` downloads the
+    full HotpotQA split at a pinned revision. `data/LICENSES.md` records sources and changes.
+73. **BFCL conversions at load time.** Dots in function names become underscores (OpenAI-style
+    APIs reject dots), in tools and answers. Schema types `dict`, `float`, `tuple` become
+    `object`, `number`, `array`; `any` is dropped. The schema is walked structurally because
+    some parameters are named `type`. Distractor tools skip every tool with the right tool's
+    name (30 names occur twice in BFCL).
+74. **Simplified BFCL checker:** right function name; every given argument must be one the
+    function takes and equal to one of the acceptable values (strings compared BFCL-style,
+    ignoring case, spaces and `,./-_*^`; `5 == 5.0`; `True != 1`); `""` among the acceptable
+    values means the argument may be left out. Only the first tool call is marked. Not
+    implemented: BFCL's type-specific rules for nested structures and multiple calls.
+75. **Fake model reads the answer key.** It answers correctly exactly when the evidence is in
+    the prompt. This makes offline runs show something real (evidence coverage) instead of
+    random answers, but its numbers are never published: they go to the ignored `_fake/`
+    folder and their report carries a warning.
+76. **Evidence** is text or tool names, not item ids: the supporting sentences for HotpotQA,
+    the planted statement for conversations, the right tool's name for tools. A strategy
+    keeps the evidence if the text is anywhere in the prompt, so a truncated paragraph counts
+    only if the needed sentence survived. HotpotQA facts that point past their paragraph are
+    skipped (a known quirk of the dataset).
+77. **Baselines use ContextAnvil's formatting and tokenizer**: the same document template,
+    module separator, message layout and token formula (`count_prompt`). Otherwise prompt-size
+    differences would come from formatting, not from selection. They also check the final
+    prompt exactly and drop the last pieces until it fits.
+78. **`truncate` and `topk` stop at the first piece that does not fit**, like a plain
+    truncation, rather than skipping it and trying smaller ones. They fill history first, then
+    docs, then tools. That order only matters in the mixed-intent suite: the other suites
+    have just one of these sections.
+79. **Budgets are prompt budgets.** ContextAnvil gets `Budget(total=budget + max_tokens,
+    reserve_output=max_tokens)`, so every strategy has the same `budget` tokens for the prompt.
+80. **Two passes for a real run.** The plan pass builds every prompt to count tokens and
+    cache hits; the run pass builds them again. Building is cheap and deterministic, and this
+    avoids holding thousands of prompts in memory. Model calls run in a thread pool with a
+    small window; prompts are built on the main thread, because an embedding model may not
+    be safe to call from several threads.
+81. **Cache key** = SHA-256 of model, messages, tools, temperature, seed and `max_tokens`
+    (PLAN §7.1 lists the first five; `max_tokens` also changes the reply). A cached reply
+    keeps its original cost and latency and is marked `cached`.
+82. **Cost estimate is a range**: prompt tokens (ContextAnvil's count) times the input price,
+    up to `max_tokens` per new call times the output price, from LiteLLM's price list. An
+    unknown price is shown as unknown, and the run still asks before calling.
+83. **Failed calls become error rows** (after LiteLLM's 3 retries) instead of stopping the
+    run; reports leave them out of averages and count them.
+84. **Long conversations are longer than the plan's minimum suggests.** With 3 sentences per
+    reply, 60 turns were about 3,400 tokens, so every strategy fitted everything from a 4,000
+    budget up. Replies now have 5 sentences: about 4,700 tokens for 60 turns.
+85. **Router examples avoid the test facts.** Two hand-written examples ("my sister's
+    name", "my manager") were replaced, so the router is not shown near-copies of test
+    questions.
+86. **Mixed-intent samples carry every section** (50 tools, 20 paragraphs, 10 filler turns,
+    plus the sample's own), as a real app would send them; only the needed section differs.
+    Small talk is "correct" when the reply has no tool call.
+87. **`router_min_confidence`** is a config field (default 0.6, as in the library). The offline
+    hashing encoder gives confidences around 0.1, so with the default the routed strategy
+    always falls back in fake runs; tests use 0 to exercise the routing path.
+
+### Found by the first fake run (not changed in M3)
+
+- **Zero-score items are never kept, even with budget to spare.** In HotpotQA's two-hop
+  questions the second paragraph often shares no words with the question (e.g. "Shirley
+  Temple" for a question about who played Corliss Archer), so BM25 scores it 0 and the
+  allocator drops it (decision 17: no zero-value upgrades), even though at a 4,000 budget it
+  used only about 2,860 tokens on average. `topk` keeps filling and includes it by luck. On
+  the fake smoke run, ContextAnvil kept the evidence for 83% of doc-QA samples and `topk` for
+  89%. Options: fill spare budget with zero-score items in rank order, or meaning-based
+  scoring (M4).
+- **The optional-modules ablation shows no difference at 2,000–4,000 tokens**: all six modules
+  are short and score well enough to be kept even at 1,000. It matters only at very small
+  budgets.

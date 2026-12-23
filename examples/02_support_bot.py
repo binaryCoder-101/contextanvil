@@ -1,6 +1,6 @@
 """A support bot with a long conversation, a help center and a large tool catalog.
 
-30-turn chat history (with a tool call), 12 help articles and 40 tools, assembled for a
+30-message chat history (with a tool call), 12 help articles and 40 tools, assembled for a
 refund question under three different budgets. Runs offline (no LLM calls):
 
     uv run python examples/02_support_bot.py

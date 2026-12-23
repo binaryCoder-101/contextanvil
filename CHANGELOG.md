@@ -34,8 +34,20 @@ All notable changes to this project are documented here. The format follows
 - Report: `per_section["system"]` splits its tokens into `required` and `optional`.
 - Context windows for current OpenAI and Claude models, checked against the providers' docs.
 - Example `05_routing.py` (offline).
+- Milestone 3: benchmark harness in `benchmarks/` (`python -m benchmarks.run`,
+  `python -m benchmarks.report`). Suites: tool selection (BFCL v3 simple, 10–200 tools),
+  document QA (HotpotQA distractor, 20–100 paragraphs), long conversation (generated, 20–60
+  turns) and mixed intent (routing). Strategies `full`, `truncate`, `topk`, `contextanvil`,
+  `contextanvil-routed` and two ablations. Disk cache for model replies, a cost estimate with
+  confirmation before paid calls, `--smoke`, and an offline `--fake-llm` mode. Reports with
+  accuracy-vs-budget charts and tables for tokens saved, ablations, routing and repair rate.
+- Committed dataset files with their licenses (`benchmarks/data/`) and a script to rebuild them.
+- A `bench` dependency group (`litellm`, `diskcache`, `huggingface-hub`, `matplotlib`,
+  `pyarrow`), a CI job for the harness, and `make bench-fake` / `bench-report`.
 
 ### Changed
+- Real benchmark results in `benchmarks/results/` are no longer git-ignored (they are meant
+  to be committed); fake-model results in `benchmarks/results/_fake/` are.
 - A budget larger than a verified model's context window now raises `ConfigError`. For other
   models the check is skipped and the report has a warning.
 - If the exact recount exceeds the budget, the item with the lowest value per token is

@@ -11,4 +11,6 @@ ContextAnvil sits between your app and the model. For every request it scores ea
 - **Routing:** small questions can get a small prompt (optional, off by default).
 - **Explainable:** a per-item report shows what was kept, compressed or dropped.
 
-**Planned, not built yet:** benchmarks of accuracy versus token budget, model-based reranking, summaries of old history, and LiteLLM and LangGraph integrations. The library is in early development and not on PyPI yet.
+**Benchmarks:** a harness that measures answer accuracy against token budget, comparing ContextAnvil with sending everything, plain truncation and top-k selection, is built (see [benchmarks/README.md](benchmarks/README.md)). Results with a real model are not published yet.
+
+**Planned, not built yet:** model-based reranking, summaries of old history, and LiteLLM and LangGraph integrations. The library is in early development and not on PyPI yet.
