@@ -48,6 +48,13 @@ all = [
 ]
 
 [dependency-groups]
+bench = [
+    "diskcache>=5.6.3",
+    "huggingface-hub>=2.6.0",
+    "litellm>=1.112.3",
+    "matplotlib>=3.11.2",
+    "pyarrow>=27.0.0",
+]
 dev = [
     "pytest",
     "pytest-cov",
@@ -77,7 +84,8 @@ pythonVersion = "3.11"
 typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "src"]
+testpaths = ["tests", "src", "benchmarks"]
+pythonpath = ["."]
 addopts = "-m 'not integration' --doctest-modules"
 markers = ["integration: needs real models or network (skipped by default)"]
 
