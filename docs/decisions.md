@@ -336,3 +336,24 @@ The smoke run has only 5–6 questions per suite and size, so one question moves
 - **The embedding router fell back to the default for every docs and history question**
   (confidence below 0.6) and routed only chitchat reliably, so routing saved 14% of tokens at
   2,000 but mostly through chitchat.
+
+### Found by the full run (`gpt-4o-mini`, 2026-12-23)
+
+33,480 jobs, 6,966 calls sent ($3.59), no prompt over budget by our count or OpenAI's, no
+final-recount repairs.
+
+- **OpenAI's 128-tool limit also hits the baselines.** `truncate` and `topk` packed more than
+  128 of the 200 tools at 16,000 and 32,000 tokens and failed (442 failed calls in all,
+  every one this error). ContextAnvil never sent more than 128.
+- **The report's headline now compares on the same questions.** `full`'s average left out
+  its 100 failed 200-tool questions while ContextAnvil's included them, so the report said
+  ContextAnvil "does not reach `full`". On the 300 questions where `full` ran, ContextAnvil
+  scores 95% at 2,000 tokens against `full`'s 94%.
+- **Document QA plateaus.** ContextAnvil stops at about 3,500 tokens and 59–61% from 4,000
+  up, while `topk` keeps adding paragraphs and reaches 63%: the zero-score finding above at
+  full size. `contextanvil-relevance-order` scores 64% with the same tokens, so the order of
+  documents matters here too.
+- **Routing:** the embedding router never routed a docs or history question (all fell back);
+  it saved 6–10% of tokens through small talk and some tool questions, without changing
+  accuracy.
+

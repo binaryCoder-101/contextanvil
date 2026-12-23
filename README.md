@@ -11,6 +11,28 @@ ContextAnvil sits between your app and the model. For every request it scores ea
 - **Routing:** small questions can get a small prompt (optional, off by default).
 - **Explainable:** a per-item report shows what was kept, compressed or dropped.
 
-**Benchmarks:** a harness that measures answer accuracy against token budget, comparing ContextAnvil with sending everything, plain truncation and top-k selection, is built (see [benchmarks/README.md](benchmarks/README.md)). Results with a real model are not published yet.
-
 **Planned, not built yet:** model-based reranking, summaries of old history, and LiteLLM and LangGraph integrations. The library is in early development and not on PyPI yet.
+
+## Benchmark results
+
+Accuracy at a 2,000-token prompt budget, with the mean prompt size in brackets. Model `gpt-4o-mini`, one run (seed 0, temperature 0). `full` sends everything with no budget; `truncate` keeps context in its original order until the budget is full; `topk` keeps the documents with the best BM25 scores. Bold marks the best of the strategies that keep to the budget.
+
+| Suite | ContextAnvil | `full` | `truncate` | `topk` |
+|---|---|---|---|---|
+| Tool selection: pick the right tool and arguments from 10–200 tools (BFCL, 400) | **93%** (1,418) | 94% (6,721)* | 38% (1,817) | 38% (1,817) |
+| Document QA: two-hop questions among 20–100 paragraphs (HotpotQA, 300) | 61% (1,888) | 53% (8,046) | 38% (1,906) | **63%** (1,902) |
+| Long conversation: recall a fact from early in 20–60 turns (generated, 300) | **100%** (1,872) | 100% (3,135) | 33% (1,856) | 33% (1,856) |
+| Mixed intent: tools, documents, history or small talk (generated, 80) | **88%** (1,753) | 84% (10,128) | 60% (1,907) | 66% (1,919) |
+
+\* `full` failed on all 100 questions with 200 tools, because OpenAI accepts at most 128 tools per request; its figure covers the other 300. On those same 300, ContextAnvil scores 95% with 1,267 tokens on average.
+
+What this shows, and what it doesn't:
+
+- At 2,000 tokens ContextAnvil matches or beats sending everything on all four suites, with 40–83% fewer prompt tokens.
+- `topk` is slightly ahead on document QA. In two-hop questions the second paragraph often shares no words with the question, scores 0, and is left out ([details](docs/decisions.md#L302)).
+- Routing (optional) saved 6–10% of tokens on the mixed suite with no change in accuracy, but its embedding router was rarely confident: every document and history question fell back to the default profile.
+- These are one run of one small model. Sample sizes are 80–400 questions per suite, so differences of 1–3 points are within noise.
+
+Full tables for budgets 2,000–32,000, charts, ablations and routing are in [benchmarks/results/REPORT.md](benchmarks/results/REPORT.md); how to rerun them is in [benchmarks/README.md](benchmarks/README.md).
+
+

@@ -43,6 +43,7 @@ All notable changes to this project are documented here. The format follows
   accuracy-vs-budget charts and tables for tokens saved, ablations, routing, repair rate and
   failed calls.
 - First real smoke results (`gpt-4o-mini`, 988 calls) in `benchmarks/results/`.
+- Full benchmark results (`gpt-4o-mini`, 33,480 jobs, 6,966 calls sent) in `benchmarks/results/` and a results table in the README. The report compares ContextAnvil with `full` only on the questions where `full` ran.
 - Committed dataset files with their licenses (`benchmarks/data/`) and a script to rebuild them.
 - A `bench` dependency group (`litellm`, `diskcache`, `huggingface-hub`, `matplotlib`,
   `pyarrow`), a CI job for the harness, and `make bench-fake` / `bench-report`.
