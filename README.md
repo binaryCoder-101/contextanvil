@@ -29,7 +29,7 @@ Accuracy at a 2,000-token prompt budget, with the mean prompt size in brackets. 
 What this shows, and what it doesn't:
 
 - At 2,000 tokens ContextAnvil matches or beats sending everything on all four suites, with 40–83% fewer prompt tokens.
-- `topk` is slightly ahead on document QA. In two-hop questions the second paragraph often shares no words with the question, scores 0, and is left out ([details](docs/decisions.md#L302)).
+- `topk` is slightly ahead on document QA, mainly because of paragraph order, not missing paragraphs. By default ContextAnvil puts the best documents at the start and end of the block. Putting the same paragraphs best-first (`ordering="relevance"`) scores 64% ([details](docs/decisions.md#L340)).
 - Routing (optional) saved 6–10% of tokens on the mixed suite with no change in accuracy, but its embedding router was rarely confident: every document and history question fell back to the default profile.
 - These are one run of one small model. Sample sizes are 80–400 questions per suite, so differences of 1–3 points are within noise.
 

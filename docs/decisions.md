@@ -301,14 +301,14 @@ grows with item size, or a lower recency weight for old turns.
 
 ### Found by the first fake run (not changed in M3)
 
-- **Zero-score items are never kept, even with budget to spare.** In HotpotQA's two-hop
-  questions the second paragraph often shares no words with the question (e.g. "Shirley
-  Temple" for a question about who played Corliss Archer), so BM25 scores it 0 and the
-  allocator drops it (decision 17: no zero-value upgrades), even though at a 4,000 budget it
-  used only about 2,860 tokens on average. `topk` keeps filling and includes it by luck. On
+- **Zero-score items are never kept, even with budget to spare.** In a two-hop question the
+  second paragraph can share no words with the question (e.g. "Shirley Temple" for a
+  question about who played Corliss Archer), so BM25 scores it 0 and the allocator drops it
+  (decision 17: no zero-value upgrades), even though at a 4,000 budget it used only about
+  2,860 tokens on average. `topk` keeps filling and includes it by luck. On
   the fake smoke run, ContextAnvil kept the evidence for 83% of doc-QA samples and `topk` for
-  89%. Options: fill spare budget with zero-score items in rank order, or meaning-based
-  scoring (M4).
+  89%. *Corrected 2026-12-24:* this is rare. In the full run it affects 1 of the 100 questions;
+  the smoke run has only 6, and that question is one of them.
 - **The optional-modules ablation shows no difference at 2,000–4,000 tokens**: all six modules
   are short and score well enough to be kept even at 1,000. It matters only at very small
   budgets.
@@ -349,10 +349,14 @@ final-recount repairs.
   its 100 failed 200-tool questions while ContextAnvil's included them, so the report said
   ContextAnvil "does not reach `full`". On the 300 questions where `full` ran, ContextAnvil
   scores 95% at 2,000 tokens against `full`'s 94%.
-- **Document QA plateaus.** ContextAnvil stops at about 3,500 tokens and 59–61% from 4,000
-  up, while `topk` keeps adding paragraphs and reaches 63%: the zero-score finding above at
-  full size. `contextanvil-relevance-order` scores 64% with the same tokens, so the order of
-  documents matters here too.
+- **Paragraph order explains the document QA gap.** *(Corrected 2026-12-24; this first blamed
+  zero-score paragraphs.)* From 4,000 tokens up ContextAnvil scores 59% and `topk` 63–64%. At
+  4,000, `topk` is right and ContextAnvil wrong on 19 questions, and ContextAnvil's prompt had
+  the evidence in all 19. The default `cache_friendly` order puts the best documents at the
+  start *and end* of the docs block; `relevance` puts the best first. On this suite the two
+  send the same system prompt and the same paragraphs, only reordered, and best-first scores
+  64%: it fixes 18 answers and breaks 3 at 4,000 tokens (11 and 1 at 2,000). Measured on one
+  model and one dataset. Best-first within the docs block is planned for M4.
 - **Routing:** the embedding router never routed a docs or history question (all fell back);
   it saved 6–10% of tokens through small talk and some tool questions, without changing
   accuracy.
