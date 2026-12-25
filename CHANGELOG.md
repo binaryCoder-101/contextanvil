@@ -47,8 +47,24 @@ All notable changes to this project are documented here. The format follows
 - Committed dataset files with their licenses (`benchmarks/data/`) and a script to rebuild them.
 - A `bench` dependency group (`litellm`, `diskcache`, `huggingface-hub`, `matplotlib`,
   `pyarrow`), a CI job for the harness, and `make bench-fake` / `bench-report`.
+- Milestone 4: model-based scorers, off by default and chosen under `scoring:`.
+  `EmbeddingScorer` (extra `embed`) for documents, tools and history, and `RerankerScorer`
+  (extra `rerank`), a cross-encoder that runs on ONNX Runtime or PyTorch. `auto` picks the best
+  one installed. Each has a time limit (`scorer_timeout_s`) and falls back to BM25 with a warning.
+- The `rerank` extra lists `tokenizers` and `huggingface_hub`, which its ONNX path uses, instead of
+  `optimum`.
+- `LLMLinguaCompressor` (extra `lingua`, `compression.docs: llmlingua`) and `SummarizeCompressor`
+  (extra `llm`, `compression.summary`), which replaces old chat turns with one LLM-written summary
+  and asks for it only when it would be used. Summaries are kept on disk (`DiskCache`).
+- `Assembler` accepts `doc_compressor=` and `summarizer=`, to share loaded models or use your own.
+- Benchmark strategies for each of these features, `contextanvil-no-compression`,
+  `contextanvil-no-tools-retrieval`, and `configs/ablations.yaml`. The cost estimate includes the
+  summaries a run would pay for.
 
 ### Changed
+- **Default output:** the `cache_friendly` order now puts the best document first in the docs
+  block, instead of the best ones at the start and end. Best-first scored 64% against 59% on
+  document QA at 4,000 tokens.
 - Real benchmark results in `benchmarks/results/` are no longer git-ignored (they are meant
   to be committed); fake-model results in `benchmarks/results/_fake/` are.
 - A budget larger than a verified model's context window now raises `ConfigError`. For other

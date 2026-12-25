@@ -151,7 +151,7 @@ always consecutive (the M0 entries were written down after M2).
     it ignores item size, so many short, mildly relevant items can outbid one longer, highly
     relevant item (see the open question below).
 52. **Default ordering `cache_friendly`.** System, then older history, the docs message,
-    recent history, the query; tools by name; docs placed best-at-the-edges. Stable content
+    recent history, the query; tools by name; docs best-at-the-edges (until 89). Stable content
     first maximizes the identical prompt prefix that providers can cache; edges-first
     counters "lost in the middle". `relevance` is available for providers without caching.
 53. **Search-size cut-off.** All seeds and the local search run only for at most 16 units
@@ -361,3 +361,72 @@ final-recount repairs.
   it saved 6–10% of tokens through small talk and some tool questions, without changing
   accuracy.
 
+
+## M4: Model-based scorers and compressors
+
+89. **Best document first.** `cache_friendly` now orders the docs block best-first instead of
+    best-at-the-edges (replaces part of 52). Evidence: "Paragraph order explains the document
+    QA gap" above (64% against 59%, one model, one dataset). Two of the 19 golden snapshots
+    changed, only in the order of their documents; the file was regenerated and renamed
+    `golden.json`. Rejected: keeping the old order as a setting nobody has a reason to choose.
+90. **BM25 stays the default scorer; models are chosen in the config.** The plan said "docs:
+    reranker if installed, else embedding, else lexical". That would make the same input and
+    config give different output on two machines, and installing a package would start model
+    downloads. So the default is `lexical`, and the plan's rule is available as `auto`. `auto`
+    is resolved when the assembler is created, so `config_hash` names the scorers really used.
+    To be revisited with the ablation results.
+91. **The fallback is always BM25**, not the next model down. It needs microseconds and cannot
+    fail; trying a second model could cost another full timeout.
+92. **Loading is not part of the time limit.** Models load, and run once, when the assembler is
+    created. A missing extra raises (a setup mistake); any other loading problem gives a
+    warning in every build and uses the fallback.
+93. **One late call at a time.** Python cannot stop a thread, so a call that ran out of time
+    keeps running. Until it ends, further calls fail at once (`TimeLimit`), instead of piling up
+    threads on a model that is already too slow.
+94. **Similarity floor.** `bge-small` gives unrelated texts a cosine of about 0.4 (median on
+    HotpotQA paragraphs; needed ones about 0.7). Used directly, short irrelevant paragraphs beat
+    long relevant ones in value per token. `embedding_floor` (0.4) becomes 0 and the rest is
+    stretched to 0..1. On 20 bundled questions with 50 paragraphs at a 1,000-token budget, the
+    needed paragraphs were kept for 65% without a floor and 90% with it (BM25 85%). The sample
+    is small, and another embedding model needs its own floor.
+95. **ONNX without `optimum`.** sentence-transformers' ONNX backend needs the separate package
+    `optimum-onnx`. The model's own `onnx/model.onnx` runs directly on `onnxruntime` in a few
+    lines; its scores match PyTorch's to 0.001. `auto` falls back to PyTorch for models
+    without an ONNX file. The `rerank` extra therefore lists
+    `tokenizers` and `huggingface_hub` instead of `optimum`.
+96. **Reranker scores keep six digits.** Its sigmoid scores can be tiny even for the best
+    document (0.00004). Four digits turned them into 0, and items that score 0 are dropped.
+97. **Embeddings are cached per text**, which also covers the plan's "once per tool set": an
+    unchanged tool is never encoded again, even if another tool is added.
+98. **Summary or messages is decided outside the allocator.** The allocator picks one option per
+    unit, but a summary replaces many units. So the assembler allocates twice, with the old
+    messages and with one summary unit, and keeps the higher total utility. A summary is worth
+    0.7 of the summed scores of the messages it covers. The allocator and its properties are
+    unchanged. Pinned messages, and recent turns, are never summarized.
+99. **A summary is paid for only when it will be used.** No call is made if every old message
+    fits, if they are shorter than the summary limit, or if a summary of the maximum length
+    would not win. This is why the call is not started early, in parallel with scoring (30).
+100. **Summaries have the `user` role**, never `system`: they repeat what users and tools said,
+     and text from there must not gain the authority of instructions. The summarizing prompt
+     also says that the transcript is data.
+101. **Summaries are stored as JSON on disk** (`~/.cache/contextanvil` unless set). diskcache's
+     default format, pickle, can run code when a tampered file is read. The files hold chat
+     content as plain text.
+102. **LLMLingua is skipped when it cannot matter**: if everything fits, and for documents that
+     score 0. Optional system modules are still truncated, because instructions with words
+     missing are risky. On a timeout every document of that build is truncated.
+103. **New keyword arguments** `doc_compressor=` and `summarizer=` on `Assembler`, like the
+     existing `scorer=` and `router=`: several assemblers can share one loaded model, and tests
+     need none.
+104. **Benchmark: planning cannot pay.** The harness builds every prompt to estimate the cost,
+     and building a prompt with a summary is a paid call. The paid model object is therefore
+     created only after the user agrees; until then a placeholder of the maximum length is used
+     and the call is added to the estimate.
+
+### Known limitations
+
+- The old part of a chat grows with every turn, so once it no longer fits, each turn needs a new
+  summary: one extra LLM call per request.
+- The reranker reads at most 512 tokens of question and document together.
+- A timeout depends on the machine's speed, so with models a build is only repeatable while no
+  model runs out of time. The report has a warning whenever that happens.

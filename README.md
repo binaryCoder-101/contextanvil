@@ -8,10 +8,11 @@ ContextAnvil sits between your app and the model. For every request it scores ea
 
 - **Hard budget guarantee:** the assembled prompt never exceeds your limit.
 - **Smart selection:** scores documents, tools and chat history against the question, and shortens what doesn't fit whole.
+- **Optional models:** rank by meaning with embeddings or a reranker, compress documents with LLMLingua, or summarize old chat turns with an LLM. All are off by default, have a time limit, and fall back to the simple method if they fail.
 - **Routing:** small questions can get a small prompt (optional, off by default).
 - **Explainable:** a per-item report shows what was kept, compressed or dropped.
 
-**Planned, not built yet:** model-based reranking, summaries of old history, and LiteLLM and LangGraph integrations. The library is in early development and not on PyPI yet.
+**Planned, not built yet:** LiteLLM and LangGraph integrations and an OpenAI-compatible proxy. The library is in early development and not on PyPI yet.
 
 ## Benchmark results
 
@@ -29,8 +30,9 @@ Accuracy at a 2,000-token prompt budget, with the mean prompt size in brackets. 
 What this shows, and what it doesn't:
 
 - At 2,000 tokens ContextAnvil matches or beats sending everything on all four suites, with 40–83% fewer prompt tokens.
-- `topk` is slightly ahead on document QA, mainly because of paragraph order, not missing paragraphs. By default ContextAnvil puts the best documents at the start and end of the block. Putting the same paragraphs best-first (`ordering="relevance"`) scores 64% ([details](docs/decisions.md#L340)).
+- `topk` is slightly ahead on document QA, mainly because of paragraph order, not missing paragraphs. In this run ContextAnvil put the best documents at the start and end of the block; the same paragraphs best-first (`ordering="relevance"`) score 64% ([details](docs/decisions.md#L340)). Best-first is now the default, and the table will be updated after the next run.
 - Routing (optional) saved 6–10% of tokens on the mixed suite with no change in accuracy, but its embedding router was rarely confident: every document and history question fell back to the default profile.
+- The model-based options have not been benchmarked yet; this table is BM25 only.
 - These are one run of one small model. Sample sizes are 80–400 questions per suite, so differences of 1–3 points are within noise.
 
 Full tables for budgets 2,000–32,000, charts, ablations and routing are in [benchmarks/results/REPORT.md](benchmarks/results/REPORT.md); how to rerun them is in [benchmarks/README.md](benchmarks/README.md).
