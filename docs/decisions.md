@@ -81,7 +81,7 @@ always consecutive (the M0 entries were written down after M2).
     existing `except` clauses for the built-in types still catch them.
 46. **Token-count cache.** One process-wide, thread-safe `LRUCache` of 200,000 entries,
     keyed by `("tokens:<tokenizer name>:<text|message|tool>", sha1(payload))`. Only the outer
-    `count_*` call is cached. Disk and Redis backends come in M5.
+    `count_*` call is cached. It stays in memory with every cache backend (106).
 47. **Model names → tokenizers** use an ordered prefix table (longer prefixes such as
     `gpt-4o` before `gpt-4`), after stripping provider prefixes like `openai/`. Context
     windows use the longest matching prefix. Dated model versions need no extra entries.
@@ -411,7 +411,7 @@ final-recount repairs.
      also says that the transcript is data.
 101. **Summaries are stored as JSON on disk** (`~/.cache/contextanvil` unless set). diskcache's
      default format, pickle, can run code when a tampered file is read. The files hold chat
-     content as plain text.
+     content as plain text. Since M5 they can also be kept in Redis (107).
 102. **LLMLingua is skipped when it cannot matter**: if everything fits, and for documents that
      score 0. Optional system modules are still truncated, because instructions with words
      missing are risky. On a timeout every document of that build is truncated.
@@ -466,3 +466,57 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
   too high.
 - **Build times from this run are not the models' speed:** their scores were already computed
   while the prompts were being planned.
+
+## Milestone 5: Latency, caching, determinism hardening
+
+105. **Memory first, then the store.** `cache.backend` is `memory` (default), `disk` or `redis`.
+     Disk and Redis always sit behind a memory cache that the whole program shares, and are asked
+     for many entries in one trip. A store that fails counts as "not found": it is left alone for
+     30 seconds, the report gets a warning, and the prompt stays the same. An unusable folder or a
+     missing package is a `ConfigError` or `MissingExtraError` at the start instead, because that
+     is a mistake in the setup.
+106. **What is stored:** embeddings, LLMLingua texts and summaries. Token counts are not:
+     counting a text is faster than asking a disk or a server. Reranker scores are not either,
+     since they belong to one question.
+107. **Summaries are never kept in memory only**, because each costs money. With the default
+     backend they go to disk as before; with `disk` or `redis` they go there too, unless
+     `summary.cache_dir` is set.
+108. **Only JSON values.** Vectors are stored as base64 of their exact bytes. Pickle would be
+     shorter to write, but reading a tampered pickle can run code, and a Redis server is often
+     shared. A damaged entry is computed again.
+109. **No extra for Redis**: PLAN §5.10 says "only if `redis` is installed". The config holds the
+     *name* of the environment variable with the address (`redis_url_env`), not the address, which
+     often contains a password. Entries expire after 30 days, since a Redis server's memory is
+     limited.
+110. **The cache settings are not in the config hash.** They cannot change a prompt, so two reports
+     that differ only in the cache stay comparable. A property test compares an empty, a full and a
+     failing cache.
+111. **New keyword argument** `cache=` on `Assembler`, like `scorer=` and `router=`: any object with
+     `get` and `set` works.
+112. **Models are loaded once per program**, with one lock per model, so ten assemblers do not need
+     ten copies in memory. A failed load is tried again next time.
+113. **One text at a time in the encoder.** In a batch, a text's vector depends slightly on its
+     neighbours (up to 1.8e-7), because shorter texts are padded. Then a score would depend on what
+     was cached already. One by one, the same text always gives the same vector. On the processor
+     it is also as fast or faster (50 documents: 1.0 s against 1.8 s in one batch); on a GPU it is
+     slower (268 against 150 ms).
+114. **"Batch scoring" means one trip to the cache**, not one big model call. Encoding all sections
+     together saved 7% on the GPU (362 against 389 ms), too little for the extra code. The ONNX
+     reranker uses batches of 8 instead of 32 (445 against 900 ms, same scores).
+115. **LLMLingua: less work instead of batches.** Batches were slower (18 against 11 s) and changed
+     the text. Instead the padding is cut off before the model runs, and one run serves both rates.
+     41 documents take 4.1 s instead of 19.4 s, with identical texts; an integration test compares
+     them with the original.
+116. **BM25 word counts and shortened tools are remembered**, which takes a repeated default build
+     from 14.7 to 8.4 ms. Tools are looked up by their exact text, key order included: otherwise a
+     prompt could depend on which of two equal tools was seen first.
+117. **Latency is measured without a GPU by default** (`benchmarks/latency.py`), because most servers
+     have none, and each setting runs in a new process, because models stay loaded. A setting whose
+     model fell back to BM25 stops the script: a fallback is fast and would look like a good result.
+
+### Known limitations
+
+- The first build with embeddings can pass the 2-second limit on a slow machine and then uses BM25
+  ([docs/benchmarks.md](benchmarks.md) has three ways to avoid it).
+- Several processes that start together with an empty cache each compute the same embeddings.
+- The disk cache grows up to diskcache's own limit of 1 GB; entries do not expire.

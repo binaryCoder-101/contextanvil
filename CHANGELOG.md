@@ -62,8 +62,19 @@ All notable changes to this project are documented here. The format follows
 - Benchmark strategies for each of these features, `contextanvil-no-compression`,
   `contextanvil-no-tools-retrieval`, and `configs/ablations.yaml`. The cost estimate includes the
   summaries a run would pay for.
+- Milestone 5: cache backends under `cache:`: `memory` (default), `disk` (extra `llm`) and `redis`
+  (needs the `redis` package). They keep embeddings, LLMLingua texts and summaries. A cache that
+  fails never changes or stops a build; the report has a warning. New `cache=` argument on
+  `Assembler` for your own cache.
+- `python -m benchmarks.latency` measures the time each feature adds; results in
+  `docs/benchmarks.md`.
 
 ### Changed
+- Loaded models are shared by all assemblers of a program.
+- Faster: a repeated default build (14.7 to 8.4 ms), LLMLingua (41 documents in 4.1 s instead of
+  19.4 s, same texts) and the ONNX reranker (50 documents in 445 ms instead of 900 ms).
+- Embeddings are computed one text at a time, so a score never depends on which other texts were
+  in the same call. On a GPU this is slower the first time.
 - **Default output:** the `cache_friendly` order now puts the best document first in the docs
   block, instead of the best ones at the start and end. Best-first scored 64% against 59% on
   document QA at 4,000 tokens.

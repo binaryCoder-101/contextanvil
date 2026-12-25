@@ -10,6 +10,7 @@ ContextAnvil sits between your app and the model. For every request it scores ea
 - **Smart selection:** scores documents, tools and chat history against the question, and shortens what doesn't fit whole.
 - **Optional models:** rank by meaning with embeddings or a reranker, compress documents with LLMLingua, or summarize old chat turns with an LLM. All are off by default, have a time limit, and fall back to the simple method if they fail.
 - **Routing:** small questions can get a small prompt (optional, off by default).
+- **Fast:** the default setup needs no model and adds 9 to 19 ms for 50 documents, 80 tools and 40 messages ([time per feature](docs/benchmarks.md)). Slow results can be kept in memory, on disk or in Redis.
 - **Explainable:** a per-item report shows what was kept, compressed or dropped.
 
 **Planned, not built yet:** LiteLLM and LangGraph integrations and an OpenAI-compatible proxy. The library is in early development and not on PyPI yet.
