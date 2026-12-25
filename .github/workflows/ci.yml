@@ -68,3 +68,32 @@ jobs:
           uv run --group bench python -m benchmarks.run --config benchmarks/configs/smoke.yaml \
             --smoke --fake-llm --output-dir "$RUNNER_TEMP/bench"
           uv run --group bench python -m benchmarks.report --results-dir "$RUNNER_TEMP/bench"
+
+  # The integrations, the proxy and the examples that use them. The first job skips these tests,
+  # because it has no extras. No keys are needed: every model answer is scripted.
+  integrations:
+    runs-on: ubuntu-latest
+    env:
+      TIKTOKEN_CACHE_DIR: ${{ github.workspace }}/.tiktoken-cache
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache tiktoken encodings
+        uses: actions/cache@v6
+        with:
+          path: .tiktoken-cache
+          key: tiktoken-o200k-cl100k-v1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies
+        run: uv sync --python 3.12 --extra llm --extra langgraph --extra proxy
+      - name: Check that the extras are there, or the tests would be skipped
+        run: uv run --no-sync python -c "import litellm, langgraph, langchain_core, fastapi, httpx, uvicorn"
+      - name: Tests
+        run: >
+          uv run --no-sync pytest tests/unit/test_integrations.py tests/unit/test_proxy.py
+          tests/unit/test_examples.py tests/property/test_messages_props.py
+          src/contextanvil/integrations src/contextanvil/proxy
