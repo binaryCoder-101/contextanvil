@@ -7,8 +7,10 @@
 3. **route** (off by default): choose a profile for this query, which can switch sections off
    or lower limits. A profile that does not fit is replaced by the default one.
 4. **score**: how useful each item is for the query (pinned items score 1.0).
-5. **variants**: cheaper versions of each item (truncated docs, minified tools).
+5. **variants**: cheaper versions of each item (truncated or compressed docs, minified tools).
 6. **allocate**: pick one variant per item (or group) within the budget.
+   **summarize** (off by default): if old chat turns had to be dropped, and one LLM-written
+   summary of all of them is worth more than the few that fit, use the summary instead.
 7. **order**: arrange and render the kept items, then recount the result exactly. If the
    recount ever exceeds the budget, the items worth least per token are dropped until it fits,
    so the budget guarantee holds even if an estimate was off.
@@ -26,18 +28,29 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from contextanvil.allocator import AllocOption, AllocUnit, allocate_greedy
+from contextanvil._timeout import TimeLimit
+from contextanvil.allocator import Allocation, AllocOption, AllocUnit, allocate_greedy
 from contextanvil.budget import Budget, SectionLimit
+from contextanvil.cache import DiskCache
 from contextanvil.compressors import (
     DROPPED,
     Compressor,
+    LLMLinguaCompressor,
     PassthroughCompressor,
+    SummarizeCompressor,
     ToolMinifyCompressor,
     TruncateCompressor,
 )
+from contextanvil.compressors.llmlingua import load_llmlingua
+from contextanvil.compressors.summarize import SUMMARY_PREFIX, load_completion
 from contextanvil.config import AssemblerConfig, preset_budget, verified_context_window
-from contextanvil.errors import BudgetInfeasibleError, ConfigError, InputError
-from contextanvil.history import recent_ids
+from contextanvil.errors import (
+    BudgetInfeasibleError,
+    ConfigError,
+    InputError,
+    MissingExtraError,
+)
+from contextanvil.history import recent_ids, transcript
 from contextanvil.normalize import (
     DocsInput,
     HistoryInput,
@@ -123,6 +136,18 @@ class _Plan:
     """True if the route changed the budget or a section limit."""
 
 
+@dataclass(frozen=True)
+class _Selection:
+    """The allocation units of one build and the option chosen for each."""
+
+    alloc_units: list[AllocUnit]
+    units: list[_Unit]
+    allocation: Allocation
+    summary: Item | None = None
+    """The item that stands for all ``covered`` ones, if a summary is used."""
+    covered: tuple[Item, ...] = ()
+
+
 class _RouteDoesNotFit(Exception):
     """The route's smaller budget leaves no room for a section minimum."""
 
@@ -177,7 +202,14 @@ class Assembler:
         tokenizer: Tokenizer | None = None,
         scorer: CompositeScorer | None = None,
         router: Router | None = None,
+        doc_compressor: LLMLinguaCompressor | None = None,
+        summarizer: SummarizeCompressor | None = None,
     ) -> None:
+        """Create an assembler; models chosen in the config are loaded here, not in builds.
+
+        ``tokenizer``, ``scorer``, ``router``, ``doc_compressor`` and ``summarizer`` replace
+        what the config would create, to share loaded models or to use your own.
+        """
         base = config if config is not None else AssemblerConfig()
         resolved_model = model or base.model
         if not resolved_model:
@@ -225,6 +257,39 @@ class Assembler:
                 compression.minify_utility_factor, compression.minify_max_enum
             ),
         }
+        self.doc_compressor = doc_compressor
+        self.summarizer = summarizer
+        if compression.enabled:
+            self._create_model_compressors()
+        self._doc_limit = TimeLimit(compression.lingua_timeout_s)
+        self._summary_limit = TimeLimit(compression.summary.timeout_s)
+
+    def _create_model_compressors(self) -> None:
+        """Create the compressors the config asks for, unless they were passed in."""
+        compression, summary = self.config.compression, self.config.compression.summary
+        if self.doc_compressor is None and compression.docs == "llmlingua":
+            try:
+                self.doc_compressor = LLMLinguaCompressor(
+                    load_llmlingua(compression.lingua_model),
+                    compression.lingua_rates,
+                    compression.lingua_utility_factors,
+                    compression.truncate_min_tokens,
+                )
+            except MissingExtraError:
+                raise
+            except Exception as exc:  # e.g. no network: documents are truncated instead
+                self._model_warnings += (
+                    "LLMLingua could not be loaded, so documents are truncated instead "
+                    f"({type(exc).__name__}: {exc}).",
+                )
+        if self.summarizer is None and summary.enabled and summary.model is not None:
+            self.summarizer = SummarizeCompressor(
+                load_completion(summary.model, summary.timeout_s),
+                summary.model,
+                max_tokens=summary.max_tokens,
+                utility_factor=summary.utility_factor,
+                cache=DiskCache(summary.cache_dir),
+            )
 
     @classmethod
     def from_config(cls, source: str | Path | Mapping[str, Any]) -> Assembler:
@@ -256,17 +321,65 @@ class Assembler:
         """Tokens of the message that several docs or system modules share."""
         return self.tokenizer.count_message({"role": role, "content": ""})
 
-    def _compressor(self, item: Item, normalized: NormalizedInput) -> Compressor:
+    def _compressor(
+        self, item: Item, normalized: NormalizedInput, prepared_docs: frozenset[str]
+    ) -> Compressor:
         if not self.config.compression.enabled:
             return _PASSTHROUGH
         if item.id in normalized.modules:
             # Optional modules are shortened like documents; required ones never are.
             return _PASSTHROUGH if item.pinned else self.compressors[Section.DOCS]
+        if self.doc_compressor is not None and item.id in prepared_docs:
+            return self.doc_compressor
         return self.compressors.get(item.section, _PASSTHROUGH)
 
-    def _variants(self, item: Item, full_tokens: int, normalized: NormalizedInput) -> list[Variant]:
+    def _prepare_docs(
+        self, prepared: _Prepared, plan: _Plan, items: Sequence[Item], scores: Mapping[str, float]
+    ) -> tuple[frozenset[str], list[str]]:
+        """Run the slow document compressor. Returns the ids it is ready for, and warnings.
+
+        It is skipped when everything fits anyway, and for documents that score 0, which are
+        never kept.
+        """
+        compressor = self.doc_compressor
+        if compressor is None or not self.config.compression.enabled:
+            return frozenset(), []
+        docs = [i for i in items if i.section is Section.DOCS]
+        doc_tokens = sum(prepared.full_cost[i.id] for i in docs)
+        limit = plan.limits.get(Section.DOCS, SectionLimit()).max
+        if self._total_in_full(prepared, items) <= plan.available and (
+            limit is None or doc_tokens <= limit
+        ):
+            return frozenset(), []
+        useful = [i for i in docs if scores[i.id] > 0]
+        try:
+            self._doc_limit.run(lambda: compressor.prepare(useful, self.tokenizer))
+        except Exception as exc:
+            return frozenset(), [
+                f"{type(compressor).__name__} failed ({type(exc).__name__}: {exc}); "
+                "documents were truncated instead."
+            ]
+        return frozenset(i.id for i in useful), []
+
+    @staticmethod
+    def _total_in_full(prepared: _Prepared, items: Sequence[Item]) -> int:
+        """Prompt tokens if every one of ``items`` were sent in full."""
+        return (
+            sum(prepared.full_cost[i.id] for i in items)
+            + REPLY_PRIMING
+            + prepared.system_overhead
+            + prepared.docs_overhead
+        )
+
+    def _variants(
+        self,
+        item: Item,
+        full_tokens: int,
+        normalized: NormalizedInput,
+        prepared_docs: frozenset[str],
+    ) -> list[Variant]:
         """Variants re-costed as rendered; non-FULL variants must be strictly cheaper."""
-        compressor = self._compressor(item, normalized)
+        compressor = self._compressor(item, normalized, prepared_docs)
         result: list[Variant] = []
         for variant in compressor.variants(item, self.tokenizer):
             if variant.kind is VariantKind.DROPPED or variant.content is None:
@@ -341,6 +454,95 @@ class Assembler:
             )
             units.append(_Unit(members, is_group=True))
         return alloc_units, units
+
+    def _summary_selection(
+        self,
+        plain: _Selection,
+        plan: _Plan,
+        available: int,
+        recent: frozenset[str],
+        scores: dict[str, float],
+        variants: dict[str, list[Variant]],
+        normalized: NormalizedInput,
+    ) -> tuple[_Selection, list[str]]:
+        """Try replacing every old chat turn with one summary; keep it if it is worth more.
+
+        The allocator picks one option per unit, and "these messages or their summary" is a
+        choice about many units. So it is made here, by allocating twice and comparing the
+        total utility. The first try assumes the longest possible summary, so the paid call is
+        made only if its result will be used. ``scores`` and ``variants`` get an entry for the
+        summary.
+        """
+        summarizer = self.summarizer
+        if summarizer is None or not self.config.compression.enabled:
+            return plain, []
+        old = [
+            i
+            for i, unit in enumerate(plain.units)
+            if unit.members[0].section is Section.HISTORY
+            and not plain.alloc_units[i].pinned
+            and not any(m.id in recent or m.id in plan.disabled for m in unit.members)
+        ]
+        dropped = [
+            i
+            for i in old
+            if plain.alloc_units[i].options[plain.allocation.choices[i]].kind is VariantKind.DROPPED
+        ]
+        covered = tuple(m for i in old for m in plain.units[i].members)
+        block = transcript(covered)
+        if not dropped or self.tokenizer.count_text(block) <= summarizer.max_tokens:
+            return plain, []
+
+        taken = {item.id for item in normalized.all_items()}
+        summary_id = "history-summary"
+        while summary_id in taken:
+            summary_id += "-2"
+        position = min(int(m.metadata.get("position", 0)) for m in covered)
+        item = Item(
+            id=summary_id,
+            section=Section.HISTORY,
+            role="user",  # never "system": it repeats what users and tools said
+            content=block,
+            metadata={"position": position},
+        )
+        utility = sum(scores[m.id] for m in covered) * summarizer.utility_factor
+        score = max(scores[m.id] for m in covered)
+        keep = [i for i in range(len(plain.units)) if i not in set(old)]
+
+        def select(tokens: int) -> _Selection | None:
+            """The allocation with a summary of this size, or None if the plain one is better."""
+            options = (
+                AllocOption(VariantKind.SUMMARIZED, tokens, utility),
+                AllocOption(VariantKind.DROPPED, 0, 0.0),
+            )
+            alloc_units = [plain.alloc_units[i] for i in keep]
+            alloc_units.append(AllocUnit(summary_id, Section.HISTORY, score, False, options))
+            allocation = allocate_greedy(alloc_units, available, plan.limits)
+            if allocation.choices[-1] != 0 or allocation.utility <= plain.allocation.utility:
+                return None
+            units = [*(plain.units[i] for i in keep), _Unit([item], is_group=False)]
+            return _Selection(alloc_units, units, allocation, item, covered)
+
+        longest = self._cost(item, SUMMARY_PREFIX, normalized) + summarizer.max_tokens
+        if select(longest) is None:
+            return plain, []
+        try:
+            found = self._summary_limit.run(lambda: summarizer.variants(item, self.tokenizer))
+        except Exception as exc:
+            return plain, [
+                f"{type(summarizer).__name__} failed ({type(exc).__name__}: {exc}); "
+                "old messages were kept or dropped one by one instead."
+            ]
+        summary = next((v for v in found if v.kind is VariantKind.SUMMARIZED), None)
+        if summary is None or summary.content is None:
+            return plain, []
+        tokens = self._cost(item, summary.content, normalized)
+        selection = select(tokens)
+        if selection is None:
+            return plain, []
+        scores[summary_id] = score
+        variants[summary_id] = [summary.model_copy(update={"tokens": tokens}), DROPPED]
+        return selection, []
 
     @staticmethod
     def _member_variant(
@@ -517,8 +719,11 @@ class Assembler:
             warnings += score_warnings
 
         with timer.stage("variants"):
+            prepared_docs, doc_warnings = self._prepare_docs(prepared, plan, active, scores)
+            warnings += doc_warnings
             variants = {
-                i.id: self._variants(i, prepared.full_cost[i.id], normalized) for i in active
+                i.id: self._variants(i, prepared.full_cost[i.id], normalized, prepared_docs)
+                for i in active
             }
             variants.update({item_id: [DROPPED] for item_id in plan.disabled})
 
@@ -537,6 +742,18 @@ class Assembler:
                     f"{plan.available} are available"
                 )
             allocation = allocate_greedy(alloc_units, available, plan.limits)
+            selection = _Selection(alloc_units, units, allocation)
+
+        if self.summarizer is not None:
+            with timer.stage("summarize"):
+                selection, summary_warnings = self._summary_selection(
+                    selection, plan, available, recent, scores, variants, normalized
+                )
+            warnings += summary_warnings
+            alloc_units, units = selection.alloc_units, selection.units
+            allocation = selection.allocation
+
+        with timer.stage("allocate"):
             if plan.tightened:
                 self._check_minimums(plan, alloc_units, allocation.choices, available)
             warnings += allocation.warnings
@@ -601,7 +818,7 @@ class Assembler:
                 )
 
         report = self._report(
-            prepared, plan, units, choices, reasons, variants, scores, total, warnings, timer
+            prepared, plan, selection, choices, reasons, variants, scores, total, warnings, timer
         )
         return AssemblyResult(
             messages=messages,
@@ -621,7 +838,7 @@ class Assembler:
     ) -> AssemblyResult:
         """Async version of :meth:`build`. Runs in a worker thread so the event loop stays free.
 
-        Model-based scorers and compressors (Milestone 4) will run their I/O concurrently.
+        Several builds can run at once; within one build the stages run one after another.
         """
         return await asyncio.to_thread(self.build, query, system, history, docs, tools)
 
@@ -629,7 +846,7 @@ class Assembler:
         self,
         prepared: _Prepared,
         plan: _Plan,
-        units: list[_Unit],
+        selection: _Selection,
         choices: list[int],
         reasons: list[str],
         variants: Mapping[str, list[Variant]],
@@ -640,7 +857,7 @@ class Assembler:
     ) -> Report:
         items, full_cost = prepared.items, prepared.full_cost
         by_id: dict[str, ItemDecision] = {}
-        for unit, choice, reason in zip(units, choices, reasons, strict=True):
+        for unit, choice, reason in zip(selection.units, choices, reasons, strict=True):
             for item in unit.members:
                 variant = self._member_variant(unit, item, choice, variants)
                 why = f"{reason}; group {item.group}" if unit.is_group else reason
@@ -649,14 +866,34 @@ class Assembler:
                     section=item.section,
                     decision=variant.kind,
                     score=scores[item.id],
-                    tokens_full=full_cost[item.id],
+                    tokens_full=full_cost.get(item.id, 0),  # 0: the summary, not an input
                     tokens_final=variant.tokens,
                     reason=why,
                     preview=_preview(
                         variant.content if variant.content is not None else item.content
                     ),
                 )
-        decisions = [by_id[item.id] for item in items]
+        summary = selection.summary
+        if summary is not None:
+            # The summary's own row carries its tokens; the messages it covers cost nothing.
+            made = by_id[summary.id]
+            used = made.decision is VariantKind.SUMMARIZED
+            for item in selection.covered:
+                by_id[item.id] = ItemDecision(
+                    item_id=item.id,
+                    section=item.section,
+                    decision=made.decision,
+                    score=scores[item.id],
+                    tokens_full=full_cost[item.id],
+                    tokens_final=0,
+                    reason=f"replaced by {summary.id}" if used else made.reason,
+                    preview=_preview(item.content),
+                )
+        decisions: list[ItemDecision] = []
+        for item in items:
+            if summary is not None and item.id == selection.covered[0].id:
+                decisions.append(by_id[summary.id])
+            decisions.append(by_id[item.id])
 
         per_section: dict[Section, SectionStats] = {}
         for section in Section:

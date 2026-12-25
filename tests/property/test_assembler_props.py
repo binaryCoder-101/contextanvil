@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,6 +19,8 @@ from contextanvil import (
     SectionLimit,
     VariantKind,
 )
+from contextanvil.compressors import LLMLinguaCompressor, SummarizeCompressor
+from contextanvil.scorers import default_scorer
 from contextanvil.tokenizers import REPLY_PRIMING, get_tokenizer
 
 TOK = get_tokenizer("gpt-4o-mini")
@@ -131,9 +134,52 @@ def _assembler(s: Scenario) -> Assembler:
     return Assembler(model="gpt-4o-mini", budget=s.budget, config=config, tokenizer=TOK)
 
 
+class HashEncoder:
+    """Deterministic made-up vectors, so model scores are arbitrary but repeatable."""
+
+    def encode(self, sentences: list[str]) -> list[list[float]]:
+        return [[float(b) for b in hashlib.sha1(t.encode()).digest()[:4]] for t in sentences]
+
+
+def _model_assembler(s: Scenario) -> Assembler:
+    """Every Milestone 4 component at once, with fake models behind them."""
+    plain = _assembler(s)
+    config = AssemblerConfig.from_dict(
+        {
+            "ordering": s.ordering,
+            "history": {"keep_recent_turns": 2},
+            "scoring": {"docs": "reranker", "tools": "embedding", "history": "embedding"},
+            "compression": plain.config.compression.model_dump(),
+        }
+    )
+    return Assembler(
+        model="gpt-4o-mini",
+        budget=s.budget,
+        config=config,
+        tokenizer=TOK,
+        scorer=default_scorer(
+            config,
+            encoder=HashEncoder(),
+            reranker=lambda query, texts: [float(len(t) % 7 - 3) for t in texts],
+        ),
+        doc_compressor=LLMLinguaCompressor(
+            lambda text, rate: " ".join(text.split()[:: round(1 / rate)]), min_tokens=5
+        ),
+        summarizer=SummarizeCompressor(lambda m, limit: "refund delay " * 9, "m", max_tokens=12),
+    )
+
+
 @given(scenarios())
 def test_build_properties(s: Scenario) -> None:
-    asm = _assembler(s)
+    _check_properties(s, _assembler(s))
+
+
+@given(scenarios())
+def test_build_properties_with_model_components(s: Scenario) -> None:
+    _check_properties(s, _model_assembler(s))
+
+
+def _check_properties(s: Scenario, asm: Assembler) -> None:
     try:
         result = asm.build(
             query=s.query, system=s.system, history=s.history, docs=s.docs, tools=s.tools
@@ -170,6 +216,11 @@ def test_build_properties(s: Scenario) -> None:
     for section, limit in s.budget.sections.items():
         if limit.max is not None:
             assert report.per_section[section].after <= limit.max
+
+    # The report's numbers add up, whatever was compressed or summarized.
+    kept = sum(stats.after for stats in report.per_section.values())
+    assert kept == sum(d.tokens_final for d in report.decisions)
+    assert kept + report.tokens_overhead == report.tokens_after
 
     # 5. Determinism.
     again = asm.build(query=s.query, system=s.system, history=s.history, docs=s.docs, tools=s.tools)

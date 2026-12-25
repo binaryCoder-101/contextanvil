@@ -1,14 +1,20 @@
 """Cache interface and backends.
 
-Milestone 1 provides the in-memory LRU backend used for token counts. Disk and Redis
-backends arrive in Milestone 5.
+``LRUCache`` keeps token counts, embeddings and compressed texts in memory. ``DiskCache``
+(extra ``llm``) keeps summaries between runs, because each one cost an LLM call. A Redis
+backend arrives in Milestone 5.
 """
 
 from __future__ import annotations
 
+import importlib
+import os
 import threading
 from collections import OrderedDict
+from pathlib import Path
 from typing import Any, Protocol
+
+from contextanvil.errors import MissingExtraError
 
 
 class Cache(Protocol):
@@ -65,3 +71,34 @@ class LRUCache:
 
     def __len__(self) -> int:
         return len(self._data)
+
+
+def default_cache_dir() -> Path:
+    """``$XDG_CACHE_HOME/contextanvil``, or ``~/.cache/contextanvil`` if that is not set."""
+    base = os.environ.get("XDG_CACHE_HOME")
+    return (Path(base) if base else Path.home() / ".cache") / "contextanvil"
+
+
+class DiskCache:
+    """Values that can be written as JSON, kept in a folder between runs (extra: ``llm``).
+
+    JSON rather than diskcache's default, pickle: reading a pickle file that someone else has
+    changed can run their code.
+    """
+
+    def __init__(self, directory: str | Path | None = None) -> None:
+        try:
+            diskcache: Any = importlib.import_module("diskcache")
+        except ImportError as exc:
+            raise MissingExtraError("llm", "The disk cache") from exc
+        folder = Path(directory) if directory is not None else default_cache_dir()
+        self._store: Any = diskcache.Cache(str(folder), disk=diskcache.JSONDisk)
+
+    def get(self, namespace: str, key: str) -> Any | None:
+        return self._store.get(f"{namespace}:{key}")
+
+    def set(self, namespace: str, key: str, value: Any) -> None:
+        self._store.set(f"{namespace}:{key}", value)
+
+    def close(self) -> None:
+        self._store.close()
