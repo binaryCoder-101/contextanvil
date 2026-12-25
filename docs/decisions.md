@@ -520,3 +520,51 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
   ([docs/benchmarks.md](benchmarks.md) has three ways to avoid it).
 - Several processes that start together with an empty cache each compute the same embeddings.
 - The disk cache grows up to diskcache's own limit of 1 GB; entries do not expire.
+
+## Milestone 6: Integrations and proxy
+
+118. **One function reads chats** (`from_messages`), shared by the LiteLLM calls, the LangGraph node
+     and the proxy. It returns the arguments of `build()`, so `build()` keeps its signature.
+119. **Messages after the query.** In an agent's chat, tool calls and results follow the question,
+     but `build()` always put the question last. Such history items now carry
+     `metadata={"after_query": True}` and are placed after it, in both orders. LLM summaries never
+     cover them. *Rejected:* treating the last tool result as the query, because tools and documents
+     would then be scored against raw data.
+120. **The latest step is pinned, earlier ones are not.** Providers reject a tool result without its
+     call, and the model needs what it just asked for. Older steps compete like other history.
+121. **Follow-ups borrow the turn before.** "Yes, please do it" matches nothing, and items that score
+     0 are never kept, so every tool was lost. If a whole section (documents or tools) scores 0, it
+     is scored again with the previous turn and a warning is added. A question that matches something
+     is scored as before, so the benchmark results still hold. *Rejected:* always adding the previous
+     turn, which would change every score and pull in the old topic after a change of subject.
+122. **Tools in use are kept:** those called since the question, and the one `tool_choice` names.
+     Some providers refuse tool calls in a request without tools. If no tool is left, `tool_choice`
+     and `parallel_tool_calls` are removed.
+123. **`hint_models` is the caller's map** from a router's hint to a model; the library never picks a
+     model by itself. The budget must fit every model in the map. If one counts tokens differently,
+     there is only a warning: the guarantee holds for the assembler's tokenizer.
+124. **The LangGraph node writes plain dicts** to one `context` field, so any checkpointer can save it
+     and any client can send it. It never changes the chat in the state.
+125. **The proxy was built, not deferred.** It is a thin layer over `from_messages` and the LiteLLM
+     helpers.
+126. **The proxy is closed by default,** because it spends the owner's money: only this computer, only
+     JSON requests (a website cannot send those without permission), a secret for anything else, and a
+     fixed list of options. `api_base` would send the provider key to any server. Unknown options are
+     refused instead of ignored, so nobody believes they had an effect.
+127. **Report ids are random,** not counted, because reports quote the prompt.
+128. **Plain routes and `StreamingResponse`.** The body has OpenAI's fields, which are passed on rather
+     than modelled, and server-sent events are one line each. `sse-starlette` stays in the `proxy`
+     extra as planned, but only the demo API (M8) will need it.
+129. **Examples are scripted by default** with LiteLLM's own mock options, so they run the real code
+     without a key. A key alone never causes a paid call; `CONTEXTANVIL_EXAMPLE_MODEL` must be set.
+130. **A CI job of its own for the extras.** The main job has none, to prove the core works alone, so
+     it skips these tests. The new job first imports the extras, or it could pass by skipping too.
+
+### Known limitations
+
+- Tool results are kept whole or dropped, never shortened. If the latest one is larger than the
+  budget, `BudgetInfeasibleError` is raised.
+- A first message that matches no document and no tool gets none, and only one turn back is used.
+- The benchmarks contain no follow-up questions and no agent steps, so the effect of 119 to 122 on
+  answers is tested by unit and property tests, not measured with a model.
+- The proxy has no `/v1/models`, no rate or spending limit, and keeps its reports in memory.

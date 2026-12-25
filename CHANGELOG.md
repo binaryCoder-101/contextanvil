@@ -68,6 +68,17 @@ All notable changes to this project are documented here. The format follows
   `Assembler` for your own cache.
 - `python -m benchmarks.latency` measures the time each feature adds; results in
   `docs/benchmarks.md`.
+- Milestone 6: `integrations.messages.from_messages` turns a chat into the inputs of `build()`,
+  including agent chats that end with tool calls.
+- `integrations.litellm.completion` / `acompletion` (extra `llm`): assemble and call a model in one
+  step. `hint_models` lets the router's `model_hint` choose the model.
+- `integrations.langgraph.context_node` (extra `langgraph`).
+- An OpenAI-compatible proxy (extra `proxy`), `python -m contextanvil.proxy`, with streaming and
+  stored reports. It only answers this computer unless `CONTEXTANVIL_PROXY_KEY` is set.
+- Examples `03_many_tools_agent.py`, `04_langgraph_agent/` and `06_litellm.py`, with scripted
+  answers by default, and a CI job for the integrations and the proxy.
+- History items with `metadata={"after_query": True}` are placed after the query. A query with
+  `metadata={"background": "..."}` is scored with that text if no document or no tool matches it.
 
 ### Changed
 - Loaded models are shared by all assemblers of a program.

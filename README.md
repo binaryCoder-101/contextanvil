@@ -12,8 +12,9 @@ ContextAnvil sits between your app and the model. For every request it scores ea
 - **Routing:** small questions can get a small prompt (optional, off by default).
 - **Fast:** the default setup needs no model and adds 9 to 19 ms for 50 documents, 80 tools and 40 messages ([time per feature](docs/benchmarks.md)). Slow results can be kept in memory, on disk or in Redis.
 - **Explainable:** a per-item report shows what was kept, compressed or dropped.
+- **Works with what you have:** call any model through LiteLLM, add a node to a LangGraph agent ([integrations](docs/integrations.md)), or put the OpenAI-compatible [proxy](docs/proxy.md) in front of an existing app.
 
-**Planned, not built yet:** LiteLLM and LangGraph integrations and an OpenAI-compatible proxy. The library is in early development and not on PyPI yet.
+The library is in early development and not on PyPI yet.
 
 ## Benchmark results
 
