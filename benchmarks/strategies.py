@@ -8,6 +8,14 @@
 * ``contextanvil-routed``: the pipeline with the embedding router (``benchmarks/routing.py``).
 * ``contextanvil-relevance-order``: ablation, ``ordering="relevance"``.
 * ``contextanvil-all-modules``: ablation, every optional system module kept (no scoring).
+* ``contextanvil-no-compression``: ablation, items are kept whole or dropped.
+* ``contextanvil-no-tools-retrieval``: ablation, every tool scores the same.
+* ``contextanvil-embedding``: documents, tools and history scored by embeddings.
+* ``contextanvil-reranker``: like ``-embedding``, but documents scored by a cross-encoder.
+* ``contextanvil-llmlingua``: documents compressed by LLMLingua-2 instead of truncated.
+* ``contextanvil-summary``: old chat turns can be replaced by an LLM-written summary.
+
+The last four switch one Milestone 4 feature *on*, because all of them are off by default.
 
 All strategies render documents, the system prompt and tools the same way contextanvil does
 and count tokens with the same tokenizer, so prompt sizes are comparable.
@@ -18,16 +26,21 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from benchmarks.routing import EXAMPLES, PROFILES
 from benchmarks.suites.base import Sample
-from contextanvil import Assembler, AssemblerConfig, Budget, VariantKind
+from contextanvil import Assembler, AssemblerConfig, Budget, Section, VariantKind
+from contextanvil.compressors import LLMLinguaCompressor, SummarizeCompressor
 from contextanvil.config import DEFAULT_DOC_TEMPLATE, RoutingConfig, SystemConfig
 from contextanvil.ordering import DOCS_SEPARATOR, render_doc
 from contextanvil.routing.embedding import EmbeddingRouter, Encoder
+from contextanvil.scorers import CompositeScorer, ConstantScorer, default_scorer
 from contextanvil.scorers.lexical import LexicalScorer
 from contextanvil.tokenizers import REPLY_PRIMING, Tokenizer, get_tokenizer
+
+if TYPE_CHECKING:
+    from benchmarks.models import Models
 
 REPAIR_REASON = "dropped after exact recount"
 """The reason contextanvil gives an item dropped by the final exact recount."""
@@ -214,6 +227,9 @@ class ContextAnvilStrategy:
         *,
         encoder: Encoder | None = None,
         all_modules: bool = False,
+        scorer: CompositeScorer | None = None,
+        doc_compressor: LLMLinguaCompressor | None = None,
+        summarizer: SummarizeCompressor | None = None,
     ) -> None:
         self.name = name
         self.model = model
@@ -223,6 +239,9 @@ class ContextAnvilStrategy:
         self.router = (
             EmbeddingRouter(EXAMPLES, PROFILES, encoder=encoder) if encoder is not None else None
         )
+        self.scorer = scorer
+        self.doc_compressor = doc_compressor
+        self.summarizer = summarizer
         self._assemblers: dict[int, Assembler] = {}
 
     def assembler(self, budget: int) -> Assembler:
@@ -232,6 +251,9 @@ class ContextAnvilStrategy:
                 budget=Budget(total=budget + self.max_tokens, reserve_output=self.max_tokens),
                 config=self.config,
                 router=self.router,
+                scorer=self.scorer,
+                doc_compressor=self.doc_compressor,
+                summarizer=self.summarizer,
             )
         return self._assemblers[budget]
 
@@ -273,7 +295,58 @@ STRATEGY_NAMES = (
     "contextanvil-routed",
     "contextanvil-relevance-order",
     "contextanvil-all-modules",
+    "contextanvil-no-compression",
+    "contextanvil-no-tools-retrieval",
+    "contextanvil-embedding",
+    "contextanvil-reranker",
+    "contextanvil-llmlingua",
+    "contextanvil-summary",
 )
+
+NO_HURRY_S = 600.0
+"""Time limit for local models in a benchmark: the results must not depend on how fast this
+computer is. (An app would use the library's much shorter defaults.)"""
+
+
+class _ForgetfulCache:
+    """Stores nothing. Summaries are cached by the harness, and a placeholder made while
+    planning must not be reused in the real run."""
+
+    def get(self, namespace: str, key: str) -> Any | None:
+        return None
+
+    def set(self, namespace: str, key: str, value: Any) -> None:
+        pass
+
+
+def _model_strategy(name: str, model: str, max_tokens: int, models: Models) -> Strategy:
+    """The strategies that switch on one model-based feature."""
+    if name == "contextanvil-llmlingua":
+        config = AssemblerConfig.from_dict({"compression": {"lingua_timeout_s": NO_HURRY_S}})
+        compressor = LLMLinguaCompressor(models.compressor())
+        return ContextAnvilStrategy(name, model, max_tokens, config, doc_compressor=compressor)
+    if name == "contextanvil-summary":
+        config = AssemblerConfig.from_dict({"compression": {"summary": {"timeout_s": NO_HURRY_S}}})
+        summarizer = SummarizeCompressor(
+            models.summarize, models.summary_model, cache=_ForgetfulCache()
+        )
+        return ContextAnvilStrategy(name, model, max_tokens, config, summarizer=summarizer)
+    reranked = name == "contextanvil-reranker"
+    config = AssemblerConfig.from_dict(
+        {
+            "scoring": {
+                "docs": "reranker" if reranked else "embedding",
+                "tools": "embedding",
+                "history": "embedding",
+                "embedding_floor": models.embedding_floor,
+            },
+            "scorer_timeout_s": NO_HURRY_S,
+        }
+    )
+    scorer = default_scorer(
+        config, encoder=models.encoder(), reranker=models.reranker() if reranked else None
+    )
+    return ContextAnvilStrategy(name, model, max_tokens, config, scorer=scorer)
 
 
 def make_strategy(
@@ -282,8 +355,13 @@ def make_strategy(
     max_tokens: int,
     encoder_factory: Callable[[], Encoder],
     router_min_confidence: float = 0.6,
+    models: Models | None = None,
 ) -> Strategy:
-    """Create a strategy by name. ``encoder_factory`` is only called for the routed one."""
+    """Create a strategy by name.
+
+    ``encoder_factory`` is only called for the routed one; ``models`` is only needed by the
+    strategies that switch on a model-based feature.
+    """
     if name == "full":
         return FullStrategy(get_tokenizer(model))
     if name == "truncate":
@@ -300,4 +378,15 @@ def make_strategy(
         return ContextAnvilStrategy(name, model, max_tokens, config)
     if name == "contextanvil-all-modules":
         return ContextAnvilStrategy(name, model, max_tokens, all_modules=True)
+    if name == "contextanvil-no-compression":
+        config = AssemblerConfig.from_dict({"compression": {"enabled": False}})
+        return ContextAnvilStrategy(name, model, max_tokens, config)
+    if name == "contextanvil-no-tools-retrieval":
+        routes = default_scorer(AssemblerConfig()).routes
+        scorer = CompositeScorer({**routes, Section.TOOLS: [(ConstantScorer(1.0), 1.0)]})
+        return ContextAnvilStrategy(name, model, max_tokens, scorer=scorer)
+    if name in STRATEGY_NAMES:
+        if models is None:
+            raise ValueError(f"{name} needs models")
+        return _model_strategy(name, model, max_tokens, models)
     raise ValueError(f"unknown strategy {name!r}; choose from {', '.join(STRATEGY_NAMES)}")

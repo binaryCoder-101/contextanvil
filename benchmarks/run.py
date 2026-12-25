@@ -15,11 +15,13 @@ from __future__ import annotations
 import argparse
 import os
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from benchmarks.config import BenchConfig
 from benchmarks.llm import FAKE_MODEL, LLM, FakeLLM, LiteLLMBackend
 from benchmarks.llm_cache import CachedLLM, LLMCache
+from benchmarks.models import Summaries, fake_models, real_models
 from benchmarks.results import timestamp, write_latest, write_parquet
 from benchmarks.routing import make_encoder
 from benchmarks.runner import estimate, load_samples, make_jobs, print_progress, run_jobs
@@ -74,6 +76,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             encoders.append(make_encoder(config.router_encoder, config.embedding_model))
         return encoders[0]
 
+    cache: LLMCache | None = None
+    llm: LLM = FakeLLM()
+    summaries: Summaries | None = None
+    if fake:
+        models = fake_models()
+    else:
+        load_dotenv()
+        cache = LLMCache(config.cache_dir)
+        summaries = Summaries(config.answer_model, config.seed, cache.get)
+        models = real_models(encoder_factory, summaries)
+
     strategies = [
         make_strategy(
             name,
@@ -81,6 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             config.max_tokens,
             encoder_factory,
             config.router_min_confidence,
+            models,
         )
         for name in config.strategies
     ]
@@ -89,20 +103,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     total = sum(len(j) for j in jobs.values())
     print(f"{total:,} jobs: {', '.join(f'{s} {len(j):,}' for s, j in jobs.items())}")
 
-    cache: LLMCache | None = None
-    llm: LLM
-    if fake:
-        llm = FakeLLM()
-    else:
-        load_dotenv()
-        cache = LLMCache(config.cache_dir)
+    if cache is not None and summaries is not None:
         planned = estimate(config, [job for j in jobs.values() for job in j], cache.__contains__)
+        planned = replace(planned, summaries=summaries.planned)
         print(planned.describe(model))
-        if planned.new_calls and not args.yes and not confirm("Start the paid calls? [y/N] "):
+        if planned.paid_calls and not args.yes and not confirm("Start the paid calls? [y/N] "):
             print("Cancelled; nothing was sent.")
             cache.close()
             return 1
-        llm = CachedLLM(LiteLLMBackend(), cache)
+        # The paid model exists only from here on, after the user has agreed.
+        llm = summaries.llm = CachedLLM(LiteLLMBackend(), cache)
 
     created = timestamp()
     files: dict[str, Path] = {}
@@ -117,7 +127,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         if cache is not None:
             cache.close()
-    latest = write_latest(output_dir, config, model, fake, files, all_rows, created)
+    summary_cost = summaries.cost_usd if summaries is not None else 0.0
+    latest = write_latest(
+        output_dir, config, model, fake, files, all_rows, created, summary_cost_usd=summary_cost
+    )
+    if summaries is not None and (summaries.calls or summaries.failed):
+        print(f"Summaries: {summaries.calls:,} new calls, ${summary_cost:.4f}", end="")
+        print(f", {summaries.failed:,} failed" if summaries.failed else "")
     errors = sum(r["error"] is not None for r in all_rows)
     failed = f" ({errors} failed calls, see the 'error' column)" if errors else ""
     print(f"Wrote {latest}{failed}")

@@ -31,6 +31,16 @@ def lookup_prices(model: str) -> Prices | None:
 
 
 @dataclass(frozen=True)
+class PlannedSummaries:
+    """The summary calls a run needs while it builds prompts (``contextanvil-summary``)."""
+
+    calls: int = 0
+    prompt_tokens: int = 0
+    output_tokens: int = 0
+    """The most tokens the summaries can have."""
+
+
+@dataclass(frozen=True)
 class Estimate:
     """The planned calls and their cost range in US dollars (``None`` if prices are unknown)."""
 
@@ -41,6 +51,7 @@ class Estimate:
     prices: Prices | None
     repeated_calls: int = 0
     """Calls whose request is the same as an earlier call in this run: they reuse its reply."""
+    summaries: PlannedSummaries = PlannedSummaries()
 
     @property
     def new_calls(self) -> int:
@@ -48,15 +59,22 @@ class Estimate:
 
     @property
     def low_usd(self) -> float | None:
-        return None if self.prices is None else self.prompt_tokens * self.prices.input
+        if self.prices is None:
+            return None
+        return (self.prompt_tokens + self.summaries.prompt_tokens) * self.prices.input
 
     @property
     def high_usd(self) -> float | None:
-        if self.prices is None:
+        low = self.low_usd
+        if self.prices is None or low is None:
             return None
-        return self.prompt_tokens * self.prices.input + (
-            self.new_calls * self.max_tokens * self.prices.output
-        )
+        output = self.new_calls * self.max_tokens + self.summaries.output_tokens
+        return low + output * self.prices.output
+
+    @property
+    def paid_calls(self) -> int:
+        """Every call that will cost money, summaries included."""
+        return self.new_calls + self.summaries.calls
 
     def describe(self, model: str) -> str:
         """A short summary for the terminal.
@@ -75,6 +93,11 @@ class Estimate:
             f"New prompt tokens: {self.prompt_tokens:,} (contextanvil's count; the API's may "
             "differ slightly)",
         ]
+        if self.summaries.calls:
+            lines.append(
+                f"Summaries: {self.summaries.calls:,} more new calls, "
+                f"{self.summaries.prompt_tokens:,} prompt tokens"
+            )
         if self.low_usd is None or self.high_usd is None:
             lines.append("Estimated cost: unknown (the model is not in LiteLLM's price list)")
         else:

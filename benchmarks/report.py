@@ -45,7 +45,17 @@ TITLES = {
     "long_conversation": "Long conversation",
     "mixed_intent": "Mixed intent",
 }
-ABLATIONS = ("contextanvil", "contextanvil-relevance-order", "contextanvil-all-modules")
+ABLATIONS = (
+    "contextanvil",
+    "contextanvil-relevance-order",
+    "contextanvil-all-modules",
+    "contextanvil-no-compression",
+    "contextanvil-no-tools-retrieval",
+    "contextanvil-embedding",
+    "contextanvil-reranker",
+    "contextanvil-llmlingua",
+    "contextanvil-summary",
+)
 
 
 def _fmt(value: float | None, percent: bool = True) -> str:
@@ -352,12 +362,13 @@ def build_report(results_dir: Path) -> Path:
         ]
     errors = sum(r["error"] is not None for r in all_rows)
     costs = [r["cost_usd"] for r in all_rows if r["cost_usd"] is not None and not r["cached"]]
+    summary_cost: float = latest.get("summary_cost_usd", 0.0)  # not in results before M4
     lines += [
         f"- Model: `{latest['model']}`",
         f"- Run: {latest['created']}, seed {config['seed']}, budgets "
         f"{', '.join(f'{b:,}' for b in budgets)}",
         f"- Calls: {len(all_rows):,} ({errors} failed)"
-        + (f", new spend ${sum(costs):.4f}" if costs else ""),
+        + (f", new spend ${sum(costs) + summary_cost:.4f}" if costs or summary_cost else ""),
         "",
     ]
     for suite in rows:
@@ -385,6 +396,8 @@ def build_report(results_dir: Path) -> Path:
         cells = _cells(summary, suite)
         table = []
         for strategy in ABLATIONS:
+            if not any(name == strategy for name, _ in cells):
+                continue
             row = [strategy]
             for budget in budgets:
                 cell = cells.get((strategy, budget))

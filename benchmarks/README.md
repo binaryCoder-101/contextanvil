@@ -17,6 +17,7 @@ Install the benchmark dependencies once: `uv sync --all-extras --group bench` (o
 | `make bench-fake` | Smoke suite with the **fake model**, then the report, into `benchmarks/results/_fake/` | free, offline |
 | `make bench-smoke` | Smoke suite (≤ 20 samples per suite, 2 budgets) with the real model | paid: asks first |
 | `make bench` | Full suite (`configs/full.yaml`) | paid: asks first |
+| `configs/ablations.yaml` (command inside the file) | The Milestone 4 features one by one, into `results/ablations/` | paid: asks first |
 | `make bench-report` | `REPORT.md` and charts for `benchmarks/results/` | free |
 
 Without `make`: `uv run --group bench python -m benchmarks.run --config <file> [--smoke]
@@ -78,6 +79,21 @@ Tools and documents are shuffled with a fixed seed so the right one is not alway
 | `contextanvil-routed` | The pipeline with the embedding router and four profiles (`routing.py`). |
 | `contextanvil-relevance-order` | Ablation: `ordering="relevance"` instead of `cache_friendly`. |
 | `contextanvil-all-modules` | Ablation: every optional system-prompt module kept instead of scored. |
+| `contextanvil-no-compression` | Ablation: pieces are kept whole or dropped, never shortened. |
+| `contextanvil-no-tools-retrieval` | Ablation: every tool scores the same, so tools are not picked by the question. |
+| `contextanvil-embedding` | Documents, tools and history scored by embeddings instead of BM25. |
+| `contextanvil-reranker` | Like `-embedding`, but documents scored by a cross-encoder. |
+| `contextanvil-llmlingua` | Documents compressed with LLMLingua-2 instead of truncated. |
+| `contextanvil-summary` | Old chat turns can be replaced by a summary written by the answer model. |
+
+The last four switch a feature **on**, because all of them are off by default. They run local
+models with no time limit, so results do not depend on the computer's speed (`assemble_ms` does).
+`contextanvil-summary` makes paid calls while it builds prompts. Building prompts for the cost
+estimate never makes such a call: a placeholder of the maximum length stands in, and the summaries
+are listed in the estimate. Their cost is `summary_cost_usd` in `latest.json`, not part of any row.
+
+The committed results in `results/` were made before Milestone 4 changed the default document order
+to best-first.
 
 All strategies format documents, tools and the system prompt the same way and count tokens
 with the same tokenizer, so prompt sizes are comparable. Every sample uses a modular system

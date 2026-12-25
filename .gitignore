@@ -22,7 +22,7 @@ site/
 
 # Benchmarks / caches (real results in benchmarks/results/ are committed; fake ones never)
 .llm_cache/
-benchmarks/results/_fake/
+benchmarks/results/**/_fake/
 
 # Node
 node_modules/

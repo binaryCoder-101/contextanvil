@@ -1,0 +1,27 @@
+# Milestone 4: each model-based feature switched on, and parts of the default switched off.
+# The human runs this; it prints a cost estimate and asks first. Needs `uv sync --all-extras
+# --group bench`. The first run downloads the local models (about 1 GB, free). Results go to
+# their own folder, so the main results stay as they are:
+#   uv run --group bench python -m benchmarks.run --config benchmarks/configs/ablations.yaml
+#   uv run --group bench python -m benchmarks.report --results-dir benchmarks/results/ablations
+answer_model: gpt-4o-mini
+seed: 0
+max_tokens: 256
+temperature: 0.0
+concurrency: 8
+budgets: [1000, 2000, 4000]
+strategies:
+  - topk
+  - contextanvil
+  - contextanvil-no-compression
+  - contextanvil-no-tools-retrieval
+  - contextanvil-embedding
+  - contextanvil-reranker
+  - contextanvil-llmlingua
+  - contextanvil-summary
+router_encoder: sentence-transformers
+output_dir: benchmarks/results/ablations
+suites:
+  - {name: tool_selection, questions: 100, sizes: [100]}
+  - {name: doc_qa, questions: 100, sizes: [100], source: hub}
+  - {name: long_conversation, questions: 100, sizes: [60]}

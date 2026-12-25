@@ -89,6 +89,7 @@ def write_latest(
     files: Mapping[str, Path],
     rows: Iterable[Mapping[str, Any]],
     created: str,
+    summary_cost_usd: float = 0.0,
 ) -> Path:
     """Write ``latest.json`` and return its path. File paths are relative to ``output_dir``."""
     payload = {
@@ -98,6 +99,8 @@ def write_latest(
         "config": config.model_dump(mode="json"),
         "files": {suite: str(path.relative_to(output_dir)) for suite, path in files.items()},
         "summary": summarize(rows),
+        # Paid while building prompts, so it belongs to no single row.
+        "summary_cost_usd": summary_cost_usd,
     }
     path = output_dir / "latest.json"
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")

@@ -6,6 +6,7 @@ from functools import cache
 
 import pytest
 from benchmarks.config import SuiteConfig
+from benchmarks.models import fake_models
 from benchmarks.routing import HashingEncoder
 from benchmarks.scoring import prompt_text, tool_name
 from benchmarks.strategies import (
@@ -22,7 +23,7 @@ MODEL = "gpt-4o-mini"
 
 
 def strategy(name: str, min_confidence: float = 0.6) -> Strategy:
-    return make_strategy(name, MODEL, 256, HashingEncoder, min_confidence)
+    return make_strategy(name, MODEL, 256, HashingEncoder, min_confidence, fake_models())
 
 
 @cache
