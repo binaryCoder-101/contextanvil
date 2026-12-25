@@ -1,0 +1,1422 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ContextAnvil demo API",
+    "description": "Fit prompts into a token budget, and see what was kept and why.",
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scenarios": {
+      "get": {
+        "summary": "List Scenarios",
+        "operationId": "list_scenarios_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScenarioSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Scenarios Scenarios Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scenarios/{scenario_id}": {
+      "get": {
+        "summary": "Get Scenario",
+        "operationId": "get_scenario_scenarios__scenario_id__get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scenario"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assemble": {
+      "post": {
+        "summary": "Assemble",
+        "description": "Build a prompt for a scenario or for your own input.",
+        "operationId": "assemble_assemble_post",
+        "parameters": [
+          {
+            "name": "x-user-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Your own API key. Used for this request only; never logged or stored.",
+              "title": "X-User-Api-Key"
+            },
+            "description": "Your own API key. Used for this request only; never logged or stored."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssembleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssembleResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/answers": {
+      "get": {
+        "summary": "Get Answer",
+        "description": "The stored answer for the closest budget step.",
+        "operationId": "get_answer_answers_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          },
+          {
+            "name": "budget",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Budget"
+            }
+          },
+          {
+            "name": "strategy",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "full",
+                "truncate",
+                "topk",
+                "contextanvil"
+              ],
+              "type": "string",
+              "title": "Strategy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/answers/live": {
+      "post": {
+        "summary": "Live Answers",
+        "description": "Ask a model with three prompts built from your own input, and stream the answers.",
+        "operationId": "live_answers_answers_live_post",
+        "parameters": [
+          {
+            "name": "x-user-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Your own API key. Used for this request only; never logged or stored.",
+              "title": "X-User-Api-Key"
+            },
+            "description": "Your own API key. Used for this request only; never logged or stored."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Server-sent events. The data of each one is a LiveEvent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveEvent"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Answer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "budget_step": {
+            "type": "integer",
+            "title": "Budget Step"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "placeholder": {
+            "type": "boolean",
+            "title": "Placeholder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "correct",
+          "prompt_tokens",
+          "cost_usd",
+          "latency_ms",
+          "budget_step",
+          "model",
+          "placeholder"
+        ],
+        "title": "Answer",
+        "description": "A stored answer. ``budget_step`` is the budget it was computed for."
+      },
+      "AssembleRequest": {
+        "properties": {
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
+          },
+          "custom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromptInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "budget": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 100.0,
+            "title": "Budget"
+          },
+          "toggles": {
+            "$ref": "#/components/schemas/Toggles",
+            "default": {
+              "reranker": false,
+              "tool_retrieval": true,
+              "compression": true,
+              "history_summary": false,
+              "ordering": "cache_friendly"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "budget"
+        ],
+        "title": "AssembleRequest",
+        "description": "Either ``scenario_id`` or ``custom``. ``budget`` is the most tokens the prompt may have."
+      },
+      "AssembleResponse": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/PromptMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "type": "array",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report",
+          "messages",
+          "tools"
+        ],
+        "title": "AssembleResponse"
+      },
+      "Counts": {
+        "properties": {
+          "history": {
+            "type": "integer",
+            "title": "History"
+          },
+          "docs": {
+            "type": "integer",
+            "title": "Docs"
+          },
+          "tools": {
+            "type": "integer",
+            "title": "Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "history",
+          "docs",
+          "tools"
+        ],
+        "title": "Counts"
+      },
+      "Doc": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "Doc"
+      },
+      "ExpectedCall": {
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "arguments": {
+            "additionalProperties": {
+              "items": {},
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Arguments"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool_name",
+          "arguments"
+        ],
+        "title": "ExpectedCall",
+        "description": "The right answer is a tool call.\n\n``arguments`` lists the acceptable values of each parameter; ``\"\"`` among them means that\nthe parameter may be left out (the format of the BFCL benchmark)."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "models_loaded": {
+            "type": "boolean",
+            "title": "Models Loaded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "models_loaded"
+        ],
+        "title": "Health"
+      },
+      "ItemDecision": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "section": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/VariantKind"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "tokens_full": {
+            "type": "integer",
+            "title": "Tokens Full"
+          },
+          "tokens_final": {
+            "type": "integer",
+            "title": "Tokens Final"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "preview": {
+            "type": "string",
+            "title": "Preview",
+            "description": "First 200 chars of the final (or, if dropped, original) text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "section",
+          "decision",
+          "score",
+          "tokens_full",
+          "tokens_final",
+          "reason",
+          "preview"
+        ],
+        "title": "ItemDecision",
+        "description": "The decision made for one item."
+      },
+      "LiveEvent": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "full",
+              "truncate",
+              "topk",
+              "contextanvil"
+            ],
+            "title": "Strategy"
+          },
+          "delta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          },
+          "prompt_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Tokens"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strategy"
+        ],
+        "title": "LiveEvent",
+        "description": "One event of the live stream: a piece of text, the end of an answer, or a problem."
+      },
+      "LiveRequest": {
+        "properties": {
+          "custom": {
+            "$ref": "#/components/schemas/PromptInput"
+          },
+          "budget": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 100.0,
+            "title": "Budget"
+          },
+          "toggles": {
+            "$ref": "#/components/schemas/Toggles",
+            "default": {
+              "reranker": false,
+              "tool_retrieval": true,
+              "compression": true,
+              "history_summary": false,
+              "ordering": "cache_friendly"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "custom",
+          "budget"
+        ],
+        "title": "LiveRequest",
+        "description": "A visitor's own input. ``budget`` is the most tokens the prompt may have."
+      },
+      "Message": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "Message",
+        "description": "One chat message. Text only: images would cost an amount nobody can check in advance."
+      },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Problem",
+        "description": "The body of every error response."
+      },
+      "PromptInput": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "title": "System",
+            "default": ""
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "History"
+          },
+          "docs": {
+            "items": {
+              "$ref": "#/components/schemas/Doc"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Docs"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "title": "Tools"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "PromptInput",
+        "description": "Everything an app could put into one prompt."
+      },
+      "PromptMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "PromptMessage"
+      },
+      "Report": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "tokenizer": {
+            "type": "string",
+            "title": "Tokenizer"
+          },
+          "budget_total": {
+            "type": "integer",
+            "title": "Budget Total"
+          },
+          "budget_available": {
+            "type": "integer",
+            "title": "Budget Available"
+          },
+          "budget_effective": {
+            "type": "integer",
+            "title": "Budget Effective"
+          },
+          "tokens_before": {
+            "type": "integer",
+            "title": "Tokens Before"
+          },
+          "tokens_after": {
+            "type": "integer",
+            "title": "Tokens After"
+          },
+          "tokens_saved": {
+            "type": "integer",
+            "title": "Tokens Saved"
+          },
+          "tokens_overhead": {
+            "type": "integer",
+            "title": "Tokens Overhead"
+          },
+          "per_section": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SectionStats"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "object",
+            "title": "Per Section"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDecision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "timings": {
+            "items": {
+              "$ref": "#/components/schemas/StageTiming"
+            },
+            "type": "array",
+            "title": "Timings"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "config_hash": {
+            "type": "string",
+            "title": "Config Hash"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RouteDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "tokenizer",
+          "budget_total",
+          "budget_available",
+          "budget_effective",
+          "tokens_before",
+          "tokens_after",
+          "tokens_saved",
+          "tokens_overhead",
+          "per_section",
+          "decisions",
+          "timings",
+          "warnings",
+          "config_hash"
+        ],
+        "title": "Report",
+        "description": "A structured, JSON-serializable record of one assembly.\n\n``tokens_after == sum(per_section[*].after) + tokens_overhead``, where the overhead is\nthe per-message and reply-priming tokens of the chat format.\n\n``budget_available`` is the configured limit. ``budget_effective`` is the limit this\nrequest was held to; it is lower if routing scaled the budget down. Section limits are the\nones in force for this request."
+      },
+      "RouteDecision": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 1.0
+          },
+          "sections_enabled": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "object",
+            "title": "Sections Enabled"
+          },
+          "section_limits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SectionLimit"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "object",
+            "title": "Section Limits"
+          },
+          "budget_scale": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Budget Scale",
+            "default": 1.0
+          },
+          "model_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Hint"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile"
+        ],
+        "title": "RouteDecision",
+        "description": "The profile chosen for one request, and what it changes.\n\nExample:\n    >>> d = RouteDecision(profile=\"chitchat\", budget_scale=0.25,\n    ...                   sections_enabled={\"tools\": False}, reason=\"greeting\")\n    >>> d.is_enabled(Section.TOOLS), d.is_enabled(Section.DOCS)\n    (False, True)"
+      },
+      "Scenario": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "title": "System",
+            "default": ""
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "History"
+          },
+          "docs": {
+            "items": {
+              "$ref": "#/components/schemas/Doc"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Docs"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "type": "array",
+            "maxItems": 300,
+            "title": "Tools"
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/ExpectedCall"
+              }
+            ],
+            "title": "Expected"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "history_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Summary"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query",
+          "id",
+          "title",
+          "description",
+          "expected",
+          "source"
+        ],
+        "title": "Scenario",
+        "description": "A ready-made example, loaded from ``scenarios/<id>.yaml``."
+      },
+      "ScenarioSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "tokens_full": {
+            "type": "integer",
+            "title": "Tokens Full"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "counts",
+          "tokens_full"
+        ],
+        "title": "ScenarioSummary"
+      },
+      "Section": {
+        "type": "string",
+        "enum": [
+          "system",
+          "history",
+          "docs",
+          "tools",
+          "query"
+        ],
+        "title": "Section",
+        "description": "The category an item belongs to. Each section has its own scoring and budget limits."
+      },
+      "SectionLimit": {
+        "properties": {
+          "min": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Min",
+            "default": 0
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SectionLimit",
+        "description": "Minimum and maximum tokens for one section.\n\n``min`` is met whenever feasible; ``max`` is never exceeded. ``max=None`` means no cap."
+      },
+      "SectionStats": {
+        "properties": {
+          "before": {
+            "type": "integer",
+            "title": "Before"
+          },
+          "after": {
+            "type": "integer",
+            "title": "After"
+          },
+          "min": {
+            "type": "integer",
+            "title": "Min",
+            "default": 0
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "required": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required"
+          },
+          "optional": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optional"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "SectionStats",
+        "description": "Token totals for one section, before and after assembly, with its limits.\n\nFor the system section, ``required`` and ``optional`` split ``after`` into pinned and\noptional parts. They are ``None`` for the other sections."
+      },
+      "StageTiming": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "ms": {
+            "type": "number",
+            "title": "Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "ms"
+        ],
+        "title": "StageTiming",
+        "description": "Wall-clock time spent in one pipeline stage."
+      },
+      "Toggles": {
+        "properties": {
+          "reranker": {
+            "type": "boolean",
+            "title": "Reranker",
+            "default": false
+          },
+          "tool_retrieval": {
+            "type": "boolean",
+            "title": "Tool Retrieval",
+            "default": true
+          },
+          "compression": {
+            "type": "boolean",
+            "title": "Compression",
+            "default": true
+          },
+          "history_summary": {
+            "type": "boolean",
+            "title": "History Summary",
+            "default": false
+          },
+          "ordering": {
+            "type": "string",
+            "enum": [
+              "cache_friendly",
+              "relevance"
+            ],
+            "title": "Ordering",
+            "default": "cache_friendly"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Toggles",
+        "description": "The switches of the playground. The defaults are the library's own defaults."
+      },
+      "Tool": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "function",
+            "title": "Type",
+            "default": "function"
+          },
+          "function": {
+            "$ref": "#/components/schemas/ToolFunction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "function"
+        ],
+        "title": "Tool",
+        "description": "A tool in OpenAI's format."
+      },
+      "ToolFunction": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ToolFunction"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VariantKind": {
+        "type": "string",
+        "enum": [
+          "full",
+          "compressed",
+          "summarized",
+          "truncated",
+          "minified",
+          "dropped"
+        ],
+        "title": "VariantKind",
+        "description": "How an item is represented in the final prompt."
+      }
+    }
+  }
+}
