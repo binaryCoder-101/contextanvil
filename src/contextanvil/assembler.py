@@ -52,12 +52,14 @@ from contextanvil.errors import (
 )
 from contextanvil.history import recent_ids, transcript
 from contextanvil.normalize import (
+    BACKGROUND,
     DocsInput,
     HistoryInput,
     NormalizedInput,
     QueryInput,
     SystemInput,
     ToolsInput,
+    follows_query,
     normalize_inputs,
 )
 from contextanvil.ordering import (
@@ -493,7 +495,9 @@ class Assembler:
             for i, unit in enumerate(plain.units)
             if unit.members[0].section is Section.HISTORY
             and not plain.alloc_units[i].pinned
-            and not any(m.id in recent or m.id in plan.disabled for m in unit.members)
+            and not any(
+                m.id in recent or m.id in plan.disabled or follows_query(m) for m in unit.members
+            )
         ]
         dropped = [
             i
@@ -569,7 +573,11 @@ class Assembler:
     def _scores(
         self, normalized: NormalizedInput, items: Sequence[Item], recent: frozenset[str]
     ) -> tuple[dict[str, float], list[str]]:
-        """Final scores: pinned items get 1.0 and recent history a floor."""
+        """Final scores: pinned items get 1.0 and recent history a floor.
+
+        If no document (or no tool) matches a query that comes with the text of the previous
+        turn, that text is used to score them.
+        """
         query = item_text(normalized.query)
         modules = normalized.modules
         optional = [i for i in items if i.id in modules and not i.pinned]
@@ -581,6 +589,22 @@ class Assembler:
             weight = self.config.system.priority_weight
             for item_id, value in relevance.items():
                 raw[item_id] = modules[item_id].priority * weight + value * (1 - weight)
+
+        background = normalized.query.metadata.get(BACKGROUND)
+        always = self.config.scoring.tools_always_include
+        for section in (Section.DOCS, Section.TOOLS) if isinstance(background, str) else ():
+            members = [
+                i for i in items if i.section is section and not i.pinned and i.id not in always
+            ]
+            if members and not any(raw[i.id] for i in members):
+                found, more = self.scorer.score_as(section, str(background), members)
+                raw.update(found)
+                warnings += more
+                if any(found.values()):
+                    warnings.append(
+                        f"No {section.value} matched the query, so they were scored with the "
+                        "previous turn of the chat."
+                    )
 
         scores: dict[str, float] = {}
         for item in items:

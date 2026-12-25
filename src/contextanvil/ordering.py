@@ -10,7 +10,8 @@ Policies (PLAN §5.7):
 Both put the best document first within the docs block. (Until Milestone 4 ``cache_friendly``
 put the best ones at the start *and end*; the benchmark scored that lower, see
 ``docs/decisions.md``.) History always stays in chronological order, and a summary of older
-turns takes the place of the first turn it covers.
+turns takes the place of the first turn it covers. History items marked ``after_query`` (the
+steps an agent has taken since the question) follow the query with both policies.
 
 A modular system prompt is rendered into one message. With ``cache_friendly``, required stable
 modules come first, then optional stable ones, then the rest; with ``relevance`` the modules
@@ -27,7 +28,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from contextanvil.config import SystemConfig
-from contextanvil.normalize import SystemModule
+from contextanvil.normalize import SystemModule, follows_query
 from contextanvil.types import Content, Item, Section, VariantKind, canonical_json
 
 OrderingPolicy = Literal["cache_friendly", "relevance"]
@@ -136,7 +137,9 @@ def arrange(
         system_config or SystemConfig(),
         policy,
     )
-    history = sorted(by_section[Section.HISTORY], key=_position)
+    all_history = sorted(by_section[Section.HISTORY], key=_position)
+    history = [p for p in all_history if not follows_query(p.item)]
+    after_query = [p for p in all_history if follows_query(p.item)]
     query = by_section[Section.QUERY]
 
     docs_ranked = sorted(by_section[Section.DOCS], key=_by_score)
@@ -160,6 +163,7 @@ def arrange(
             *docs_message,
             *messages_of(new),
             *messages_of(query),
+            *messages_of(after_query),
         ]
     else:
         messages = [
@@ -167,6 +171,7 @@ def arrange(
             *docs_message,
             *messages_of(history),
             *messages_of(query),
+            *messages_of(after_query),
         ]
 
     tools = [copy.deepcopy(dict(p.content)) for p in tools_sorted if isinstance(p.content, dict)]

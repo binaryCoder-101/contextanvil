@@ -12,7 +12,12 @@ Rules (PLAN §4):
 * ``docs`` accepts strings, ``{"id", "text", "metadata"}`` dicts or ``Item`` objects.
 * ``tools`` accepts OpenAI tool dicts (``{"type": "function", "function": {...}}``), bare
   function dicts (``{"name": ...}``) or ``Item`` objects. A tool's id is its function name.
-* ``query`` becomes a pinned query item.
+* ``query`` becomes a pinned query item. It is placed last, except that history ``Item``
+  objects with ``metadata={"after_query": True}`` follow it. An agent needs that in the middle
+  of its work: the tool calls it made for a question come after the question.
+  :func:`contextanvil.integrations.messages.from_messages` sets this, and also the query's
+  ``metadata={"background": "..."}``: text of the previous turn. It is used to score the docs
+  or the tools if none of them matches the query itself, as for "Yes, please do that".
 
 Ids: items without an explicit id get a content-hash id. If two such items collide (e.g.
 two identical "ok" messages), later ones get ``-2``, ``-3``... suffixes in input order.
@@ -38,6 +43,8 @@ QueryInput = str | Item
 _DOC_KEYS = frozenset({"id", "text", "metadata"})
 _MODULE_KEYS = frozenset({"id", "text", "required", "priority", "stable"})
 DEFAULT_PRIORITY = 0.5
+AFTER_QUERY = "after_query"
+BACKGROUND = "background"
 
 
 @dataclass(frozen=True)
@@ -174,6 +181,11 @@ def _module(spec: Mapping[str, Any], required: bool, titled: bool, where: str) -
     return SystemModule(required, float(priority), stable, titled)
 
 
+def follows_query(item: Item) -> bool:
+    """True for a history item that belongs after the query (see the module docstring)."""
+    return item.section is Section.HISTORY and item.metadata.get(AFTER_QUERY) is True
+
+
 def _message_view(item: Item) -> Mapping[str, Any]:
     """The OpenAI-format message an item represents, used for tool-call pairing."""
     if isinstance(item.content, dict):
@@ -213,12 +225,9 @@ def _normalize_history(history: HistoryInput) -> tuple[list[_Draft], list[str]]:
         role = item.role or _message_view(item).get("role")
         if role == "user":
             users_seen += 1
-        drafts.append(
-            _Draft(
-                _with_metadata(item, {"position": i, "turn": max(users_seen - 1, 0)}),
-                explicit,
-            )
-        )
+        # The query starts a new turn, and what follows it belongs to that turn.
+        turn = users_seen if follows_query(item) else max(users_seen - 1, 0)
+        drafts.append(_Draft(_with_metadata(item, {"position": i, "turn": turn}), explicit))
 
     _pair_tool_calls(drafts, warnings)
     return drafts, warnings
