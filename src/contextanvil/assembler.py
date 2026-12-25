@@ -62,6 +62,7 @@ from contextanvil.normalize import (
     follows_query,
     normalize_inputs,
 )
+from contextanvil.observability import load_tracer, report_attributes, span
 from contextanvil.ordering import (
     DOCS_SEPARATOR,
     Placed,
@@ -155,19 +156,24 @@ class _RouteDoesNotFit(Exception):
 
 
 class _Timer:
-    """Adds up the time per stage. A stage that runs twice is reported once, as the sum."""
+    """Adds up the time per stage. A stage that runs twice is reported once, as the sum.
 
-    def __init__(self) -> None:
+    With a ``tracer``, each run of a stage is also a span.
+    """
+
+    def __init__(self, tracer: Any = None) -> None:
+        self._tracer = tracer
         self._seconds: dict[str, float] = {}
 
     @contextmanager
     def stage(self, name: str) -> Generator[None]:
-        start = time.perf_counter()
-        try:
-            yield
-        finally:
-            elapsed = time.perf_counter() - start
-            self._seconds[name] = self._seconds.get(name, 0.0) + elapsed
+        with span(self._tracer, name):
+            start = time.perf_counter()
+            try:
+                yield
+            finally:
+                elapsed = time.perf_counter() - start
+                self._seconds[name] = self._seconds.get(name, 0.0) + elapsed
 
     @property
     def timings(self) -> list[StageTiming]:
@@ -270,6 +276,7 @@ class Assembler:
         self.summarizer = summarizer
         if compression.enabled:
             self._create_model_compressors()
+        self._tracer: Any = load_tracer() if self.config.tracing else None
         self._doc_limit = TimeLimit(compression.lingua_timeout_s)
         self._summary_limit = TimeLimit(compression.summary.timeout_s)
 
@@ -694,7 +701,22 @@ class Assembler:
             InputError: the inputs have an unsupported shape.
             BudgetInfeasibleError: pinned items alone do not fit the budget.
         """
-        timer = _Timer()
+        with span(self._tracer, "build") as current:
+            result = self._build(query, system, history, docs, tools)
+            if current is not None and current.is_recording():
+                current.set_attributes(report_attributes(result.report))
+            return result
+
+    def _build(
+        self,
+        query: QueryInput,
+        system: SystemInput,
+        history: HistoryInput,
+        docs: DocsInput,
+        tools: ToolsInput,
+    ) -> AssemblyResult:
+        """Normalize, count and route; then the other stages, twice if the route does not fit."""
+        timer = _Timer(self._tracer)
         with timer.stage("normalize"):
             normalized = normalize_inputs(
                 query=query, system=system, history=history, docs=docs, tools=tools
@@ -789,17 +811,17 @@ class Assembler:
             alloc_units, units = selection.alloc_units, selection.units
             allocation = selection.allocation
 
-        with timer.stage("allocate"):
-            if plan.tightened:
-                self._check_minimums(plan, alloc_units, allocation.choices, available)
-            warnings += allocation.warnings
-            choices = list(allocation.choices)
-            reasons = [
-                f"disabled by route {plan.route.profile!r}"
-                if unit.members[0].id in plan.disabled
-                else reason
-                for unit, reason in zip(units, allocation.reasons, strict=True)
-            ]
+        # Not timed: it takes microseconds, and "allocate" would show up twice in a trace.
+        if plan.tightened:
+            self._check_minimums(plan, alloc_units, allocation.choices, available)
+        warnings += allocation.warnings
+        choices = list(allocation.choices)
+        reasons = [
+            f"disabled by route {plan.route.profile!r}"
+            if unit.members[0].id in plan.disabled
+            else reason
+            for unit, reason in zip(units, allocation.reasons, strict=True)
+        ]
 
         def value_per_token(i: int) -> tuple[float, str]:
             option = alloc_units[i].options[choices[i]]

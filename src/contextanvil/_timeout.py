@@ -3,10 +3,14 @@
 Python cannot kill a thread. When the limit passes we stop waiting, and the late call finishes
 in the background with its result ignored. The threads are daemons, so they never keep the
 program from exiting.
+
+The work sees the caller's context variables, so spans it creates (for example of the call that
+writes a summary) belong to the build that started it.
 """
 
 from __future__ import annotations
 
+import contextvars
 import queue
 import threading
 from collections.abc import Callable
@@ -32,7 +36,10 @@ def _start(work: Callable[[], T]) -> tuple[threading.Thread, queue.SimpleQueue[C
         else:
             results.put(lambda: value)
 
-    thread = threading.Thread(target=run, name="contextanvil-worker", daemon=True)
+    context = contextvars.copy_context()
+    thread = threading.Thread(
+        target=lambda: context.run(run), name="contextanvil-worker", daemon=True
+    )
     thread.start()
     return thread, results
 

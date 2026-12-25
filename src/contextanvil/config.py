@@ -445,6 +445,8 @@ class AssemblerConfig(BaseModel):
     system: SystemConfig = Field(default_factory=SystemConfig)
     routing: RoutingConfig = Field(default_factory=RoutingConfig)
     cache: CacheConfig = Field(default_factory=CacheConfig)
+    tracing: bool = False
+    """Create OpenTelemetry spans for each build. Needs the extra ``otel``."""
     ordering: Literal["cache_friendly", "relevance"] = "cache_friendly"
     doc_template: str = DEFAULT_DOC_TEMPLATE
     """Template for one document. ``{id}`` and ``{text}`` are replaced."""
@@ -484,7 +486,7 @@ class AssemblerConfig(BaseModel):
     def config_hash(self) -> str:
         """Stable 16-hex-digit hash of the resolved config, recorded in reports.
 
-        ``cache`` is left out: it cannot change a prompt.
+        ``cache`` and ``tracing`` are left out: they cannot change a prompt.
         """
-        payload = canonical_json(self.model_dump(mode="json", exclude={"cache"}))
+        payload = canonical_json(self.model_dump(mode="json", exclude={"cache", "tracing"}))
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
