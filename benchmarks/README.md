@@ -31,6 +31,10 @@ prints the number of calls and an estimated cost range from LiteLLM's price list
 for `y`. `--yes` skips the question. Every reply is cached in `benchmarks/.llm_cache/`, so
 running the same config again only pays for calls it has not made before.
 
+The time each feature adds to a build is measured separately, free of charge:
+`uv run --all-extras --group bench python -m benchmarks.latency`. Results and explanation:
+[docs/benchmarks.md](../docs/benchmarks.md).
+
 ## The fake model
 
 `--fake-llm` replaces the model with a few lines of code that read the answer key: it answers
