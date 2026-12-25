@@ -19,6 +19,7 @@ from contextanvil import (
     InputError,
     Item,
     MissingExtraError,
+    Section,
     VariantKind,
 )
 from contextanvil.integrations.langgraph import context_node
@@ -207,6 +208,27 @@ def test_the_forced_tool_is_kept(calls: list[dict[str, Any]]) -> None:
     assert "music" in str(calls[1]["tools"])
     with pytest.raises(InputError, match="'music'"):
         completion(MODEL, query="refund", tools=tools[:3], assembler=asm, tool_choice=choice)
+
+
+def test_a_pinned_match_is_compared_with_too() -> None:
+    """The previous turn is about refunds. That tool is pinned, and "order" is all that the other
+    one shares with it, so the other one is a weak match and not the best."""
+    parameters = {"type": "object", "properties": {"order_id": {"type": "string"}}}
+    refund = Item(id="refund", section=Section.TOOLS, content=tool("refund"), pinned=True)
+    music = tool("play_music", "Play a song.")
+    music["function"]["parameters"] = parameters
+    offer = [msg("user", "I want a refund for my order"), msg("assistant", "Shall I?")]
+
+    def score(question: str) -> tuple[float, bool]:
+        report = build([*offer, msg("user", question)], tools=[refund, music]).report
+        found = {d.item_id: d.score for d in report.decisions}
+        return found["play_music"], "previous turn" in str(report.warnings)
+
+    value, borrowed = score("Yes, please")
+    assert borrowed
+    assert 0 < value < 1
+    # The question matches the pinned tool, so it does not need the previous turn.
+    assert score("Refund it") == (0.0, False)
 
 
 def test_tools_in_use_are_kept(calls: list[dict[str, Any]]) -> None:

@@ -534,8 +534,9 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      call, and the model needs what it just asked for. Older steps compete like other history.
 121. **Follow-ups borrow the turn before.** "Yes, please do it" matches nothing, and items that score
      0 are never kept, so every tool was lost. If a whole section (documents or tools) scores 0, it
-     is scored again with the previous turn and a warning is added. A question that matches something
-     is scored as before, so the benchmark results still hold. *Rejected:* always adding the previous
+     is scored again with the previous turn and a warning is added. Pinned items take part, because
+     the best match always gets 1.0: without them, a weak match would look like a perfect one. A
+     question that matches something is scored as before, so the benchmark results still hold. *Rejected:* always adding the previous
      turn, which would change every score and pull in the old topic after a change of subject.
 122. **Tools in use are kept:** those called since the question, and the one `tool_choice` names.
      Some providers refuse tool calls in a request without tools. If no tool is left, `tool_choice`

@@ -593,14 +593,14 @@ class Assembler:
         background = normalized.query.metadata.get(BACKGROUND)
         always = self.config.scoring.tools_always_include
         for section in (Section.DOCS, Section.TOOLS) if isinstance(background, str) else ():
-            members = [
-                i for i in items if i.section is section and not i.pinned and i.id not in always
-            ]
-            if members and not any(raw[i.id] for i in members):
+            members = [i for i in items if i.section is section]
+            open_ids = {i.id for i in members if not i.pinned and i.id not in always}
+            if open_ids and not any(raw[i.id] for i in members if i.id not in always):
+                # Pinned items are scored too: scores only say how items compare with each other.
                 found, more = self.scorer.score_as(section, str(background), members)
                 raw.update(found)
                 warnings += more
-                if any(found.values()):
+                if any(found[i] for i in open_ids):
                     warnings.append(
                         f"No {section.value} matched the query, so they were scored with the "
                         "previous turn of the chat."
