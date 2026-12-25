@@ -1,12 +1,14 @@
-.PHONY: sync lint test test-props bench-fake bench-smoke bench bench-report demo-api demo-web
+.PHONY: sync lint test test-props bench-fake bench-smoke bench bench-report \
+	demo-api demo-image demo-smoke demo-openapi demo-answers demo-web
 
 sync:
-	uv sync --all-extras --group bench
+	uv sync --all-extras --group bench --group demo
 
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run pyright
+	uv run --group demo pyright demo/api
 
 test:
 	uv run pytest
@@ -32,7 +34,25 @@ bench-report:
 	uv run --group bench python -m benchmarks.report
 
 demo-api:
-	uv run uvicorn demo.api.main:app --reload --port 8000
+	uv run --group demo uvicorn demo.api.main:app --reload --port 8000 --no-access-log --no-proxy-headers
+
+# The demo API as a Docker image, then started on port 8000 without any key.
+demo-image:
+	docker build -f demo/api/Dockerfile -t contextanvil-demo .
+	docker run --rm -p 8000:8000 contextanvil-demo
+
+# Checks a running demo API from outside; spends no money.
+demo-smoke:
+	uv run python -m demo.api.smoke http://localhost:8000
+
+# The API's description, from which the frontend's types are made.
+demo-openapi:
+	uv run --group demo python -m demo.api.export_openapi
+
+# The stored answers. HUMAN RUNS THIS: it calls a real model (about 2 cents) and asks first.
+# Free placeholders: ARGS=--fake-llm
+demo-answers:
+	uv run --group demo --group bench python -m demo.api.precompute $(ARGS)
 
 demo-web:
 	cd demo/web && npm run dev

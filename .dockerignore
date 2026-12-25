@@ -1,0 +1,16 @@
+# Everything stays out of Docker images, except what the demo API needs. This way a new file,
+# above all .env with its keys, can never end up in an image by accident.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+!benchmarks
+!demo
+benchmarks/results
+benchmarks/.llm_cache
+benchmarks/data/*.jsonl
+demo/web
+**/__pycache__
+**/.env*

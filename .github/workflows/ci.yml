@@ -98,3 +98,50 @@ jobs:
           tests/unit/test_observability.py tests/unit/test_examples.py
           tests/property/test_messages_props.py
           src/contextanvil/integrations src/contextanvil/proxy src/contextanvil/observability.py
+
+  # The demo API, with its own dependency group. Offline: models and Redis are stand-ins.
+  demo-api:
+    runs-on: ubuntu-latest
+    env:
+      TIKTOKEN_CACHE_DIR: ${{ github.workspace }}/.tiktoken-cache
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache tiktoken encodings
+        uses: actions/cache@v6
+        with:
+          path: .tiktoken-cache
+          key: tiktoken-o200k-cl100k-v1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies
+        run: uv sync --python 3.12 --group demo
+      - name: Check that the packages are there, or the tests would be skipped
+        run: uv run --no-sync python -c "import fastapi, httpx, litellm, pyarrow, sse_starlette, upstash_redis"
+      - name: Pyright
+        run: uv run --no-sync pyright demo/api
+      - name: Tests
+        run: uv run --no-sync pytest tests/demo demo
+
+  # The same server as a Docker image, started without network and without keys.
+  demo-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build -f demo/api/Dockerfile -t contextanvil-demo .
+      - name: Start without internet access
+        run: |
+          docker network create --internal offline
+          docker run -d --name demo --network offline contextanvil-demo
+          for i in $(seq 60); do
+            docker exec demo python -c "import urllib.request as r; r.urlopen('http://localhost:8000/health')" 2>/dev/null && break
+            sleep 1
+          done
+      - name: Check every endpoint, and that /assemble answers within 300 ms
+        run: docker exec demo python -m demo.api.smoke http://localhost:8000
+      - name: Log
+        if: always()
+        run: docker logs demo | grep -v '"message": "request"'; docker image ls contextanvil-demo
