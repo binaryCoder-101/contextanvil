@@ -9,7 +9,9 @@ set of items being scored in one call.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from functools import lru_cache
 
 import numpy as np
 
@@ -48,6 +50,14 @@ def tokenize_words(text: str) -> list[str]:
     return [_stem(w) for w in words if w not in _STOPWORDS]
 
 
+@lru_cache(maxsize=5_000)
+def _word_counts(text: str) -> tuple[int, Mapping[str, int]]:
+    """How many words ``text`` has, and how often each occurs. Remembered: an app sends the same
+    tools and old messages again with every request."""
+    words = tokenize_words(text)
+    return len(words), Counter(words)
+
+
 class LexicalScorer:
     """Scores items by BM25 keyword overlap with the query, normalized so the best is 1.0.
 
@@ -77,17 +87,11 @@ class LexicalScorer:
         if not terms:
             return dict.fromkeys(ids, 0.0)
 
-        column = {term: j for j, term in enumerate(terms)}
-        docs = [tokenize_words(text) for text in texts]
-        tf = np.zeros((len(docs), len(terms)), dtype=np.float64)
-        for row, words in enumerate(docs):
-            for word in words:
-                j = column.get(word)
-                if j is not None:
-                    tf[row, j] += 1.0
+        docs = [_word_counts(text) for text in texts]
+        tf = np.array([[found[t] for t in terms] for _, found in docs], dtype=np.float64)
 
         n = float(len(docs))
-        lengths = np.array([len(words) for words in docs], dtype=np.float64)
+        lengths = np.array([length for length, _ in docs], dtype=np.float64)
         avg_len = float(lengths.mean()) or 1.0
         df = (tf > 0).sum(axis=0).astype(np.float64)
         idf = np.log1p((n - df + 0.5) / (df + 0.5))

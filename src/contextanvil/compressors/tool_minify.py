@@ -7,6 +7,7 @@ import re
 from collections.abc import Mapping
 from typing import Any, cast
 
+from contextanvil.cache import LRUCache
 from contextanvil.compressors.base import base_variants
 from contextanvil.tokenizers import Tokenizer
 from contextanvil.types import Item, Variant, VariantKind
@@ -76,17 +77,28 @@ def minify_tool(tool: Mapping[str, Any], max_enum: int = 10) -> dict[str, Any]:
 
 
 class ToolMinifyCompressor:
-    """Adds a ``MINIFIED`` variant for tool schemas when it is strictly cheaper."""
+    """Adds a ``MINIFIED`` variant for tool schemas when it is strictly cheaper.
+
+    Results are remembered, because an app sends the same tools with every request. Treat a
+    variant's ``content`` as read-only: later builds get the same object.
+    """
 
     def __init__(self, utility_factor: float = 0.85, max_enum: int = 10) -> None:
         self.utility_factor = utility_factor
         self.max_enum = max_enum
+        self._minified = LRUCache(maxsize=2_000)
 
     def variants(self, item: Item, tokenizer: Tokenizer) -> list[Variant]:
         variants = base_variants(item, tokenizer)
         if not isinstance(item.content, dict):
             return variants
-        minified = minify_tool(item.content, self.max_enum)
+        # repr() keeps the order of the keys, which also shows in the result. A key without it
+        # (such as content_hash) would make the output depend on which tool came first.
+        key = repr(item.content)
+        minified = self._minified.get("tools", key)
+        if minified is None:
+            minified = minify_tool(item.content, self.max_enum)
+            self._minified.set("tools", key, minified)
         tokens = tokenizer.count_tool(minified)
         if minified == item.content or tokens >= variants[0].tokens:
             return variants
