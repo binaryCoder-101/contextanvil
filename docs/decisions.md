@@ -374,7 +374,7 @@ final-recount repairs.
     config give different output on two machines, and installing a package would start model
     downloads. So the default is `lexical`, and the plan's rule is available as `auto`. `auto`
     is resolved when the assembler is created, so `config_hash` names the scorers really used.
-    To be revisited with the ablation results.
+    *Confirmed 2026-12-25* by the ablation run: no model beat BM25 (see the end of this file).
 91. **The fallback is always BM25**, not the next model down. It needs microseconds and cannot
     fail; trying a second model could cost another full timeout.
 92. **Loading is not part of the time limit.** Models load, and run once, when the assembler is
@@ -430,3 +430,39 @@ final-recount repairs.
 - The reranker reads at most 512 tokens of question and document together.
 - A timeout depends on the machine's speed, so with models a build is only repeatable while no
   model runs out of time. The report has a warning whenever that happens.
+
+### Found by the M4 runs (`gpt-4o-mini`, 2026-12-25)
+
+**Main run repeated with the new default order** (33,480 jobs, $0.04; the same 442 calls over
+OpenAI's 128-tool limit failed). Document QA went from 61% to 64% at 2,000 tokens and from 59%
+to 64% at 4,000; `topk` scores 63% and 64%. The new default builds the same prompts as the old
+`contextanvil-relevance-order` variant, so all 1,500 answers came from the cache: this updates
+the table but does not confirm the gain independently.
+
+**Ablations** (`configs/ablations.yaml`: 7,200 jobs, none failed, $0.78 including $0.07 for 100
+summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,000 / 4,000:
+
+| Variant | Document QA | Tool selection | Long conversation |
+|---|---|---|---|
+| default (BM25) | 59 / 62 / 65% | 92 / 94 / 94% | 100 / 100 / 100% |
+| no compression | 58 / 62 / 62% | 93 / 93 / 92% | 100 / 100 / 100% |
+| tools not picked by the question | same | 18 / 29 / 51% | 100 / 100 / 100% |
+| embeddings | 58 / 59 / 57% | 85 / 89 / 91% | 100 / 100 / 100% |
+| reranker for documents | 56 / 61 / 59% | as embeddings | 100 / 100 / 100% |
+| LLMLingua for documents | 56 / 61 / 64% | same | 100 / 100 / 100% |
+| chat summary | same | same | 86 / 100 / 100% |
+
+- **Picking tools by the question matters most.** Without it, the right tool is in the prompt for
+  19% of questions at 1,000 tokens instead of 99%.
+- **No model beat BM25.** At 1,000 tokens embeddings kept the needed paragraphs more often (81%
+  against 69%), but answers did not improve (58% against 59%). At 4,000 tokens embeddings and the
+  reranker were worse on document QA (2 answers fixed and 10 broken; 0 and 6). With this
+  many comparisons, one or two of that size can be chance. HotpotQA questions share many words with their
+  paragraphs, which suits BM25; questions phrased differently from the documents are not tested.
+- **Shortening documents made no clear difference** (59 against 58, 62 against 62, 65 against 62).
+- **A summary can lose the fact that is asked for.** At 1,000 tokens the summary replaced the old
+  turns and 14 of 100 answers were lost, for 36% fewer tokens (634 against 996). At larger
+  budgets it was not used. The allocator's value for a summary is an assumption, and here it was
+  too high.
+- **Build times from this run are not the models' speed:** their scores were already computed
+  while the prompts were being planned.

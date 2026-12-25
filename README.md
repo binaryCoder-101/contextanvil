@@ -21,7 +21,7 @@ Accuracy at a 2,000-token prompt budget, with the mean prompt size in brackets. 
 | Suite | ContextAnvil | `full` | `truncate` | `topk` |
 |---|---|---|---|---|
 | Tool selection: pick the right tool and arguments from 10–200 tools (BFCL, 400) | **93%** (1,418) | 94% (6,721)* | 38% (1,817) | 38% (1,817) |
-| Document QA: two-hop questions among 20–100 paragraphs (HotpotQA, 300) | 61% (1,888) | 53% (8,046) | 38% (1,906) | **63%** (1,902) |
+| Document QA: two-hop questions among 20–100 paragraphs (HotpotQA, 300) | **64%** (1,888) | 53% (8,046) | 38% (1,906) | 63% (1,902) |
 | Long conversation: recall a fact from early in 20–60 turns (generated, 300) | **100%** (1,872) | 100% (3,135) | 33% (1,856) | 33% (1,856) |
 | Mixed intent: tools, documents, history or small talk (generated, 80) | **88%** (1,753) | 84% (10,128) | 60% (1,907) | 66% (1,919) |
 
@@ -30,9 +30,9 @@ Accuracy at a 2,000-token prompt budget, with the mean prompt size in brackets. 
 What this shows, and what it doesn't:
 
 - At 2,000 tokens ContextAnvil matches or beats sending everything on all four suites, with 40–83% fewer prompt tokens.
-- `topk` is slightly ahead on document QA, mainly because of paragraph order, not missing paragraphs. In this run ContextAnvil put the best documents at the start and end of the block; the same paragraphs best-first (`ordering="relevance"`) score 64% ([details](docs/decisions.md#L340)). Best-first is now the default, and the table will be updated after the next run.
+- On document QA ContextAnvil and `topk` are level: the one-point difference is noise. ContextAnvil used to score 61% there; putting the best documents first, now the default, made the difference ([details](docs/decisions.md#L340)). Those answers were reused from the earlier run that tested this order, so they are not a second, independent confirmation.
 - Routing (optional) saved 6–10% of tokens on the mixed suite with no change in accuracy, but its embedding router was rarely confident: every document and history question fell back to the default profile.
-- The model-based options have not been benchmarked yet; this table is BM25 only.
+- The optional models did not beat the BM25 default. In a separate run (100 questions per suite, the largest sizes, budgets of 1,000 to 4,000), embeddings, the reranker, LLMLingua and chat summaries were level with it or worse, so they stay off by default ([results](benchmarks/results/ablations/REPORT.md)).
 - These are one run of one small model. Sample sizes are 80–400 questions per suite, so differences of 1–3 points are within noise.
 
 Full tables for budgets 2,000–32,000, charts, ablations and routing are in [benchmarks/results/REPORT.md](benchmarks/results/REPORT.md); how to rerun them is in [benchmarks/README.md](benchmarks/README.md).
