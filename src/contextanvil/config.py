@@ -226,7 +226,8 @@ class SummaryConfig(BaseModel):
     utility_factor: float = Field(default=0.7, ge=0.0, le=1.0)
     timeout_s: float = Field(default=20.0, gt=0)
     cache_dir: str | None = None
-    """Where summaries are stored as plain text; default ``~/.cache/contextanvil``."""
+    """Folder for summaries, stored as plain text. Default: the ``cache`` settings, except that
+    summaries are kept in ``~/.cache/contextanvil`` even if that is ``memory``: they cost money."""
 
     @model_validator(mode="after")
     def _check_model(self) -> Self:
@@ -275,6 +276,26 @@ class CompressionConfig(BaseModel):
             if any(not 0 <= u <= 1 for u in factors):
                 raise ValueError(f"{factors_name} must be between 0 and 1")
         return self
+
+
+class CacheConfig(BaseModel):
+    """Where slow results are kept: embeddings, compressed documents and summaries.
+
+    ``memory`` lasts until the program ends. ``disk`` (extra ``llm``) and ``redis`` (needs the
+    ``redis`` package) also help after a restart, and store texts from your prompts unencrypted.
+    The cache changes how fast a prompt is built, not the prompt, so it is not part of the
+    config hash.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    backend: Literal["memory", "disk", "redis"] = "memory"
+    dir: str | None = None
+    """Folder for ``disk``; default ``~/.cache/contextanvil``."""
+    redis_url_env: str = "REDIS_URL"
+    """*Name* of the environment variable with the server's address, which may hold a password."""
+    redis_ttl_days: float = Field(default=30.0, gt=0)
+    """Entries on the server expire after this many days."""
 
 
 class SystemConfig(BaseModel):
@@ -423,6 +444,7 @@ class AssemblerConfig(BaseModel):
     compression: CompressionConfig = Field(default_factory=CompressionConfig)
     system: SystemConfig = Field(default_factory=SystemConfig)
     routing: RoutingConfig = Field(default_factory=RoutingConfig)
+    cache: CacheConfig = Field(default_factory=CacheConfig)
     ordering: Literal["cache_friendly", "relevance"] = "cache_friendly"
     doc_template: str = DEFAULT_DOC_TEMPLATE
     """Template for one document. ``{id}`` and ``{text}`` are replaced."""
@@ -460,6 +482,9 @@ class AssemblerConfig(BaseModel):
         return cls.from_dict(cast(dict[str, Any], raw))
 
     def config_hash(self) -> str:
-        """Stable 16-hex-digit hash of the resolved config, recorded in reports."""
-        payload = canonical_json(self.model_dump(mode="json"))
+        """Stable 16-hex-digit hash of the resolved config, recorded in reports.
+
+        ``cache`` is left out: it cannot change a prompt.
+        """
+        payload = canonical_json(self.model_dump(mode="json", exclude={"cache"}))
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]

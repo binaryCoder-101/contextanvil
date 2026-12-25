@@ -20,7 +20,8 @@ from contextanvil import (
     Section,
     VariantKind,
 )
-from contextanvil.cache import DiskCache, default_cache_dir
+from contextanvil import cache as cache_module
+from contextanvil.cache import DiskCache, LRUCache, default_cache_dir
 from contextanvil.compressors import LLMLinguaCompressor, SummarizeCompressor
 from contextanvil.compressors.summarize import SUMMARY_PREFIX
 from contextanvil.history import transcript
@@ -64,6 +65,17 @@ def test_llmlingua_adds_two_compressed_variants() -> None:
     assert [v.kind.value for v in variants] == ["full", "compressed", "compressed", "dropped"]
     assert [v.utility_factor for v in variants] == [1.0, 0.8, 0.6, 0.0]
     assert variants[0].tokens > variants[1].tokens > variants[2].tokens
+
+
+def test_llmlingua_models_never_share_results() -> None:
+    cache = LRUCache()
+    item = Item(section=Section.DOCS, content=LONG)
+    first = lingua(cache=cache, model="a").variants(item, TOK)
+    upper = LLMLinguaCompressor(lambda t, r: every_nth_word(t, r).upper(), cache=cache, model="b")
+    assert upper.variants(item, TOK)[1].content != first[1].content
+    never = LLMLinguaCompressor(lambda t, r: pytest.fail("not reused"), cache=cache, model="a")
+    never.prepare([item], TOK)
+    assert never.variants(item, TOK) == first
 
 
 def test_llmlingua_leaves_some_items_alone() -> None:
@@ -289,6 +301,39 @@ def test_a_repeated_build_reuses_the_summary() -> None:
     assert again.messages == first.messages
     assert again.report.decisions == first.report.decisions
     assert len(model.requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("settings", "folder"),
+    [
+        ({}, "home/contextanvil"),  # other results are kept in memory, but never summaries
+        ({"cache": {"backend": "disk", "dir": "{tmp}/chosen"}}, "chosen"),
+        ({"cache": {"backend": "disk", "dir": "{tmp}/chosen"}, "own": "{tmp}/own"}, "own"),
+    ],
+)
+def test_a_summary_is_not_paid_for_again_after_a_restart(
+    settings: dict[str, Any], folder: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("diskcache")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "home"))
+    model = FakeSummary()
+    monkeypatch.setattr(assembler_module, "load_completion", lambda name, timeout: model)
+    summary: dict[str, Any] = {"enabled": True, "model": "m", "max_tokens": 60}
+    if "own" in settings:
+        summary["cache_dir"] = settings["own"].format(tmp=tmp_path)
+    config: dict[str, Any] = {"compression": {"summary": summary}}
+    if "cache" in settings:
+        config["cache"] = settings["cache"] | {"dir": settings["cache"]["dir"].format(tmp=tmp_path)}
+    results: list[Any] = []
+    for _ in range(2):
+        cache_module._MEMORY.clear()  # what a restart forgets
+        asm = Assembler(MODEL, Budget(total=600), AssemblerConfig.from_dict(config))
+        result = asm.build(query="Where is it now?", system="Be brief.", history=chat(20))
+        assert decision(result, "history-summary").decision is VariantKind.SUMMARIZED
+        results.append(result.messages)
+    assert len(model.requests) == 1
+    assert results[0] == results[1]
+    assert (tmp_path / folder / "cache.db").exists()
 
 
 def test_a_failed_summary_keeps_the_plain_result() -> None:

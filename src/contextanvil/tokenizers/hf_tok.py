@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from contextanvil._shared import shared
 from contextanvil.errors import MissingExtraError
 from contextanvil.tokenizers.base import BaseTokenizer
 
@@ -29,12 +30,12 @@ class HFBackend(Protocol):
 
 
 def load_hf_backend(repo_id: str) -> HFBackend:
-    """Load a tokenizer from the Hugging Face Hub (downloads on first use)."""
+    """Load a tokenizer from the Hugging Face Hub (downloads on first use), or reuse one."""
     try:
         from tokenizers import Tokenizer as HFTokenizerImpl
     except ImportError as exc:
         raise MissingExtraError("hf", "Hugging Face tokenizers") from exc
-    return HFTokenizerImpl.from_pretrained(repo_id)
+    return shared("tokenizer", repo_id, lambda: HFTokenizerImpl.from_pretrained(repo_id))
 
 
 class HFTokenizer(BaseTokenizer):

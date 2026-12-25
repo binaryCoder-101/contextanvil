@@ -31,7 +31,7 @@ from pydantic import BaseModel, ConfigDict
 from contextanvil._timeout import TimeLimit
 from contextanvil.allocator import Allocation, AllocOption, AllocUnit, allocate_greedy
 from contextanvil.budget import Budget, SectionLimit
-from contextanvil.cache import DiskCache
+from contextanvil.cache import Cache, TieredCache, build_cache, open_disk_cache, protected
 from contextanvil.compressors import (
     DROPPED,
     Compressor,
@@ -204,11 +204,14 @@ class Assembler:
         router: Router | None = None,
         doc_compressor: LLMLinguaCompressor | None = None,
         summarizer: SummarizeCompressor | None = None,
+        cache: Cache | None = None,
     ) -> None:
         """Create an assembler; models chosen in the config are loaded here, not in builds.
 
         ``tokenizer``, ``scorer``, ``router``, ``doc_compressor`` and ``summarizer`` replace
-        what the config would create, to share loaded models or to use your own.
+        what the config would create, to use your own. Models that the config names are shared
+        by all assemblers of a program anyway. ``cache`` replaces the one from ``config.cache``;
+        if it raises, the build goes on without it.
         """
         base = config if config is not None else AssemblerConfig()
         resolved_model = model or base.model
@@ -243,7 +246,11 @@ class Assembler:
         self.model = resolved_model
         self.budget = resolved_budget
         self.tokenizer = tokenizer if tokenizer is not None else get_tokenizer(resolved_model)
-        self.scorer = scorer if scorer is not None else default_scorer(self.config)
+        self.cache = protected(cache) if cache is not None else build_cache(self.config.cache)
+        self._summary_cache = self.cache
+        self.scorer = (
+            scorer if scorer is not None else default_scorer(self.config, cache=self.cache)
+        )
         # Model-based routers load their model here, outside the routing timeout.
         self.router = router if router is not None else build_router(self.config.routing)
         compression = self.config.compression
@@ -274,6 +281,8 @@ class Assembler:
                     compression.lingua_rates,
                     compression.lingua_utility_factors,
                     compression.truncate_min_tokens,
+                    self.cache,
+                    compression.lingua_model,
                 )
             except MissingExtraError:
                 raise
@@ -283,12 +292,15 @@ class Assembler:
                     f"({type(exc).__name__}: {exc}).",
                 )
         if self.summarizer is None and summary.enabled and summary.model is not None:
+            # A summary costs money, so it is never kept in memory only.
+            if summary.cache_dir is not None or not isinstance(self.cache, TieredCache):
+                self._summary_cache = TieredCache(open_disk_cache(summary.cache_dir))
             self.summarizer = SummarizeCompressor(
                 load_completion(summary.model, summary.timeout_s),
                 summary.model,
                 max_tokens=summary.max_tokens,
                 utility_factor=summary.utility_factor,
-                cache=DiskCache(summary.cache_dir),
+                cache=self._summary_cache,
             )
 
     @classmethod
@@ -817,6 +829,9 @@ class Assembler:
                     f"Exact recount exceeded the budget; dropped {alloc_units[worst].id!r}."
                 )
 
+        for cache in dict.fromkeys((self.cache, self._summary_cache)):
+            if isinstance(cache, TieredCache) and cache.problem is not None:
+                warnings.append(cache.problem)
         report = self._report(
             prepared, plan, selection, choices, reasons, variants, scores, total, warnings, timer
         )

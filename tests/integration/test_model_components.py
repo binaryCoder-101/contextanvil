@@ -7,10 +7,15 @@ Summaries are not tested here: they need a paid model.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from contextanvil import Assembler, AssemblerConfig, Budget, Item, Section, VariantKind
-from contextanvil.config import ScoringConfig
+from contextanvil.cache import LRUCache
+from contextanvil.compressors.llmlingua import load_llmlingua
+from contextanvil.config import CompressionConfig, ScoringConfig
+from contextanvil.encoder import load_encoder
 from contextanvil.scorers.reranker import load_onnx_reranker, load_torch_reranker
 
 pytestmark = pytest.mark.integration
@@ -80,3 +85,46 @@ def test_llmlingua_compresses_a_real_document() -> None:
     item = Item(section=Section.DOCS, content=text * 2)
     variants = asm.doc_compressor.variants(item, asm.tokenizer)
     assert variants == asm.doc_compressor.variants(item, asm.tokenizer)
+
+
+def test_faster_llmlingua_gives_the_same_text() -> None:
+    llmlingua = pytest.importorskip("llmlingua")
+    name = CompressionConfig().lingua_model
+    plain = llmlingua.PromptCompressor(name, use_llmlingua2=True, device_map="cpu")
+    quick = load_llmlingua(name)
+    texts = [str(d["text"]) for d in DOCS] + ["Orders over 50 euros ship for free. " * 90]
+    for text in texts:  # the last one is longer than one 512-token window
+        for rate in (0.5, 0.33):
+            expected = plain.compress_prompt([text], rate=rate)["compressed_prompt"]
+            assert quick(text, rate) == expected
+
+
+def test_a_score_does_not_depend_on_the_other_texts() -> None:
+    pytest.importorskip("sentence_transformers")
+    encoder = load_encoder(ScoringConfig().embedding_model)
+    texts = [str(d["text"]) for d in DOCS] + ["A long text. " * 100]
+    together = encoder.encode(texts)
+    alone = [encoder.encode([text])[0] for text in texts]
+    assert all((a == b).all() for a, b in zip(together, alone, strict=True))
+
+
+def test_builds_in_several_threads_agree() -> None:
+    pytest.importorskip("sentence_transformers")
+    pytest.importorskip("onnxruntime")
+    scoring = {"docs": "reranker", "tools": "embedding", "history": "embedding"}
+
+    def build(_: int) -> object:
+        # A new cache each time, so that every thread really runs the shared models.
+        asm = Assembler(
+            "gpt-4o-mini",
+            Budget(total=2000),
+            AssemblerConfig.from_dict({"scoring": scoring, "scorer_timeout_s": 60}),
+            cache=LRUCache(),
+        )
+        result = asm.build(query=QUERY, docs=DOCS, tools=TOOLS)
+        assert not any("failed" in w for w in result.report.warnings)
+        return result.messages, result.tools, result.report.decisions
+
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(build, range(16)))
+    assert all(r == results[0] for r in results)

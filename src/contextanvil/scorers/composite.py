@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 from collections.abc import Callable, Mapping, Sequence
 
+from contextanvil.cache import Cache, build_cache
 from contextanvil.config import AssemblerConfig, ScoringConfig
 from contextanvil.encoder import CachedEncoder, Encoder, load_encoder
 from contextanvil.errors import MissingExtraError
@@ -136,21 +137,29 @@ def default_scorer(
     *,
     encoder: Encoder | None = None,
     reranker: PairModel | None = None,
+    cache: Cache | None = None,
 ) -> CompositeScorer:
     """The scorers selected by ``config.scoring``.
 
     system, query: 1.0 · history: recency + similarity · docs and tools: relevance. Similarity
     and relevance are BM25 unless the config picks a model; every model has a time limit
     (``scorer_timeout_s``) and falls back to BM25. ``encoder`` and ``reranker`` replace the
-    models that would be loaded, to share them between assemblers or to test without them.
+    models that would be loaded, to use your own or to test without them. ``cache`` keeps the
+    embeddings (default: ``config.cache``); those of your own ``encoder`` stay in memory,
+    because nothing says which model they come from.
     """
     scoring = resolve_scoring(config.scoring)
     lexical = LexicalScorer()
     embedding: Scorer | None = None
     if "embedding" in (scoring.docs, scoring.tools, scoring.history):
+        name = scoring.embedding_model
+        if encoder is None and cache is None:
+            cache = build_cache(config.cache)  # here, so that a wrong setting raises
         embedding = _load(
             lambda: EmbeddingScorer(
-                CachedEncoder(encoder or load_encoder(scoring.embedding_model, "EmbeddingScorer")),
+                CachedEncoder(encoder)
+                if encoder is not None
+                else CachedEncoder(load_encoder(name, "EmbeddingScorer"), cache, name),
                 scoring.embedding_floor,
             )
         )

@@ -15,6 +15,7 @@ from typing import Any, Literal
 import numpy as np
 from numpy.typing import NDArray
 
+from contextanvil._shared import shared
 from contextanvil.errors import MissingExtraError
 from contextanvil.scorers.base import item_text
 from contextanvil.types import Item
@@ -26,7 +27,8 @@ RerankerBackend = Literal["auto", "onnx", "torch"]
 
 MAX_PAIR_TOKENS = 512
 """The model reads at most this many tokens of query + text; the rest of a long text is cut."""
-_BATCH = 32
+_BATCH = 8
+"""Small, because a batch is padded to its longest text. The scores do not depend on it."""
 _FEATURE = "The reranker"
 
 
@@ -88,26 +90,33 @@ def load_torch_reranker(model_name: str) -> PairModel:
     def predict(query: str, texts: Sequence[str]) -> Sequence[float]:
         pairs = [(query, text) for text in texts]
         # Identity: ask for the raw score, whatever the model's own default is.
-        raw: Any = model.predict(pairs, activation_fn=torch.nn.Identity(), show_progress_bar=False)
+        # One pair at a time: in a batch, padding changes the last digits of the scores.
+        raw: Any = model.predict(
+            pairs, batch_size=1, activation_fn=torch.nn.Identity(), show_progress_bar=False
+        )
         return [float(value) for value in raw]
 
     return predict
 
 
 def load_reranker(model_name: str, backend: RerankerBackend = "auto") -> PairModel:
-    """Load a cross-encoder (downloads on first use).
+    """Load a cross-encoder (downloads on first use), or reuse a loaded one.
 
     ``auto`` uses ONNX Runtime if it is installed and the model comes with an ONNX file, and
     PyTorch otherwise.
     """
-    if backend == "onnx":
-        return load_onnx_reranker(model_name)
-    if backend == "auto":
-        try:
+
+    def load() -> PairModel:
+        if backend == "onnx":
             return load_onnx_reranker(model_name)
-        except Exception:  # not installed, or no ONNX file for this model
-            return load_torch_reranker(model_name)
-    return load_torch_reranker(model_name)
+        if backend == "auto":
+            try:
+                return load_onnx_reranker(model_name)
+            except Exception:  # not installed, or no ONNX file for this model
+                return load_torch_reranker(model_name)
+        return load_torch_reranker(model_name)
+
+    return shared(f"reranker:{backend}", model_name, load)
 
 
 class RerankerScorer:

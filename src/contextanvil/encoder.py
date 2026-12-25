@@ -7,14 +7,16 @@ measure of how related the texts are, even if they share no words.
 
 from __future__ import annotations
 
+import base64
 import importlib
 from collections.abc import Sequence
-from typing import Any, Protocol, cast
+from typing import Any, Protocol
 
 import numpy as np
 from numpy.typing import NDArray
 
-from contextanvil.cache import Cache, LRUCache
+from contextanvil._shared import shared
+from contextanvil.cache import MEMORY_ENTRIES, Cache, LRUCache, get_many, set_many
 from contextanvil.errors import MissingExtraError
 from contextanvil.types import content_hash
 
@@ -25,13 +27,31 @@ class Encoder(Protocol):
     def encode(self, sentences: list[str]) -> Any: ...
 
 
+class _OneByOne:
+    """Encodes each text on its own instead of in batches.
+
+    In a batch, short texts are padded to the longest one, which changes the last digits of
+    their vectors: a text's score would depend on which other texts it was encoded with. On a
+    CPU this costs no speed, because the padding is work too; on a GPU batches are faster.
+    """
+
+    def __init__(self, model: Any) -> None:
+        self._model = model
+
+    def encode(self, sentences: list[str]) -> Any:
+        return self._model.encode(sentences, batch_size=1, show_progress_bar=False)
+
+
 def load_encoder(model_name: str, feature: str = "The embedding router") -> Encoder:
-    """Load a sentence-transformers model (downloads on first use)."""
+    """Load a sentence-transformers model (downloads on first use), or reuse a loaded one.
+
+    It runs on the GPU if PyTorch finds one, and on the CPU otherwise.
+    """
     try:
         module = importlib.import_module("sentence_transformers")
     except ImportError as exc:
         raise MissingExtraError("embed", feature) from exc
-    return cast(Encoder, module.SentenceTransformer(model_name))
+    return shared("encoder", model_name, lambda: _OneByOne(module.SentenceTransformer(model_name)))
 
 
 def unit_rows(vectors: Any) -> NDArray[np.float64]:
@@ -42,35 +62,47 @@ def unit_rows(vectors: Any) -> NDArray[np.float64]:
     return matrix / lengths
 
 
-class CachedEncoder:
-    """Wraps an encoder: each distinct text is encoded once, and new texts go in one batch.
+def _pack(row: NDArray[np.float64]) -> str:
+    """A vector as text that any cache can store. Exact: no digit is lost."""
+    return base64.b64encode(row.astype("<f8").tobytes()).decode("ascii")
 
-    The cache key is a hash of the text, so an unchanged tool set or document costs nothing
-    on the next build. Returned rows have length 1.
+
+def _unpack(value: Any) -> NDArray[np.float64] | None:
+    """The vector behind ``value``, or ``None`` if a stored entry is damaged."""
+    try:
+        raw: bytes = base64.b64decode(value, validate=True)
+        row: NDArray[np.float64] = np.frombuffer(raw, dtype="<f8")  # pyright: ignore[reportUnknownMemberType]
+    except (TypeError, ValueError):
+        return None
+    return row if row.size and np.isfinite(row).all() else None
+
+
+class CachedEncoder:
+    """Wraps an encoder: each distinct text is encoded once, and new texts go in one call.
+
+    The cache key is a hash of the text, so an unchanged tool set or document costs almost
+    nothing on the next build. Returned rows have length 1.
+
+    A ``cache`` that is shared or kept between runs may hold vectors of several models, which
+    must never be mixed up. So give ``model``, the model's name, together with ``cache``.
     """
 
-    def __init__(self, inner: Encoder, cache: Cache | None = None) -> None:
+    def __init__(self, inner: Encoder, cache: Cache | None = None, model: str = "") -> None:
         self.inner = inner
-        # 20,000 vectors of 384 numbers take about 60 MB.
-        self._cache = cache if cache is not None else LRUCache(maxsize=20_000)
+        self._cache = cache if cache is not None else LRUCache(maxsize=MEMORY_ENTRIES)
+        self._namespace = f"embeddings:{model}"
 
     def encode(self, sentences: Sequence[str]) -> NDArray[np.float64]:
         if not sentences:
             return np.zeros((0, 0))
         keys = [content_hash(text) for text in sentences]
-        rows: dict[str, NDArray[np.float64]] = {}
-        missing: dict[str, str] = {}
-        for key, text in zip(keys, sentences, strict=True):
-            if key in rows or key in missing:
-                continue
-            hit = self._cache.get("embeddings", key)
-            if hit is None:
-                missing[key] = text
-            else:
-                rows[key] = hit
+        texts = dict(zip(keys, sentences, strict=True))  # each distinct text once, in order
+        stored = get_many(self._cache, self._namespace, texts)
+        unpacked = {key: _unpack(value) for key, value in stored.items()}
+        rows = {key: row for key, row in unpacked.items() if row is not None}
+        missing = [key for key in texts if key not in rows]
         if missing:
-            fresh = unit_rows(self.inner.encode(list(missing.values())))
-            for key, row in zip(missing, fresh, strict=True):
-                rows[key] = row
-                self._cache.set("embeddings", key, row)
+            fresh = unit_rows(self.inner.encode([texts[key] for key in missing]))
+            rows.update(zip(missing, fresh, strict=True))
+            set_many(self._cache, self._namespace, {key: _pack(rows[key]) for key in missing})
         return np.array([rows[key] for key in keys], dtype=np.float64)

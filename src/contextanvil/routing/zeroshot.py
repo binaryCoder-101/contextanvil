@@ -9,9 +9,11 @@ router.
 from __future__ import annotations
 
 import importlib
+import threading
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from contextanvil._shared import shared
 from contextanvil.config import ProfileConfig
 from contextanvil.errors import MissingExtraError
 from contextanvil.routing.base import Inventory, RouteDecision
@@ -23,22 +25,30 @@ HYPOTHESIS = "This request is about {}."
 
 
 def load_classifier(model_name: str) -> Classifier:
-    """Load a Hugging Face zero-shot pipeline (downloads on first use)."""
+    """Load a Hugging Face zero-shot pipeline (downloads on first use), or reuse a loaded one."""
     try:
         importlib.import_module("torch")
         transformers = importlib.import_module("transformers")
     except ImportError as exc:
         raise MissingExtraError("route", "The zero-shot router") from exc
-    pipeline: Any = transformers.pipeline("zero-shot-classification", model=model_name)
 
-    def classify(query: str, labels: Sequence[str]) -> Mapping[str, float]:
-        output: Any = pipeline(query, candidate_labels=list(labels), hypothesis_template=HYPOTHESIS)
-        return {
-            str(label): float(score)
-            for label, score in zip(output["labels"], output["scores"], strict=True)
-        }
+    def load() -> Classifier:
+        pipeline: Any = transformers.pipeline("zero-shot-classification", model=model_name)
+        one_at_a_time = threading.Lock()
 
-    return classify
+        def classify(query: str, labels: Sequence[str]) -> Mapping[str, float]:
+            with one_at_a_time:
+                output: Any = pipeline(
+                    query, candidate_labels=list(labels), hypothesis_template=HYPOTHESIS
+                )
+            return {
+                str(label): float(score)
+                for label, score in zip(output["labels"], output["scores"], strict=True)
+            }
+
+        return classify
+
+    return shared("classifier", model_name, load)
 
 
 class ZeroShotRouter:

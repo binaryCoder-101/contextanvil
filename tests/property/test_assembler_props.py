@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -19,7 +20,9 @@ from contextanvil import (
     SectionLimit,
     VariantKind,
 )
+from contextanvil.cache import TieredCache
 from contextanvil.compressors import LLMLinguaCompressor, SummarizeCompressor
+from contextanvil.encoder import CachedEncoder
 from contextanvil.scorers import default_scorer
 from contextanvil.tokenizers import REPLY_PRIMING, get_tokenizer
 
@@ -141,8 +144,34 @@ class HashEncoder:
         return [[float(b) for b in hashlib.sha1(t.encode()).digest()[:4]] for t in sentences]
 
 
-def _model_assembler(s: Scenario) -> Assembler:
-    """Every Milestone 4 component at once, with fake models behind them."""
+class TextStore:
+    """Keeps values as JSON text, like the disk and Redis caches. Every ``fail_every``-th use of
+    it fails."""
+
+    def __init__(self, fail_every: int = 0) -> None:
+        self.data: dict[tuple[str, str], str] = {}
+        self.fail_every = fail_every
+        self.uses = 0
+
+    def _use(self) -> None:
+        self.uses += 1
+        if self.fail_every and self.uses % self.fail_every == 0:
+            raise ConnectionError("lost")
+
+    def get(self, namespace: str, key: str) -> Any | None:
+        self._use()
+        text = self.data.get((namespace, key))
+        return None if text is None else json.loads(text)
+
+    def set(self, namespace: str, key: str, value: Any) -> None:
+        self._use()
+        self.data[namespace, key] = json.dumps(value)
+
+
+def _model_assembler(s: Scenario, store: TextStore | None = None) -> Assembler:
+    """Every model-based component at once, with fake models behind them."""
+    # Always a new, empty memory in front of the store, as after a restart.
+    cache = TieredCache(store if store is not None else TextStore(), retry_after_s=0)
     plain = _assembler(s)
     config = AssemblerConfig.from_dict(
         {
@@ -159,13 +188,17 @@ def _model_assembler(s: Scenario) -> Assembler:
         tokenizer=TOK,
         scorer=default_scorer(
             config,
-            encoder=HashEncoder(),
+            encoder=CachedEncoder(HashEncoder(), cache, "hash"),
             reranker=lambda query, texts: [float(len(t) % 7 - 3) for t in texts],
         ),
         doc_compressor=LLMLinguaCompressor(
-            lambda text, rate: " ".join(text.split()[:: round(1 / rate)]), min_tokens=5
+            lambda text, rate: " ".join(text.split()[:: round(1 / rate)]),
+            min_tokens=5,
+            cache=cache,
         ),
-        summarizer=SummarizeCompressor(lambda m, limit: "refund delay " * 9, "m", max_tokens=12),
+        summarizer=SummarizeCompressor(
+            lambda m, limit: "refund delay " * 9, "m", max_tokens=12, cache=cache
+        ),
     )
 
 
@@ -177,6 +210,24 @@ def test_build_properties(s: Scenario) -> None:
 @given(scenarios())
 def test_build_properties_with_model_components(s: Scenario) -> None:
     _check_properties(s, _model_assembler(s))
+
+
+@given(scenarios(), st.integers(1, 5))
+def test_the_cache_never_changes_a_prompt(s: Scenario, fail_every: int) -> None:
+    """Empty, full or failing now and then: the prompt is the same."""
+
+    def build(store: TextStore) -> Any:
+        try:
+            result = _model_assembler(s, store).build(
+                query=s.query, system=s.system, history=s.history, docs=s.docs, tools=s.tools
+            )
+        except BudgetInfeasibleError as exc:
+            return str(exc)
+        return result.messages, result.tools, result.report.decisions
+
+    store = TextStore()
+    empty, full = build(store), build(store)
+    assert empty == full == build(TextStore(fail_every))
 
 
 def _check_properties(s: Scenario, asm: Assembler) -> None:
