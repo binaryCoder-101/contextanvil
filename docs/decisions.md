@@ -569,3 +569,29 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 - The benchmarks contain no follow-up questions and no agent steps, so the effect of 119 to 122 on
   answers is tested by unit and property tests, not measured with a model.
 - The proxy has no `/v1/models`, no rate or spending limit, and keeps its reports in memory.
+
+## Milestone 7: Observability
+
+131. **`tracing: true` in the config, off by default.** If it is on and OpenTelemetry is missing, creating
+     the assembler raises `MissingExtraError`, like every other option that needs an extra. *Rejected:*
+     silently creating no spans, because you would only notice when you need them. Like `cache`, the
+     setting is not in the config hash.
+132. **The library creates spans; the app exports them.** It uses only OpenTelemetry's API and never
+     sets a provider, because a program can have only one and it belongs to the app.
+133. **No prompt text in spans.** Monitoring data is often kept longer and seen by more people than
+     the prompts. Warnings can quote an error, so only their number is attached. OpenTelemetry would copy
+     every exception message, so errors are recorded here instead: the message for our own errors, which
+     have numbers and item names, and only the type for all others.
+134. **One child span per run of a stage.** The short check after "allocate" is no longer timed, or that
+     stage would appear twice in every trace. If a route does not fit, the stages do run twice and are
+     shown twice. The report still adds them up.
+135. **Threads with a time limit get the caller's context.** Otherwise the paid call that writes a
+     summary would appear as a trace of its own.
+136. **`report_to_langfuse` is an example, not part of the library,** as planned. Langfuse changes its API
+     often (5.3 now), and the helper is short enough to copy. It leaves out previews unless asked.
+
+### Known limitations
+
+- There are only traces, no metrics. Most tools can compute them from the attributes.
+- `python -m contextanvil.proxy` does not set up an exporter.
+- Langfuse was tested with its real package and a fake server, not with an account.

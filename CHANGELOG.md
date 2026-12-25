@@ -79,6 +79,11 @@ All notable changes to this project are documented here. The format follows
   answers by default, and a CI job for the integrations and the proxy.
 - History items with `metadata={"after_query": True}` are placed after the query. A query with
   `metadata={"background": "..."}` is scored with that text if no document or no tool matches it.
+- Milestone 7: `tracing: true` (extra `otel`) creates an OpenTelemetry span for each build, with a
+  child span for each stage. It has token totals and counts, never text from the prompt.
+- Examples `07_tracing.py` and `08_langfuse.py`, which has a `report_to_langfuse` helper to copy.
+- Work with a time limit, such as the call that writes a summary, sees the caller's context
+  variables, so its own spans belong to the right trace.
 
 ### Changed
 - Loaded models are shared by all assemblers of a program.
