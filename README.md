@@ -39,4 +39,6 @@ What this shows, and what it doesn't:
 
 Full tables for budgets 2,000–32,000, charts, ablations and routing are in [benchmarks/results/REPORT.md](benchmarks/results/REPORT.md); how to rerun them is in [benchmarks/README.md](benchmarks/README.md).
 
+## Demo
 
+The backend of a playground is in [demo/api](demo/api/README.md): pick an example or paste your own input, set a budget, and see what is kept, shortened or dropped. The website for it is next.

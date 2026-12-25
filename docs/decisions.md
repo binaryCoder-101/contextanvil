@@ -595,3 +595,47 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 - There are only traces, no metrics. Most tools can compute them from the attributes.
 - `python -m contextanvil.proxy` does not set up an exporter.
 - Langfuse was tested with its real package and a fake server, not with an account.
+
+## Milestone 8: Demo API
+
+137. **The switches start at the library's own defaults,** so the reranker is off: in the benchmarks it was not
+     better than BM25. The stored answers use the same defaults.
+138. **Baselines, scoring and the reply cache come from `benchmarks/`,** and the Docker image contains that
+     code. *Rejected:* writing `truncate` and `full` again, because the two versions would drift apart.
+139. **Messages are text only,** without images or old tool calls. The price of an image is hard to know in
+     advance, and `truncate` could separate a tool call from its result, which providers refuse.
+140. **Everything about scenarios is free.** Their history summaries are written by hand in the YAML files, and the
+     reranker's scores are computed once at startup. The summary of a visitor's own chat needs a model, so
+     only that part of `/assemble` counts as spending.
+141. **No tuning for the scenarios.** They run with the default settings and no section minimums. At 1,000 tokens
+     the support bot therefore loses something it needs, and the demo shows that.
+142. **Two questions come from benchmark items the model answered correctly with the whole context,** so a wrong
+     answer says something about the prompt and not about the question.
+143. **Our own rate limiter instead of `slowapi`.** The limit depends on the body (own input or scenario), which
+     `slowapi`'s decorators cannot see. It is 30 lines and counts in memory, which fits one container.
+     Scenarios get a generous 600 per minute, because the slider sends many requests.
+144. **Reserve first, then correct.** The highest possible price is added to the day's total before the model is
+     called. *Rejected:* checking first and adding afterwards, because requests that arrive together would all
+     pass. If a call fails or the visitor leaves, the reserved amount stays counted.
+145. **If Redis is unreachable, the server's key is not used** (503). Without the counter, nobody knows what was
+     spent. If Redis is not configured at all, the counter is in memory, for local use.
+146. **Only the last `TRUSTED_PROXIES` entries of `X-Forwarded-For` are believed.** Visitors can write the
+     others themselves and would get a new limit with every request. IPv6 addresses are counted per /64 block.
+147. **Provider errors are passed on by kind, never by text,** because they quote parts of the API key. For the
+     same reason a crash is logged without its message, and a log line that cannot be written causes no
+     report: Python's would contain the exception.
+148. **LiteLLM runs in `PRODUCTION` mode in the demo.** In its default mode it reads `.env` when it is
+     imported, so a server started for a quick look could have spent money.
+149. **`pyarrow` reads the answers,** not pandas or DuckDB: the benchmark already writes with it, and 96 rows need
+     no query engine.
+150. **Budget steps snap by ratio,** because they double: 5,000 goes to 4,000 and 6,000 to 8,000.
+151. **The image has no PyTorch.** The reranker runs with ONNX Runtime. Tool search uses BM25, because embeddings
+     would need PyTorch and were not better in the benchmarks.
+
+### Known limitations
+
+- `answers.parquet` holds placeholders until a human runs `make demo-answers`.
+- The rate limits start again at every restart and would not be shared between several containers.
+- Live prices ignore the provider's discount for cached prompts, so they can be slightly too high.
+- With more than 128 tools, `full` gets an error instead of an answer, because OpenAI refuses the request.
+- With `compression` off, `history_summary` has no effect.

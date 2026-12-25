@@ -84,6 +84,9 @@ All notable changes to this project are documented here. The format follows
 - Examples `07_tracing.py` and `08_langfuse.py`, which has a `report_to_langfuse` helper to copy.
 - Work with a time limit, such as the call that writes a summary, sees the caller's context
   variables, so its own spans belong to the right trace.
+- Milestone 8: the backend of the demo ([demo/api](demo/api/README.md)), a FastAPI server with four
+  scenarios, stored and live answers, limits on size, rate and spending, and a Docker image. The
+  stored answers are placeholders until a real model has been asked.
 
 ### Changed
 - Loaded models are shared by all assemblers of a program.
