@@ -1,0 +1,293 @@
+id: research-qa
+title: Research question
+description: The answer needs facts from two passages; 38 others are distractions.
+system: 'You answer questions from the documents between <document> tags. Several documents may be needed
+  for one answer: combine facts from them. Ignore documents about other topics. Reply with only the answer,
+  without an explanation.'
+history: []
+docs:
+- id: Matt Busby
+  text: Sir Alexander Matthew Busby, CBE, KCSG (26 May 1909 – 20 January 1994) was a Scottish football
+    player and manager, who managed Manchester United between 1945 and 1969 and again for the second half
+    of the 1970–71 season. He is widely regarded as one of the greatest managers of all time. His managerial
+    records and longevity at the helm of Manchester United are surpassed only by Sir Alex Ferguson.
+- id: 'Tunnels &amp; Trolls: Crusaders of Khazan'
+  text: Crusaders of Khazan is a computer adaptation of the tabletop role-playing game "Tunnels and Trolls",
+    developed and published by New World Computing in 1990 for the PC, FM Towns, PC-88 and PC-98. The
+    game is available from Flying Buffalo and in Fiery Dragon's "Tunnels and Trolls 30th Anniversary Edition".
+- id: Princeton Neuroscience Institute
+  text: The Princeton Neuroscience Institute (PNI) is a center for neuroscience research at Princeton
+    University. PNI was created in 2006 as a partnership of Princeton University's departments of Psychology
+    and Molecular Biology. This partnership was led by psychology professor Jonathan Cohen and molecular
+    biology professor David Tank, who continue to serve as Co-Directors of the Institute. In 2014, PNI
+    moved into a dedicated research complex that houses both PNI and the Department of Psychology. The
+    building is 248,00 square feet, and was designed by Rafael Moneo to meet LEED Silver certification.
+- id: Enrico Fermi
+  text: Enrico Fermi ( ; ] ; 29 September 1901 – 28 November 1954) was an Italian physicist and the creator
+    of the world's first nuclear reactor, the Chicago Pile-1. He has been called the "architect of the
+    nuclear age" and the "architect of the atomic bomb". He was one of the very few physicists in history
+    to excel both theoretically and experimentally. Fermi held several patents related to the use of nuclear
+    power, and was awarded the 1938 Nobel Prize in Physics for his work on induced radioactivity by neutron
+    bombardment and the discovery of transuranic elements. He made significant contributions to the development
+    of quantum theory, nuclear and particle physics, and statistical mechanics.
+- id: Armand Castelmary
+  text: Armand Castelmary, real name Comte Armand de Castan, born Toulouse 16 August 1834, died New York
+    City 10 February 1897, was a French operatic bass. He created roles in three major premieres at the
+    Paris Opera – Don Diego in "L'Africaine" by Meyerbeer (1865), the Monk in Verdi's "Don Carlos" (1867),
+    and Horatio in Ambroise Thomas's "Hamlet" (1868). Castelmary also appeared at opera houses in England
+    and the United States, and died onstage at the Metropolitan Opera House, New York, during a performance
+    of "Martha" by Friedrich von Flotow.
+- id: Guido Caldarelli
+  text: Guido Caldarelli (born in Rome on 8 April 1967) is an Italian physicist (statistical physics)
+    and full professor in Theoretical Physics at IMT School for Advanced Studies Lucca. He is married
+    with two children and lives in Lucca.
+- id: William H. Cook Water Tank House
+  text: The William H. Cook Water Tank House is a water tank house located southeast of Jerome, Idaho,
+    United States. The building was constructed circa 1915 and was used to store water for William H.
+    Cook's farm. The rectangular building was constructed with lava rock and contains a metal tank. Although
+    the stone craftsmanship in the building is similar to the work of local stonemason H. T. Pugh, the
+    builder of the house has not been determined.
+- id: Formula One drivers from Mexico
+  text: There have been six Formula One drivers from Mexico who have taken part in races since the championship
+    began in 1950. Pedro Rodríguez is the most successful Mexican driver being the only one to have won
+    a grand prix. Sergio Pérez, the only other Mexican to finish on the podium, currently races with Sahara
+    Force India F1 Team .
+- id: 'The Doors: Vinyl Box Set'
+  text: 'The Doors: Vinyl Box Set is the seventh box set for the rock band The Doors. It is a 7 record
+    set of the original 6 Doors albums, remastered in stereo from the original analogue tapes with a mono
+    version of the debut album. Artwork, packaging, and inner sleeves are replicas of the originals from
+    1967-1971. The box set was originally planned to be released in October 2007, but was delayed due
+    to a problem with the vinyl, as well as other problems in the production of the box set. The delay
+    ran until February 2008. Reasons for the delay included faulty test pressings, inferiority of the
+    L.A. Woman artwork, and bad compounds in the vinyl that was used first, which caused a search for
+    a new source of virgin vinyl.'
+- id: Terry Richardson
+  text: Terrence "Uncle Terry" Richardson (born August 14, 1965) is an American fashion and portrait photographer
+    who has shot advertising campaigns for Marc Jacobs, Aldo, Supreme, Sisley, Tom Ford, and Yves Saint
+    Laurent among others. He has also done work for magazines such as "Rolling Stone", "GQ", "Vogue",
+    "Vanity Fair", "Harper's Bazaar", "i-D", and "Vice".
+- id: Winnie the Pooh and the Blustery Day
+  text: Winnie the Pooh and the Blustery Day is a 1968 animated featurette based on the third, fifth,
+    ninth, and tenth chapters from "Winnie-the-Pooh" and the second, eighth, and ninth chapters from "The
+    House at Pooh Corner" by A. A. Milne. The featurette was produced by Walt Disney Productions and released
+    by Buena Vista Distribution Company on December 20, 1968 as a double feature with "The Horse in the
+    Gray Flannel Suit". This was the second of the studio's Winnie the Pooh shorts. It was later added
+    as a segment to the 1977 film "The Many Adventures of Winnie the Pooh". The music was written by Richard
+    M. Sherman and Robert B. Sherman. It was notable for being the last animated short produced by Walt
+    Disney, who died during its production.
+- id: Antonino Lo Surdo
+  text: Antonino Lo Surdo (4 February 1880 in Syracuse – 7 June 1949 in Rome) was an Italian physicist.
+    He was appointed as professor of physics at the Istituto di Fisica in Rome in 1919; upon the death
+    of Orso Mario Corbino in 1937, he became the director. Lo Surdo studied terrestrial physics, including
+    seismology and geophysics; the 1908 Messina earthquake caused the death of his parents and other close
+    relatives, except his brother. He contributed to the foundation of the Istituto Nazionale di Geofisica
+    under the auspices of the Consiglio Nazionale delle Ricerche, when its president was Guglielmo Marconi.
+- id: Abraham Maslow
+  text: Abraham Harold Maslow ( ; April 1, 1908 – June 8, 1970) was an American psychologist who was best
+    known for creating Maslow's hierarchy of needs, a theory of psychological health predicated on fulfilling
+    innate human needs in priority, culminating in self-actualization. Maslow was a psychology professor
+    at Alliant International University, Brandeis University, Brooklyn College, New School for Social
+    Research, and Columbia University. He stressed the importance of focusing on the positive qualities
+    in people, as opposed to treating them as a "bag of symptoms." A "Review of General Psychology" survey,
+    published in 2002, ranked Maslow as the tenth most cited psychologist of the 20th century.
+- id: ELDee
+  text: Lanre Dabiri (born May 23, 1977), better known by his stage name Eldee, stylized as eLDee, is
+    a former Nigerian-American rapper, singer, and record producer but now an IT Consultant based in the
+    United_States "Lanre" is a diminutive for the Yoruba name "Olanrewaju" (which translates to ""Wealth
+    is moving forward""). eLDee has a masters degree in Architecture from the University of Lagos, Nigeria.
+    He is an original member of the band Trybesmen, which was started in 1998 with rappers KB and Freestyle.
+    He hails from Lagos Island in Lagos State of Nigeria.
+- id: Claudio Pellegrini
+  text: Claudio Pellegrini (born in Rome on May 9, 1935) is an Italian physicist known for his pioneering
+    work on X-ray free electron lasers and collective effects in relativistic particle beams. He was educated
+    at the Sapienza University of Rome where he received the Laurea in Fisica "summa cum laude" in 1958
+    and the Libera Docenza, in 1965. From 1958 to 1978, he worked at the Laboratori Nazionali di Frascati
+    for high energy and nuclear physics. In the early 1960s, he was at the Nordic Institute for Theoretical
+    Physics (NORDITA) in Copenhagen, working on an alternative formulation of the theory of general relativity
+    using tetrad fields to obtain, among other things, a better description of the energy-momentum complex.
+    (See "Teleparallelism" for a summary of the theoretical context of this work.) In 1978, he moved to
+    the United States and began work at Brookhaven National Laboratory, where he was an Associate Chairman
+    of the National Synchrotron Light Source and co-director at the Center for Accelerator Physics. In
+    1989, he accepted an appointment at the University of California at Los Angeles (UCLA) as a professor
+    of physics, and later became a Distinguished Professor.
+- id: Anastas Mikoyan
+  text: Anastas Ivanovich Mikoyan ; 25 November 1895 – 21 October 1978) was an Old Bolshevik and Soviet
+    statesman during the mandates of Lenin, Stalin, Khrushchev, and Brezhnev. He was the only Soviet politician
+    who managed to remain at the highest levels of power within the Communist Party of the Soviet Union,
+    as that power oscillated between the Central Committee and the Politburo, from the latter days of
+    Lenin's rule, throughout the eras of Stalin and Khrushchev, until his peaceful retirement after the
+    first months of Brezhnev's rule.
+- id: Office of Population Affairs
+  text: 'The Office of Population Affairs (OPA), a part of the United States Department of Health and
+    Human Services within the Office of Public Health and Science, serves as the focal point to advise
+    the Secretary and the Assistant Secretary for Health on a wide range of reproductive health topics,
+    including adolescent pregnancy, family planning, and sterilization, as well as other population issues.
+    Created by an Act of Congress in 1970 (Public Law 91-572, 84 Stat. 1504, Dec. 24. 1970), the Office
+    of Population Affairs, under the direction of the Deputy Assistant Secretary of Population Affairs
+    (DASPA), has three component offices responsible for the oversight of program functions: Office of
+    Family Planning, Office of Adolescent Pregnancy Programs, and Office of Research and Evaluation.'
+- id: Pre-Commissioning Unit
+  text: A pre-commissioning unit (PRECOMMUNIT) or (PCU) is used by the United States Navy to describe
+    vessels under construction prior to their official commissioning. For example, prior to its commissioning,
+    the aircraft carrier "Gerald R. Ford" (CVN-78) has been described by the Navy as "pre-commissioning
+    unit (PCU) "Gerald R. Ford" ." However, "PCU" is only a descriptive term and is not a prefix or a
+    part of the ship's official name. Until they are commissioned, U.S. Navy vessels are officially identified
+    by their given name and hull number only with no prefix, such as "Gerald R. Ford" (CVN-78).
+- id: 2015–16 Vermont Catamounts men's basketball team
+  text: The 2015–16 Vermont Catamounts men's basketball team represented the University of Vermont during
+    the 2015–16 NCAA Division I men's basketball season. The Catamounts, led by fifth year head coach
+    John Becker, played their home games at Patrick Gym and were members of the America East Conference.
+    They finished the season 23–14, 11–5 in America East play to finish in a tie for third place. They
+    Maine and New Hampshire to advance to the championship game of the America East Tournament where they
+    lost to Stony Brook. They were invited to the College Basketball Invitational where they defeated
+    Western Carolina and Seattle to advance to the seminfinals where they lost to Nevada.
+- id: Pelé
+  text: Edson Arantes do Nascimento (] ; born 23 October 1940), known as Pelé (] ), is a retired Brazilian
+    professional footballer who played as a forward. He is widely regarded as the greatest football player
+    of all time. In 1999, he was voted World Player of the Century by the International Federation of
+    Football History & Statistics (IFFHS). That same year, Pelé was elected Athlete of the Century by
+    the International Olympic Committee. According to the IFFHS, Pelé is the most successful league goal-scorer
+    in the world, scoring 1281 goals in 1363 games, which included unofficial friendlies and tour games.
+    During his playing days, Pelé was for a period the best-paid athlete in the world.
+- id: 2016–17 Vermont Catamounts men's basketball team
+  text: The 2016–17 Vermont Catamounts men's basketball team represented the University of Vermont during
+    the 2016–17 NCAA Division I men's basketball season. The Catamounts, led by sixth-year head coach
+    John Becker, played their home games at Patrick Gym in Burlington, Vermont and were members of the
+    America East Conference. They finished the season 29–6, 16–0 in America East play to win the America
+    East regular season championship. In the America East Tournament, they defeated Maine, New Hampshire
+    and Albany to win the tournament championship. As a result, they received the conference's automatic
+    bid to the NCAA Tournament. As a No. 13 seed in the Midwest region, they lost to No. 4-seeded Purdue
+    in the first round.
+- id: Aldo Pontremoli
+  text: Aldo Pontremoli (] ; 19 January 1896 – 25 May 1928) was an Italian physicist who held a chair
+    of theoretical physics at the University of Milan from 1926 and who founded and directed the Institute
+    of Advanced Physics at the University of Milan from 1924 until his disappearance and presumed death
+    in May 1928. Pontremoli was one of the six men who disappeared with the airborne envelope of the airship
+    "Italia" after it had crashed on the Arctic ice on 25 May 1928.
+- id: Micropædia
+  text: The 12-volume Micropædia is one of the three parts of the 15th edition of "Encyclopædia Britannica",
+    the other two being the one-volume "Propædia" and the 17-volume "Macropædia". The name "Micropædia"
+    is a neologism coined by Mortimer J. Adler from the ancient Greek words for "small" and "instruction";
+    the best English translation is perhaps "brief lessons".
+- id: Sergio Pérez
+  text: Sergio Pérez Mendoza (    ; born 26 January 1990) also known as "Checo" Pérez, is a Mexican racing
+    driver, currently driving for Force India.
+- id: Real estate technology
+  text: Real Estate Technology or Property Technology, often referred to as ("RE Tech") or ("Proptech"),
+    is an economic industry composed of companies which use technology to make real estate transactions
+    more efficient. Real estate technology is a sub-category under financial technology as real estate
+    is an asset class which represents a significant investment. Besides for own stay, there are investors
+    who generate income and capital gains by investing in different categories of Real Estate properties
+    over time - They are broadly residential, commercial and industrial. Historically used as a more tactical
+    investment or for providing portfolio alpha, real estate has been used as part of a long-term core
+    strategy due to increased market efficiency and increasing concerns about the future long-term variability
+    of stock and bond returns. In fact, real estate is known for its ability to serve as a portfolio diversifier
+    and inflation hedge.
+- id: David Weissman
+  text: David Weissman is a screenwriter and director. His film credits include "The Family Man" (2000),
+    "Evolution" (2001), and ""When in Rome"" (2010).
+- id: Giuseppe Arimondi
+  text: Giuseppe Edoardo Arimondi, OSML, OMS, OCI (Savigliano, 26 April 1846 – Adwa, 1 March 1896) was
+    an Italian general, mostly known for his role during the First Italo-Ethiopian War. He was one of
+    the few European commanders who gained a victory over the Mahdists before Kitchener's Expedition,
+    soundly defeating them at Agordat in 1893. After a long and successfull colonial service, he died
+    in combat at Adwa, and was posthumously awarded the Gold Medal of Military Valor.
+- id: Collie
+  text: The collie is a distinctive type of herding dog, including many related landraces and standardised
+    breeds. The type originated in Scotland and Northern England. The collie is a medium-sized, fairly
+    lightly built dog, with a pointed snout. Many types have a distinctive white pattern over the shoulders.
+    Collies are very active and agile, and most types of collies have a very strong herding instinct.
+    Collie breeds have spread through many parts of the world (especially Australia and North America)
+    and have diversified into many varieties, sometimes with mixture from other dog types. Some collie
+    breeds have remained as working dogs, used for herding cattle, sheep and other livestock, while others
+    are kept as pets, show dogs or for dog sports, in which they display great agility, stamina and trainability.
+    While the AKC has a breed they call "Collie", in fact collie dogs are a distinctive type of herding
+    dog including many related landraces and formal breeds. There are usually major distinctions between
+    show dogs and those bred for herding trials or dog sports. They typically display great agility, stamina
+    and trainability and more importantly sagacity.
+- id: Carlo Rovelli
+  text: Carlo Rovelli (born 3 May 1956) is an Italian theoretical physicist and writer who has worked
+    in Italy, the United States and since 2000, in France. His work is mainly in the field of quantum
+    gravity, where he is among the founders of the loop quantum gravity theory. He has also worked in
+    the history and philosophy of science. He collaborates regularly with several Italian newspapers,
+    in particular the cultural supplements of "Il Corriere della Sera", "Il Sole 24 Ore" and "La Repubblica".
+- id: Sergio Ferrara
+  text: Sergio Ferrara (born May 2, 1945) is an Italian physicist working on theoretical physics of elementary
+    particles and mathematical physics. He is renowned for the discovery of theories introducing supersymmetry
+    as a symmetry of elementary particles (super-Yang–Mills theories, together with Bruno Zumino) and
+    of supergravity, the first significant extension of Einstein's general relativity, based on the principle
+    of "local supersymmetry" (together with Daniel Z. Freedman, and Peter van Nieuwenhuizen). He is an
+    emeritus staff member at CERN and a professor at the University of California, Los Angeles.
+- id: North Kansas City, Missouri
+  text: North Kansas City is a city in Clay County, Missouri, United States that despite the similarity
+    in name to its larger counterpart, Kansas City, is an independent municipality part of the Kansas
+    City metropolitan area. The population was 4,208 at the 2010 census. Originally a northern suburb
+    across the Missouri River from Kansas City, Missouri, it is now almost completely surrounded by Kansas
+    City, which has annexed far to the north of North Kansas City's northern city limits. North Kansas
+    City also adjoins the small municipality of Avondale.
+- id: Gerald R. Ford International Airport
+  text: 'Gerald R. Ford International Airport (IATA: GRR, ICAO: KGRR, FAA LID: GRR) is a commercial airport
+    in Cascade Township approximately 13 mi southeast of Grand Rapids, Michigan. The facility is owned
+    by the Kent County Board of Commissioners and managed by an independent authority. The Federal Aviation
+    Administration (FAA) National Plan of Integrated Airport Systems for 2017–2021 categorized it as a
+    small hub primary commercial service facility.'
+- id: Madonna (book)
+  text: Madonna is a biography by English author Andrew Morton, chronicling the life of American recording
+    artist Madonna. The book was released in November 2001 by St. Martin's Press in the United States
+    and in April 2002 by Michael O'Mara Books in the United Kingdom. Morton decided to write a biography
+    on Madonna in 2000. The release was announced in April 2001 by St. Martin's Press. President and publisher
+    Sally Richardson described the biography to contain details about Madonna's ambitions, her relationships
+    and her lifestyle.
+- id: Nelson Rockefeller
+  text: Nelson Aldrich Rockefeller (July 8, 1908 – January 26, 1979) was an American businessman and politician.
+    He served as the 41st Vice President of the United States from 1974 to 1977, and previously as the
+    49th Governor of New York (1959–1973). He also served as Assistant Secretary of State for American
+    Republic Affairs for Presidents Franklin D. Roosevelt and Harry S. Truman as well as Under Secretary
+    of Health, Education and Welfare under Dwight D. Eisenhower. A member of the wealthy Rockefeller family,
+    he was also a noted art collector, as well as administrator of Rockefeller Center in Manhattan, New
+    York.
+- id: 2009–10 VCU Rams men's basketball team
+  text: The 2009–10 VCU Rams men's basketball team represented Virginia Commonwealth University during
+    the 2009–10 college basketball season. This was head coach Shaka Smart's first season at VCU. The
+    Rams compete in the Colonial Athletic Association and played their home games at Stuart C. Siegel
+    Center. They finished the season 27–9, 11–7 in CAA play and lost in the semifinals of the 2010 CAA
+    Men's Basketball Tournament. They were champions of the 2010 College Basketball Invitational.
+- id: Chiara Nappi
+  text: Chiara R. Nappi is an Italian physicist. Her research areas have included mathematical physics,
+    particle physics, and string theory.
+- id: Higgins Lake, Michigan
+  text: Higgins Lake is a small unincorporated community along the southern and western shores of Higgins
+    Lake, a recreational and fishing lake in Roscommon County, in the U.S. state of Michigan. Higgins
+    Lake is the name of the post office for the area, with ZIP code 48627. This ZIP code includes several
+    other small communities and locales along the shores of the lake, including (moving counter-clockwise
+    around the lake) Hillcrest, Lyon Manor, Detroit Park, Cook Corner, Sharps Corner, Almeda Beach, Oak
+    Grove, Ritz Corner, Pine Bluffs, and Cottage Grove. Since all have Higgins Lake as a postal address,
+    they are often all considered as part of the Higgins Lake community. The lake is situated on the boundary
+    between Lyon Township on the west and Gerrish Township on the east. US 127 passes on the west side
+    of the lake while I-75 and M-18 both pass a few miles to the east. Houghton Lake is just a few miles
+    to the south.
+- id: Seven Brief Lessons on Physics
+  text: 'Seven Brief Lessons on Physics (Italian: "" ) is a short book by the Italian physicist Carlo
+    Rovelli. Originally published in Italian in 2014, the book has been translated into 41 languages.
+    It is an Italian bestseller, with more than 300,000 copies sold in Rovelli''s home country.'
+- id: William Connolley
+  text: William Michael Connolley (born 12 April 1964) is a British software engineer, writer, and blogger
+    on climatology. Until December 2007 he was Senior Scientific Officer in the Physical Sciences Division
+    in the Antarctic Climate and the Earth System project at the British Antarctic Survey, where he worked
+    as a climate modeller. After this he became a software engineer for Cambridge Silicon Radio.
+- id: Screaming Trees
+  text: Screaming Trees was an American rock band formed in Ellensburg, Washington in 1985 by vocalist
+    Mark Lanegan, guitarist Gary Lee Conner, bass player Van Conner and drummer Mark Pickerel. Pickerel
+    had been replaced by Barrett Martin by the time the band reached its most successful period. Although
+    widely associated with grunge, the band's sound incorporated hard rock and psychedelic elements. During
+    Screaming Trees' existence the band released seven studio albums, five EPs, and three compilations.
+tools: []
+query: Seven Brief Lessons on Physics was written by an Italian physicist that has worked in France since
+  what year?
+expected: '2000'
+evidence:
+- 'Seven Brief Lessons on Physics (Italian: "" ) is a short book by the Italian physicist Carlo Rovelli.'
+- Carlo Rovelli (born 3 May 1956) is an Italian theoretical physicist and writer who has worked in Italy,
+  the United States and since 2000, in France.
+source: HotpotQA, distractor setting, question 5a8ef2a75542995a26add583 and passages of other questions;
+  Yang et al., EMNLP 2018; CC BY-SA 4.0

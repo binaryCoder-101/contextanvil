@@ -55,6 +55,17 @@ bench = [
     "matplotlib>=3.11.2",
     "pyarrow>=27.0.0",
 ]
+demo = [
+    "fastapi>=0.165.2",
+    "huggingface-hub>=2.6.0",
+    "litellm>=1.112.3",
+    "onnxruntime>=1.32.0",
+    "pyarrow>=27.0.0",
+    "sse-starlette>=3.7.1",
+    "tokenizers>=0.23.3",
+    "upstash-redis>=1.10.0",
+    "uvicorn>=0.56.0",
+]
 dev = [
     "pytest",
     "pytest-cov",
@@ -73,7 +84,7 @@ packages = ["src/contextanvil"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests", "benchmarks"]
+src = ["src", "tests", "benchmarks", "demo"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
@@ -84,7 +95,7 @@ pythonVersion = "3.11"
 typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "src", "benchmarks"]
+testpaths = ["tests", "src", "benchmarks", "demo"]
 pythonpath = ["."]
 addopts = "-m 'not integration' --doctest-modules"
 markers = ["integration: needs real models or network (skipped by default)"]

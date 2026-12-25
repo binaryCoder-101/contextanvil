@@ -1,0 +1,1090 @@
+id: support-bot
+title: Customer support
+description: A long chat, a help centre and 60 tools. The customer wants a refund for a lamp that never
+  arrived.
+system: You are a support agent of Fernhill Home, an online shop for furniture and home goods. Follow
+  the help articles between <document> tags. When the customer asks for something that a tool can do,
+  and the articles allow it, call exactly one tool right away, without asking for confirmation. Take the
+  arguments from the conversation. Otherwise reply in one or two friendly sentences.
+history:
+- role: user
+  content: Hi! I'm redoing my living room and I have a few questions.
+- role: assistant
+  content: Welcome to Fernhill Home! Ask away, I'm happy to help with products, orders or anything about
+    your account.
+- role: user
+  content: Do you have blue sofas?
+- role: assistant
+  content: 'Yes, three: the Harlow in navy, the Wren in sky blue and the Marlow in teal. All three come
+    as two-seaters and three-seaters.'
+- role: user
+  content: How deep is the Wren?
+- role: assistant
+  content: The Wren is 92 cm deep, and the seat itself is 58 cm deep. It fits well in smaller rooms.
+- role: user
+  content: And is the cover washable?
+- role: assistant
+  content: The cushion covers come off and can be washed at 30 degrees. The frame cover is fixed, so that
+    part should be spot cleaned.
+- role: user
+  content: My cat scratches everything. Is there a fabric you'd recommend?
+- role: assistant
+  content: Tight weaves hold up best against claws. The Wren in the performance weave is the one we suggest
+    to cat owners.
+- role: user
+  content: Good to know. Do you send fabric samples?
+- role: assistant
+  content: We do. You can pick up to five free samples, and they usually arrive within a week.
+- role: user
+  content: Great, can you send me the performance weave in sky blue?
+- role: assistant
+  content: Done! One sample of the performance weave in sky blue is on its way to the address on your
+    account.
+- role: user
+  content: Thanks. Do you also sell rugs?
+- role: assistant
+  content: Yes, wool, cotton and jute rugs, from 80 by 150 cm up to 240 by 340 cm.
+- role: user
+  content: What size would go under a three-seater?
+- role: assistant
+  content: For a three-seater we suggest 200 by 300 cm, so that the front legs of the sofa stand on the
+    rug.
+- role: user
+  content: Does a jute rug shed a lot?
+- role: assistant
+  content: A little during the first weeks. Vacuuming it without the rotating brush helps, and it settles
+    down after that.
+- role: user
+  content: I already got a wool throw from you, by the way. Order 6402. It's lovely.
+- role: assistant
+  content: I'm glad you like it! Order 6402 was delivered last month. Wool throws do best with airing
+    and a cool hand wash.
+- role: user
+  content: Can I put it in the dryer?
+- role: assistant
+  content: Please don't, wool shrinks in the dryer. Lay it flat on a towel and it will keep its shape.
+- role: user
+  content: OK. Do you have a loyalty program?
+- role: assistant
+  content: Yes, you earn 1 point for every dollar you spend, and 100 points are worth 5 dollars off a
+    later order.
+- role: user
+  content: How many points do I have?
+- role: assistant
+  content: You have 164 points at the moment, so you could take 5 dollars off your next order.
+- role: user
+  content: Can I combine points with a discount code?
+- role: assistant
+  content: You can use points together with one discount code per order. Two codes at once will not work.
+- role: user
+  content: Do you ship to a pickup point too?
+- role: assistant
+  content: Yes, parcels up to 20 kg can go to a pickup point. Furniture is always delivered to your door.
+- role: user
+  content: I'd also like a floor lamp for the reading corner.
+- role: assistant
+  content: Popular choices are the Alder arc lamp at 89 dollars and the Birch tripod lamp at 74 dollars.
+    Both take a standard bulb.
+- role: user
+  content: Which one gives better light for reading?
+- role: assistant
+  content: The Alder, because its shade can be tilted down towards the page. The Birch gives softer light
+    for the whole room.
+- role: user
+  content: I actually bought the Alder two weeks ago, and it hasn't come. The order number is 7781.
+- role: assistant
+  content: Thanks, I found it. Order 7781, one Alder arc lamp for 89 dollars, was shipped by standard
+    delivery 12 days ago and paid by card.
+- role: user
+  content: Where is it now?
+- role: assistant
+  content: The last scan was at the regional sorting centre 9 days ago. There has been no movement since
+    then.
+- role: user
+  content: That seems really long.
+- role: assistant
+  content: I agree, that is longer than it should be. I'm sorry about that.
+- role: user
+  content: Could it be the holidays?
+- role: assistant
+  content: Holidays can add a day or two, but not nine days without a scan.
+- role: user
+  content: Hm. While I wait, which bulb fits the Alder?
+- role: assistant
+  content: It takes an E27 bulb of up to 15 watts LED. A warm white bulb of about 800 lumens is comfortable
+    for reading.
+- role: user
+  content: Do you sell those?
+- role: assistant
+  content: Yes, a pack of two warm white E27 bulbs is 9 dollars.
+- role: user
+  content: Is the lamp's cable long enough for a corner without a socket?
+- role: assistant
+  content: The cable is 2.5 metres long, and the foot switch sits about one metre from the plug.
+- role: user
+  content: And the warranty?
+- role: assistant
+  content: Lamps have a two-year warranty that covers the electronics and the switch, but not the bulb.
+- role: user
+  content: I also wanted to ask if you have a store in Portland.
+- role: assistant
+  content: We do, on the east side. It is open from 10 to 7 on weekdays and from 10 to 6 at weekends.
+- role: user
+  content: Can I see the Wren sofa there?
+- role: assistant
+  content: Yes, the Wren is on display there in sky blue and in grey.
+- role: user
+  content: Perfect, I'll drop by on Saturday.
+- role: assistant
+  content: Great! The team there can also show you the performance weave.
+- role: user
+  content: Good. I just checked again, and the tracking page for my lamp still shows nothing new.
+- role: assistant
+  content: 'I''m sorry, I see the same thing here: no new scan. I can help you decide what to do next
+    whenever you like.'
+docs:
+- id: refunds
+  text: How refunds work. You can ask for a refund within 30 days of delivery. If your order never arrived,
+    we refund the full amount, including shipping, and you do not have to send anything back. Refunds
+    go to the original payment method unless you ask for store credit. Card refunds appear within 5 business
+    days, bank transfers within 7. A refund of more than 500 dollars has to be approved by a manager first,
+    which usually takes one business day. We send an email as soon as the refund has been issued.
+- id: lost-packages
+  text: 'Lost packages. A package counts as lost in transit when its tracking has not been updated for
+    7 days. You do not have to wait for the carrier''s investigation: as soon as a package counts as lost,
+    you can choose between a refund and a free replacement. We open the claim with the carrier ourselves.
+    If the package turns up after all, you may keep it or refuse the delivery, but please tell us, so
+    that we can close the claim.'
+- id: shipping-times
+  text: Shipping times and costs. Standard delivery takes 3 to 7 business days and costs 6 dollars; it
+    is free for orders over 75 dollars. Express delivery takes 1 to 2 business days and costs 15 dollars.
+    Orders placed before 2 pm leave our warehouse the same day. Furniture is delivered by appointment
+    within 2 to 4 weeks, and the driver calls you the day before.
+- id: tracking
+  text: Tracking your order. We email you a tracking link when your order leaves the warehouse. It can
+    take 24 hours until the first scan appears. The status "in transit" means that the package is moving
+    between sorting centres. The status "exception" means that something went wrong on the way, for example
+    a wrong address, and we will contact you.
+- id: returns
+  text: Returns. You can send back unused items within 30 days of delivery. Print a free return label
+    from your account page, put the item in its original box if you still have it, and drop it off at
+    any post office. Mattresses, opened bedding and items made to measure cannot be returned. The refund
+    is issued when the parcel reaches our warehouse.
+- id: exchanges
+  text: Exchanges. To swap an item for another size or colour, start a return and place a new order for
+    the item you want. This is faster than waiting for the first item to come back. If the new item costs
+    more, you pay only the difference in price if you contact us first.
+- id: damaged-items
+  text: Damaged or wrong items. If an item arrives damaged, or you received something you did not order,
+    send us a photo within 14 days. We send a replacement free of charge, or refund the item if it is
+    no longer in stock. Please keep the packaging until the case is closed, because the carrier may want
+    to inspect it.
+- id: payment-methods
+  text: Payment methods. We accept all major cards, PayPal and bank transfer. Your card is charged when
+    the order ships, not when you place it. Bank transfers take up to 3 days to clear, and the order ships
+    after that. You can pay for orders over 200 dollars in three instalments without interest.
+- id: gift-cards
+  text: Gift cards. Gift cards are available from 10 to 500 dollars and never expire. You can combine
+    them with discount codes and loyalty points. They cannot be exchanged for cash. If you paid with a
+    gift card and return the item, the amount goes back to the same card.
+- id: warranty
+  text: Warranty. Furniture frames have a 10-year warranty, and lamps and other electric items a 2-year
+    warranty. Normal wear, stains and damage from pets are not covered. To make a claim, contact support
+    with your order number and a photo of the problem. We repair the item first, and replace it if a repair
+    is not possible.
+- id: account
+  text: Your account. On the account page you can change your password, addresses and email preferences,
+    and see all orders of the last five years. We never ask for your password by email or phone. If you
+    delete your account, open orders are still delivered, but your loyalty points are lost.
+- id: loyalty
+  text: Loyalty points. You earn 1 point for every dollar you spend, not counting shipping. 100 points
+    are worth 5 dollars off a later order. Points are added when the return period has ended. They expire
+    if there is no purchase on the account for 24 months.
+tools:
+- type: function
+  function:
+    name: lookup_order
+    description: Look up an order by its number. Returns the items, status, carrier, payment method and
+      delivery estimate.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+      required:
+      - order_id
+- type: function
+  function:
+    name: list_orders
+    description: List a customer's orders, newest first, with the date and status of each.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+        limit:
+          type: integer
+          description: How many orders to return, 10 by default.
+      required:
+      - customer_id
+- type: function
+  function:
+    name: issue_refund
+    description: Refund an order that was lost, damaged, wrong or returned. The money goes back to the
+      customer.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        reason:
+          type: string
+          enum:
+          - lost_in_transit
+          - damaged
+          - wrong_item
+          - returned
+          description: Why the order is refunded.
+        refund_to:
+          type: string
+          enum:
+          - original_payment
+          - store_credit
+          description: Where the money goes, original_payment by default.
+      required:
+      - order_id
+      - reason
+- type: function
+  function:
+    name: send_replacement
+    description: Ship a free replacement for a lost, damaged or wrong item.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        item_id:
+          type: string
+          description: The item to replace, if the order has several.
+      required:
+      - order_id
+- type: function
+  function:
+    name: open_carrier_claim
+    description: Open a claim with the carrier for a package that is lost or damaged.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        claim_type:
+          type: string
+          enum:
+          - lost
+          - damaged
+          description: What happened to the package.
+      required:
+      - order_id
+      - claim_type
+- type: function
+  function:
+    name: track_package
+    description: Get all tracking events of a shipment, newest first.
+    parameters:
+      type: object
+      properties:
+        tracking_number:
+          type: string
+          description: The carrier's tracking number.
+      required:
+      - tracking_number
+- type: function
+  function:
+    name: cancel_order
+    description: Cancel an order that has not been shipped yet.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+      required:
+      - order_id
+- type: function
+  function:
+    name: change_delivery_address
+    description: Change the delivery address of an order that has not been shipped yet.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        address:
+          type: string
+          description: The new address, on one line.
+      required:
+      - order_id
+      - address
+- type: function
+  function:
+    name: change_delivery_date
+    description: Move the delivery appointment of a furniture order.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        date:
+          type: string
+          description: The new date, as YYYY-MM-DD.
+      required:
+      - order_id
+      - date
+- type: function
+  function:
+    name: upgrade_shipping
+    description: Change an order from standard to express delivery and charge the difference.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+      required:
+      - order_id
+- type: function
+  function:
+    name: create_return_label
+    description: Create a prepaid return label and email it to the customer.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        item_id:
+          type: string
+          description: The item to return, if the order has several.
+      required:
+      - order_id
+- type: function
+  function:
+    name: check_return_status
+    description: Check whether a returned parcel has reached the warehouse.
+    parameters:
+      type: object
+      properties:
+        return_id:
+          type: string
+          description: The number on the return label.
+      required:
+      - return_id
+- type: function
+  function:
+    name: escalate_to_manager
+    description: Hand the conversation to a manager, with a note about what is needed.
+    parameters:
+      type: object
+      properties:
+        note:
+          type: string
+          description: What the manager should know or decide.
+        urgent:
+          type: boolean
+          description: True if the customer is waiting.
+      required:
+      - note
+- type: function
+  function:
+    name: schedule_callback
+    description: Arrange a phone call from the support team.
+    parameters:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: The customer's phone number.
+        time:
+          type: string
+          description: When to call, as an ISO date and time.
+      required:
+      - phone
+      - time
+- type: function
+  function:
+    name: send_email
+    description: Send the customer an email from the support address.
+    parameters:
+      type: object
+      properties:
+        subject:
+          type: string
+          description: The subject line.
+        body:
+          type: string
+          description: The text of the email.
+      required:
+      - subject
+      - body
+- type: function
+  function:
+    name: create_ticket
+    description: Create a support ticket for something that cannot be solved in the chat.
+    parameters:
+      type: object
+      properties:
+        subject:
+          type: string
+          description: A short title.
+        description:
+          type: string
+          description: What the customer needs.
+      required:
+      - subject
+      - description
+- type: function
+  function:
+    name: add_order_note
+    description: Add an internal note to an order. Customers cannot see it.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        note:
+          type: string
+          description: The text of the note.
+      required:
+      - order_id
+      - note
+- type: function
+  function:
+    name: download_invoice
+    description: Create a PDF invoice for an order and return a link to it.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+      required:
+      - order_id
+- type: function
+  function:
+    name: split_payment
+    description: Turn a paid order into three instalments without interest.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+      required:
+      - order_id
+- type: function
+  function:
+    name: check_payment_status
+    description: Check whether a payment has cleared.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+      required:
+      - order_id
+- type: function
+  function:
+    name: update_payment_method
+    description: Send a secure link for changing the saved card.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+      required:
+      - customer_id
+- type: function
+  function:
+    name: apply_discount_code
+    description: Apply a discount code to the open cart.
+    parameters:
+      type: object
+      properties:
+        cart_id:
+          type: string
+          description: The cart's id.
+        code:
+          type: string
+          description: The discount code.
+      required:
+      - cart_id
+      - code
+- type: function
+  function:
+    name: create_discount_code
+    description: Create a one-time discount code as a goodwill gesture.
+    parameters:
+      type: object
+      properties:
+        percent:
+          type: integer
+          description: The discount in percent, at most 15.
+        note:
+          type: string
+          description: Why the code is given.
+      required:
+      - percent
+      - note
+- type: function
+  function:
+    name: check_gift_card
+    description: Check the balance of a gift card.
+    parameters:
+      type: object
+      properties:
+        card_number:
+          type: string
+          description: The 16-digit number on the card.
+      required:
+      - card_number
+- type: function
+  function:
+    name: buy_gift_card
+    description: Create a new gift card and email it to somebody.
+    parameters:
+      type: object
+      properties:
+        amount:
+          type: number
+          description: The value in dollars, 10 to 500.
+        email:
+          type: string
+          description: Where to send it.
+      required:
+      - amount
+      - email
+- type: function
+  function:
+    name: get_loyalty_points
+    description: Show how many loyalty points a customer has and when they expire.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+      required:
+      - customer_id
+- type: function
+  function:
+    name: redeem_loyalty_points
+    description: Turn loyalty points into money off the open cart.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+        points:
+          type: integer
+          description: How many points to use, in steps of 100.
+      required:
+      - customer_id
+      - points
+- type: function
+  function:
+    name: search_products
+    description: Search the product catalogue by words and filters.
+    parameters:
+      type: object
+      properties:
+        query:
+          type: string
+          description: What to look for.
+        category:
+          type: string
+          enum:
+          - sofas
+          - rugs
+          - lamps
+          - beds
+          - tables
+          - decor
+          description: Only this category.
+        max_price:
+          type: number
+          description: The highest price in dollars.
+      required:
+      - query
+- type: function
+  function:
+    name: get_product_details
+    description: Get the size, material, care instructions and price of a product.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+      required:
+      - product_id
+- type: function
+  function:
+    name: check_stock
+    description: Check how many pieces of a product are in the warehouse.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+      required:
+      - product_id
+- type: function
+  function:
+    name: check_store_stock
+    description: Check whether a product is on display or in stock in a store.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+        store_id:
+          type: string
+          description: The store's id.
+      required:
+      - product_id
+      - store_id
+- type: function
+  function:
+    name: notify_when_available
+    description: Email the customer when a product is back in stock.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+        email:
+          type: string
+          description: Where to send the message.
+      required:
+      - product_id
+      - email
+- type: function
+  function:
+    name: compare_products
+    description: Compare up to four products side by side.
+    parameters:
+      type: object
+      properties:
+        product_ids:
+          type: array
+          items:
+            type: string
+          description: The ids of the products.
+      required:
+      - product_ids
+- type: function
+  function:
+    name: get_reviews
+    description: Get customer reviews of a product, newest first.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+        min_stars:
+          type: integer
+          description: Only reviews with at least this many stars.
+      required:
+      - product_id
+- type: function
+  function:
+    name: recommend_products
+    description: Suggest products that go well with an item.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+      required:
+      - product_id
+- type: function
+  function:
+    name: send_fabric_sample
+    description: Send up to five free fabric samples to the customer.
+    parameters:
+      type: object
+      properties:
+        fabric_ids:
+          type: array
+          items:
+            type: string
+          description: The ids of the fabrics.
+      required:
+      - fabric_ids
+- type: function
+  function:
+    name: get_size_guide
+    description: Get advice on sizes for a product category.
+    parameters:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+          - sofas
+          - rugs
+          - beds
+          - curtains
+          description: The product category.
+      required:
+      - category
+- type: function
+  function:
+    name: get_care_instructions
+    description: Get cleaning and care advice for a material.
+    parameters:
+      type: object
+      properties:
+        material:
+          type: string
+          description: The material, for example wool.
+      required:
+      - material
+- type: function
+  function:
+    name: get_assembly_guide
+    description: Get a link to the assembly instructions of a product.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+      required:
+      - product_id
+- type: function
+  function:
+    name: order_spare_part
+    description: Order a missing or broken part, such as a screw set or a leg.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+        part:
+          type: string
+          description: Which part is needed.
+      required:
+      - product_id
+      - part
+- type: function
+  function:
+    name: book_assembly
+    description: Book a technician who assembles furniture at the customer's home.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        date:
+          type: string
+          description: The date, as YYYY-MM-DD.
+      required:
+      - order_id
+      - date
+- type: function
+  function:
+    name: book_repair
+    description: Book a repair under warranty.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+        problem:
+          type: string
+          description: What is broken.
+      required:
+      - order_id
+      - problem
+- type: function
+  function:
+    name: check_warranty
+    description: Check whether an item is still under warranty.
+    parameters:
+      type: object
+      properties:
+        order_id:
+          type: string
+          description: The order number, digits only.
+      required:
+      - order_id
+- type: function
+  function:
+    name: find_store
+    description: Find the nearest stores for a city or postal code.
+    parameters:
+      type: object
+      properties:
+        location:
+          type: string
+          description: A city or a postal code.
+      required:
+      - location
+- type: function
+  function:
+    name: get_store_hours
+    description: Get the opening hours of a store, including holidays.
+    parameters:
+      type: object
+      properties:
+        store_id:
+          type: string
+          description: The store's id.
+      required:
+      - store_id
+- type: function
+  function:
+    name: book_store_visit
+    description: Book a consultation in a store.
+    parameters:
+      type: object
+      properties:
+        store_id:
+          type: string
+          description: The store's id.
+        time:
+          type: string
+          description: When to come, as an ISO date and time.
+      required:
+      - store_id
+      - time
+- type: function
+  function:
+    name: find_pickup_point
+    description: Find parcel pickup points near an address.
+    parameters:
+      type: object
+      properties:
+        address:
+          type: string
+          description: The address, on one line.
+      required:
+      - address
+- type: function
+  function:
+    name: add_to_cart
+    description: Add a product to the open cart.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+        quantity:
+          type: integer
+          description: How many, 1 by default.
+      required:
+      - product_id
+- type: function
+  function:
+    name: remove_from_cart
+    description: Remove a product from the open cart.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+      required:
+      - product_id
+- type: function
+  function:
+    name: get_cart
+    description: Show what is in the open cart, with prices and shipping.
+    parameters:
+      type: object
+      properties:
+        cart_id:
+          type: string
+          description: The cart's id.
+      required:
+      - cart_id
+- type: function
+  function:
+    name: add_to_wishlist
+    description: Add a product to the customer's wish list.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+      required:
+      - product_id
+- type: function
+  function:
+    name: share_wishlist
+    description: Create a link that shows the wish list to other people.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+      required:
+      - customer_id
+- type: function
+  function:
+    name: reset_password
+    description: Send a link for setting a new password.
+    parameters:
+      type: object
+      properties:
+        email:
+          type: string
+          description: The email address of the account.
+      required:
+      - email
+- type: function
+  function:
+    name: update_email
+    description: Change the email address of an account, after a confirmation.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+        new_email:
+          type: string
+          description: The new email address.
+      required:
+      - customer_id
+      - new_email
+- type: function
+  function:
+    name: update_email_preferences
+    description: Choose which emails the customer receives.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+        newsletter:
+          type: boolean
+          description: Whether to send the newsletter.
+      required:
+      - customer_id
+      - newsletter
+- type: function
+  function:
+    name: export_personal_data
+    description: Prepare a copy of all personal data that is stored about the customer.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+      required:
+      - customer_id
+- type: function
+  function:
+    name: delete_account
+    description: Delete an account for good, after a confirmation by email.
+    parameters:
+      type: object
+      properties:
+        customer_id:
+          type: string
+          description: The customer's id.
+      required:
+      - customer_id
+- type: function
+  function:
+    name: request_bulk_quote
+    description: Ask the business team for a price for large orders.
+    parameters:
+      type: object
+      properties:
+        product_id:
+          type: string
+          description: The product's id.
+        quantity:
+          type: integer
+          description: How many pieces.
+      required:
+      - product_id
+      - quantity
+- type: function
+  function:
+    name: translate_message
+    description: Translate a message into another language.
+    parameters:
+      type: object
+      properties:
+        text:
+          type: string
+          description: The text to translate.
+        language:
+          type: string
+          description: The target language.
+      required:
+      - text
+      - language
+- type: function
+  function:
+    name: rate_conversation
+    description: Save the customer's rating of this chat.
+    parameters:
+      type: object
+      properties:
+        stars:
+          type: integer
+          description: 1 to 5 stars.
+        comment:
+          type: string
+          description: What the customer said.
+      required:
+      - stars
+query: It still hasn't arrived, and I don't want to wait any longer. Please refund my lamp order to my
+  card.
+expected:
+  tool_name: issue_refund
+  arguments:
+    order_id:
+    - '7781'
+    reason:
+    - lost_in_transit
+    refund_to:
+    - original_payment
+    - ''
+evidence:
+- '7781'
+history_summary: The customer is redoing the living room and likes the Wren sofa in the performance weave;
+  a free sky blue sample is on its way. They have a cat. Order 6402, a wool throw, was delivered last
+  month. They have 164 loyalty points. Two weeks ago they bought an Alder arc lamp, order 7781, for 89
+  dollars, paid by card. It was shipped 12 days ago by standard delivery, and its last scan was 9 days
+  ago at the regional sorting centre. The lamp takes an E27 bulb.
+source: Written for this project; the shop is invented. MIT License

@@ -1,0 +1,266 @@
+id: long-chat
+title: Long chat
+description: A family plans a trip over 50 turns. The last question is about a code from the fourth one.
+system: You are a friendly assistant that helps a family plan a trip. Keep replies short. When the user
+  asks about something they told you earlier, answer from those messages, exactly as the user wrote it.
+history:
+- role: user
+  content: Hi! I'm planning a family trip to an island for the end of May, and I need help staying organized.
+- role: assistant
+  content: That sounds lovely! Tell me who is coming and how long you will stay, and we can work through
+    travel, packing, meals and activities one by one.
+- role: user
+  content: 'It''s four of us: me, my partner Jonas, and the kids, Lena who is nine and Theo who is five.
+    We''re going for a week.'
+- role: assistant
+  content: Great, a week with two children of that age gives you time for a slow pace. I would plan one
+    main activity a day and leave the afternoons open.
+- role: user
+  content: Should we take the car or go on foot?
+- role: assistant
+  content: With a five-year-old and luggage for a week, the car is easier. You can also carry food and
+    rain clothes, and you are not tied to a bus timetable.
+- role: user
+  content: OK, I booked the ferry with the car. The confirmation code is KTR-4482, please remember it.
+- role: assistant
+  content: Got it, thanks for letting me know.
+- role: user
+  content: What should we pack for the weather? It could be anything in May.
+- role: assistant
+  content: 'Think in layers: T-shirts, a warm sweater and a light rain jacket for everybody. Add hats
+    and sun cream too, because wind by the sea makes the sun feel weaker than it is.'
+- role: user
+  content: Do the kids need rubber boots?
+- role: assistant
+  content: They are worth the space. Beaches, puddles and wet grass are much more fun in boots, and the
+    normal shoes stay dry for the evening.
+- role: user
+  content: How many outfits per child?
+- role: assistant
+  content: Four sets for a week is enough if you can wash once. Pack one extra set for Theo in the day
+    bag, because small children find water everywhere.
+- role: user
+  content: The cottage has a washing machine, so that works.
+- role: assistant
+  content: Perfect, then you can pack even less. Bring a few washing tablets so that you do not have to
+    buy a whole box.
+- role: user
+  content: Jonas gets seasick. Any tips?
+- role: assistant
+  content: Sitting in the middle of the ship and looking at the horizon helps many people. A light meal
+    before the trip is better than none, and a pharmacist can advise on tablets.
+- role: user
+  content: Is it better to sit inside or outside?
+- role: assistant
+  content: Outside, if the weather allows it. Fresh air and a view of the horizon both help, and children
+    enjoy watching the waves.
+- role: user
+  content: What do we do with the kids on the crossing?
+- role: assistant
+  content: 'Bring a small bag for each child with a book, crayons and a card game. A treasure hunt on
+    deck also works well: find something red, something round, something that moves.'
+- role: user
+  content: Lena likes to draw, so crayons are a good idea.
+- role: assistant
+  content: Then add a small notebook and suggest a travel diary. She can draw one thing every day, and
+    it becomes a nice memory of the trip.
+- role: user
+  content: What about snacks?
+- role: assistant
+  content: 'Choose things that do not melt or crumble: apple slices, cheese cubes, crackers and nuts if
+    nobody is allergic. Take more water than you think you need.'
+- role: user
+  content: Nobody is allergic, but Theo refuses cheese.
+- role: assistant
+  content: Then swap it for carrot sticks or a small sandwich. Letting him choose two snacks himself usually
+    avoids discussions on the way.
+- role: user
+  content: We need a meal plan for the cottage. Can you suggest easy dinners?
+- role: assistant
+  content: 'Sure: pasta with tomato sauce, vegetable soup with bread, fish with potatoes, wraps with leftovers,
+    and pancakes on the last evening. All of them need one or two pans.'
+- role: user
+  content: Should we buy food before we leave or on the island?
+- role: assistant
+  content: Bring dry goods such as pasta, rice and spices, and buy fresh food there. Island shops can
+    be small and a little more expensive, but you save space in the car.
+- role: user
+  content: How much should we budget for groceries?
+- role: assistant
+  content: A simple way is to take what you spend at home in a week and add a quarter. That covers higher
+    prices and a few treats.
+- role: user
+  content: We'd like to eat out twice as well.
+- role: assistant
+  content: Good idea. Pick the evenings after the longest activities, when nobody wants to cook, and reserve
+    a table early because popular places fill up fast.
+- role: user
+  content: What can we do when it rains?
+- role: assistant
+  content: Board games, baking, a visit to a museum, or a walk in rain clothes to look for snails. A rainy
+    morning is also a good time for the travel diary.
+- role: user
+  content: Which board games fit both kids?
+- role: assistant
+  content: Look for short games with simple rules, such as memory, dominoes or a cooperative game where
+    everybody plays against the board. Then Theo does not lose against his sister all the time.
+- role: user
+  content: Ha, that's a real problem in our house.
+- role: assistant
+  content: 'You are not alone! Mixed teams help as well: one adult and one child against the others.'
+- role: user
+  content: I'd like to go hiking one day. How far can a five-year-old walk?
+- role: assistant
+  content: Many five-year-olds manage three to five kilometres with breaks. Choose a path with a goal
+    at the end, such as a lighthouse or a beach, and count on twice your usual time.
+- role: user
+  content: What do we take on the hike?
+- role: assistant
+  content: Water, snacks, sun hats, plasters, a rain jacket each and a fully charged phone. Write your
+    phone number on a piece of paper for the children's pockets.
+- role: user
+  content: Are bikes a good idea for the island?
+- role: assistant
+  content: They can be, if the roads are quiet. Renting is easier than transporting your own, and rental
+    shops usually have child seats and trailers. Ask for helmets in the right size.
+- role: user
+  content: Theo can't ride for long yet.
+- role: assistant
+  content: 'Then a trailer bike is a nice option: he can pedal along or rest, and you still move at your
+    own speed.'
+- role: user
+  content: What about swimming in May?
+- role: assistant
+  content: The sea is usually still cold in May, so plan on wading and playing in the sand. If the children
+    want to swim, look for an indoor pool nearby.
+- role: user
+  content: They'll go in anyway, I know them.
+- role: assistant
+  content: Then pack two large towels, warm clothes to change into and a flask of tea or cocoa. Short
+    dips and quick drying keep it fun.
+- role: user
+  content: Can you recommend beach toys that don't take much space?
+- role: assistant
+  content: A foldable bucket, two small spades and a ball that you can inflate. Shells, stones and driftwood
+    do the rest.
+- role: user
+  content: How do we keep sand out of the car?
+- role: assistant
+  content: Keep a soft brush and an old towel in the boot, and brush off dry feet before anybody gets
+    in. A little baby powder makes sand fall off skin easily.
+- role: user
+  content: We also want to take photos. My phone is always full.
+- role: assistant
+  content: Copy your photos to a computer or to the cloud before you go, and delete old videos first,
+    since they need the most space. That frees up more than hundreds of pictures.
+- role: user
+  content: Any tips for better pictures of the kids?
+- role: assistant
+  content: Go down to their eye level, keep the light behind you, and take pictures while they are busy
+    with something. Morning and evening light is softer than midday sun.
+- role: user
+  content: Should I bring the good camera as well?
+- role: assistant
+  content: Only if you enjoy using it. A phone is always in your pocket, while a camera needs a dry bag
+    and some care around sand and salt water.
+- role: user
+  content: I'll leave it at home then.
+- role: assistant
+  content: That makes one thing less to worry about. You can always print a small photo book from the
+    phone pictures afterwards.
+- role: user
+  content: Our neighbour will water the plants. What should I leave for her?
+- role: assistant
+  content: A short note with which plants need water and how often, your phone number and the date you
+    return. Group the plants in one place so that she does not have to search.
+- role: user
+  content: What else should I do before we leave the house?
+- role: assistant
+  content: Empty the fridge, take out the rubbish, close the windows, turn the heating down and unplug
+    what is not needed. A quick photo of the stove saves you from wondering about it later.
+- role: user
+  content: What time should we leave if we want to be early at the harbour?
+- role: assistant
+  content: Plan to arrive about an hour before departure with a car, and add half an hour for traffic
+    or a toilet stop. It is better to wait at the harbour than to hurry with two children.
+- role: user
+  content: Is there something fun to do while waiting there?
+- role: assistant
+  content: 'Watching the ships load is exciting for most children. You could also play a counting game:
+    who sees ten seagulls first?'
+- role: user
+  content: How do I keep all our documents together?
+- role: assistant
+  content: Use one clear folder for tickets, identity cards, insurance cards and the address of the cottage.
+    Keep photos of everything on your phone as a backup.
+- role: user
+  content: Do the kids need identity cards too?
+- role: assistant
+  content: That depends on where you travel, so check the rules for your route before you go. If in doubt,
+    take them along, because they weigh nothing.
+- role: user
+  content: What belongs in a small first-aid kit?
+- role: assistant
+  content: Plasters, a bandage, disinfectant, tweezers for splinters and ticks, something against fever
+    that suits the children's age, and any medicine you take regularly.
+- role: user
+  content: Good, I'll add tweezers. I would have forgotten those.
+- role: assistant
+  content: They are the thing everybody forgets. Put the kit at the top of a bag, not at the bottom of
+    the boot.
+- role: user
+  content: Lena asked if she can bring her roller skates.
+- role: assistant
+  content: They are heavy, and island paths are often bumpy. Perhaps she can choose one bigger thing,
+    either the skates or a kite. A kite is light and fits windy beaches.
+- role: user
+  content: She chose the kite!
+- role: assistant
+  content: Good choice. Remind her to fly it away from roads and power lines, and to hold the line with
+    gloves if the wind is strong.
+- role: user
+  content: How do we handle bedtime when it's light outside for so long?
+- role: assistant
+  content: Keep the usual routine and make the room dark, for example with a blanket and a few clothes
+    pegs over the window. A calm half hour before bed matters more than the exact time.
+- role: user
+  content: Theo sleeps badly in new places.
+- role: assistant
+  content: Bring his own pillowcase and a favourite soft toy, because familiar smells help. Let him choose
+    his bed when you arrive, so that the room feels like his.
+- role: user
+  content: Can you give me a rough plan for the first day?
+- role: assistant
+  content: Arrive, unpack only what you need, walk to the nearest beach, buy fresh food and have an easy
+    pasta dinner. Leave everything else for the second day.
+- role: user
+  content: And for the last day?
+- role: assistant
+  content: Pack in the morning, take one last walk, use up the food in the fridge and clean the cottage
+    together. Give each child one small job, and it goes quickly.
+- role: user
+  content: Should we bring something back for the neighbour?
+- role: assistant
+  content: A small local thing is always nice, such as jam, tea or soap from the island. The children
+    can paint a card to go with it.
+- role: user
+  content: That's sweet, they'll love that.
+- role: assistant
+  content: It also gives them a quiet activity for the trip home, when everybody is a bit tired.
+- role: user
+  content: OK, the car is packed, and everybody is excited!
+- role: assistant
+  content: Wonderful! You have thought of everything. Drive safely, take breaks, and enjoy the first sight
+    of the sea.
+docs: []
+tools: []
+query: We're at the harbour, and they're asking for the confirmation code of the ferry. What was it?
+expected: KTR-4482
+evidence:
+- KTR-4482
+history_summary: The user, their partner Jonas and the children Lena (9) and Theo (5) travel to an island
+  for a week at the end of May, with the car. The ferry is booked; the confirmation code is KTR-4482.
+  Jonas gets seasick. Nobody has allergies, but Theo refuses cheese. The cottage has a washing machine.
+  They want to eat out twice, hike once and rent bikes with a trailer bike for Theo. Lena draws a travel
+  diary and brings a kite. A neighbour waters the plants. The good camera stays at home.
+source: Written for this project; the family is invented. MIT License

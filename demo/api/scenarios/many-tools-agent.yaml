@@ -1,0 +1,2521 @@
+id: many-tools-agent
+title: Agent with 120 tools
+description: An agent can use 120 tools, and the question needs exactly one of them.
+system: 'You are a helpful assistant with many tools. When a tool can do what the user asks, call exactly
+  one tool: the one whose description matches best. Take the arguments from the user''s message, and leave
+  optional arguments out unless the user mentioned them.'
+history: []
+docs: []
+tools:
+- type: function
+  function:
+    name: finance_calculate_future_value
+    description: Calculate the future value of an investment given an initial investment, annual rate
+      of return, and a time frame.
+    parameters:
+      properties:
+        contribution:
+          description: 'Optional: Additional regular contributions. Default is 0.'
+          type: integer
+        initial_investment:
+          description: The initial investment amount.
+          type: integer
+        rate_of_return:
+          description: The annual rate of return.
+          type: number
+        years:
+          description: The time frame of the investment in years.
+          type: integer
+      required:
+      - initial_investment
+      - rate_of_return
+      - years
+      type: object
+- type: function
+  function:
+    name: whole_foods_find_top_brands
+    description: Get top brands based on a specific product from Whole Foods
+    parameters:
+      properties:
+        number:
+          description: Number of top brands to be fetched. Default is 5
+          type: integer
+        organic:
+          description: If the product should be organic. Default is false
+          type: boolean
+        product:
+          description: The product for which the top brands should be fetched.
+          type: string
+      required:
+      - product
+      type: object
+- type: function
+  function:
+    name: cellbio_get_proteins
+    description: Get the list of proteins in a specific cell compartment.
+    parameters:
+      properties:
+        cell_compartment:
+          description: The specific cell compartment.
+          type: string
+        include_description:
+          default: 'false'
+          description: Set true if you want a brief description of each protein.
+          type: boolean
+      required:
+      - cell_compartment
+      type: object
+- type: function
+  function:
+    name: nfl_data_player_record
+    description: Retrieve the record of an NFL player in a specified season.
+    parameters:
+      properties:
+        player_name:
+          description: The name of the NFL player.
+          type: string
+        season_year:
+          description: The year of the NFL season.
+          type: integer
+        team:
+          description: The NFL team that the player played for in that season. Default is all teams if
+            not specified.
+          type: string
+      required:
+      - player_name
+      - season_year
+      type: object
+- type: function
+  function:
+    name: hotel_booking
+    description: Books a hotel room given the location, room type, stay duration and any additional preferences.
+    parameters:
+      properties:
+        duration:
+          description: The number of nights you want to book the hotel for.
+          type: integer
+        location:
+          description: The city where you want to book the hotel.
+          type: string
+        preferences:
+          description: Optional preferences of stay at the hotel. Default to use all if not specified.
+          items:
+            enum:
+            - pet_friendly
+            - gym
+            - swimming_pool
+            - free_breakfast
+            - parking
+            type: string
+          type: array
+        room_type:
+          description: 'Type of the room required. Options: ''single'', ''double'', ''deluxe'', etc.'
+          type: string
+        start_date:
+          description: The date when your stay begins.
+          type: string
+      required:
+      - location
+      - room_type
+      - duration
+      - start_date
+      type: object
+- type: function
+  function:
+    name: parking_lot_find_nearest
+    description: Locate the nearest parking lot based on a specific location and radius.
+    parameters:
+      properties:
+        location:
+          description: The reference location e.g. Central Park, NY
+          type: string
+        radius:
+          description: The maximum distance from the location in miles. Default is 5 miles
+          type: integer
+        type:
+          description: The type of parking lot. Default is 'public'.
+          type: string
+      required:
+      - location
+      - radius
+      type: object
+- type: function
+  function:
+    name: poker_game_winner
+    description: Identify the winner in a poker game based on the cards.
+    parameters:
+      properties:
+        cards:
+          description: An object containing the player name as key and the cards as values in a list.
+          type: object
+        players:
+          description: Names of the players in a list.
+          items:
+            type: string
+          type: array
+        type:
+          description: Type of poker game. Defaults to 'Texas Holdem'
+          type: string
+      required:
+      - players
+      - cards
+      type: object
+- type: function
+  function:
+    name: multiplayer_game_finder
+    description: Locate multiplayer games that match specific criteria such as rating, platform compatibility,
+      genre, etc.
+    parameters:
+      properties:
+        genre:
+          description: Desired game genre, e.g. Action, Adventure, Racing. Default is 'Action'.
+          enum:
+          - Action
+          - Adventure
+          - Racing
+          - Strategy
+          - Simulation
+          type: string
+        platform:
+          description: The platform you want the game to be compatible with, e.g. Windows 10, PS5.
+          type: string
+        rating:
+          description: Desired minimum game rating on a 5.0 scale.
+          type: number
+      required:
+      - platform
+      - rating
+      type: object
+- type: function
+  function:
+    name: elephant_population_estimate
+    description: Estimate future population of elephants given current population and growth rate.
+    parameters:
+      properties:
+        current_population:
+          description: The current number of elephants.
+          type: integer
+        growth_rate:
+          description: The annual population growth rate of elephants.
+          type: number
+        years:
+          description: The number of years to project the population.
+          type: integer
+      required:
+      - current_population
+      - growth_rate
+      - years
+      type: object
+- type: function
+  function:
+    name: history_get_key_events
+    description: Retrieve key historical events within a specific period for a certain country.
+    parameters:
+      properties:
+        country:
+          description: The name of the country for which history is queried.
+          type: string
+        end_year:
+          description: End year of the period for which history is queried.
+          type: integer
+        event_type:
+          description: Types of event. Default to 'all', which all types will be considered.
+          items:
+            enum:
+            - War
+            - Revolutions
+            - Diplomacy
+            - Economy
+            type: string
+          type: array
+        start_year:
+          description: Start year of the period for which history is queried.
+          type: integer
+      required:
+      - country
+      - start_year
+      - end_year
+      type: object
+- type: function
+  function:
+    name: calculate_area
+    description: Calculate the area of a right-angled triangle given the lengths of its base and height.
+    parameters:
+      properties:
+        base:
+          description: The length of the base of the right-angled triangle.
+          type: integer
+        height:
+          description: The height of the right-angled triangle.
+          type: integer
+        unit:
+          description: The unit of measure used. Defaults to 'cm'.
+          type: string
+      required:
+      - base
+      - height
+      type: object
+- type: function
+  function:
+    name: get_theater_movie_releases
+    description: Retrieve the list of movie releases in specific theaters for a specified period. in the
+      format of city shorten name like SF.
+    parameters:
+      properties:
+        format:
+          description: Format of movies - could be 'IMAX', '2D', '3D', '4DX' etc. Default is 'all'
+          type: string
+        location:
+          description: The location of the theaters.
+          type: string
+        timeframe:
+          description: The number of days for which releases are required from current date.
+          type: integer
+      required:
+      - location
+      - timeframe
+      type: object
+- type: function
+  function:
+    name: average_batting_score
+    description: Get the average batting score of a cricketer for specified past matches.
+    parameters:
+      properties:
+        match_format:
+          description: Format of the cricket matches considered (e.g., 'T20', 'ODI', 'Test'). Default
+            is 'T20'.
+          type: string
+        matches:
+          description: Number of past matches to consider for average calculation.
+          type: integer
+        player_name:
+          description: Name of the cricket player.
+          type: string
+      required:
+      - player_name
+      - matches
+      type: object
+- type: function
+  function:
+    name: draw_rectangle
+    description: Draw a rectangle given its width and height.
+    parameters:
+      properties:
+        color:
+          description: The color of the rectangle. Default is 'black'.
+          type: string
+        height:
+          description: The height of the rectangle.
+          type: integer
+        width:
+          description: The width of the rectangle.
+          type: integer
+      required:
+      - width
+      - height
+      type: object
+- type: function
+  function:
+    name: court_case_search
+    description: Retrieves details about a court case using its docket number and location.
+    parameters:
+      properties:
+        docket_number:
+          description: The docket number for the case.
+          type: string
+        full_text:
+          default: 'false'
+          description: Option to return the full text of the case ruling.
+          type: boolean
+        location:
+          description: 'The location where the case is registered, in the format: state, e.g., Texas'
+          type: string
+      required:
+      - docket_number
+      - location
+      type: object
+- type: function
+  function:
+    name: crime_statute_lookup
+    description: Look up the criminal statutes in a specific jurisdiction to find possible punishments
+      for a specific crime.
+    parameters:
+      properties:
+        crime:
+          description: The crime to search for.
+          type: string
+        detail_level:
+          description: How detailed of a report to return. Optional, default is 'basic'.
+          enum:
+          - basic
+          - detailed
+          type: string
+        jurisdiction:
+          description: The jurisdiction to search in, usually a state or country.
+          type: string
+      required:
+      - jurisdiction
+      - crime
+      type: object
+- type: function
+  function:
+    name: religion_history_info
+    description: Provides comprehensive historical details about a specified religion till a specified
+      century.
+    parameters:
+      properties:
+        include_people:
+          description: To include influential people related to the religion during that time period,
+            default is False
+          type: boolean
+        religion:
+          description: The name of the religion for which historical details are needed.
+          type: string
+        till_century:
+          description: The century till which historical details are needed.
+          type: integer
+      required:
+      - religion
+      - till_century
+      type: object
+- type: function
+  function:
+    name: calculate_probability
+    description: Calculate the probability of an event.
+    parameters:
+      properties:
+        favorable_outcomes:
+          description: Number of outcomes considered as 'successful'.
+          type: integer
+        round_to:
+          default: 2
+          description: Number of decimal places to round the result to.
+          type: integer
+        total_outcomes:
+          description: Total number of possible outcomes.
+          type: integer
+      required:
+      - total_outcomes
+      - favorable_outcomes
+      type: object
+- type: function
+  function:
+    name: concert_search
+    description: Locate a concert based on specific criteria like genre, location, and date.
+    parameters:
+      properties:
+        date:
+          description: Date of the concert, e.g. this weekend, today, tomorrow.
+          enum:
+          - this weekend
+          - next weekend
+          - this month
+          - next month
+          - today
+          - tomorrow
+          - the day after
+          type: string
+        genre:
+          description: Genre of the concert.
+          type: string
+        location:
+          description: City of the concert.
+          type: string
+        price_range:
+          description: Expected price range of the concert tickets. Default is 'free'.
+          enum:
+          - free
+          - cheap
+          - moderate
+          - expensive
+          type: string
+      required:
+      - genre
+      - location
+      - date
+      type: object
+- type: function
+  function:
+    name: calculate_electric_field_strength
+    description: Calculate the electric field strength at a certain distance from a point charge.
+    parameters:
+      properties:
+        charge:
+          description: The charge in Coulombs.
+          type: number
+        distance:
+          description: The distance from the charge in meters.
+          type: integer
+        medium:
+          description: The medium in which the charge and the point of calculation is located. Default
+            is 'vacuum'.
+          type: string
+      required:
+      - charge
+      - distance
+      type: object
+- type: function
+  function:
+    name: calculate_magnetic_field
+    description: Calculate the magnetic field produced at the center of a circular loop carrying current.
+    parameters:
+      properties:
+        current:
+          description: The current through the circular loop in Amperes.
+          type: integer
+        permeability:
+          description: The magnetic permeability. Default is 12.57e10 (Vacuum Permeability).
+          type: number
+        radius:
+          description: The radius of the circular loop in meters.
+          type: integer
+      required:
+      - current
+      - radius
+      type: object
+- type: function
+  function:
+    name: sculpture_search
+    description: Find sculptures based on location and a specific time frame.
+    parameters:
+      properties:
+        location:
+          description: The city where the sculptures are located.
+          type: string
+        material:
+          description: Optional material of the sculptures. Default is 'all'
+          type: string
+        time_frame:
+          description: The time frame during which the sculptures were made.
+          type: string
+      required:
+      - location
+      - time_frame
+      type: object
+- type: function
+  function:
+    name: get_time_difference
+    description: Get the time difference between two places.
+    parameters:
+      properties:
+        place1:
+          description: The first place for time difference.
+          type: string
+        place2:
+          description: The second place for time difference.
+          type: string
+      required:
+      - place1
+      - place2
+      type: object
+- type: function
+  function:
+    name: civil_cases_retrieve
+    description: Retrieve civil cases based on given parameters, including year, crime type, and location.
+    parameters:
+      properties:
+        crime_type:
+          description: Type of the crime.
+          type: string
+        location:
+          description: Location of the case in the format of city name.
+          type: string
+        year:
+          description: Year of the cases
+          type: integer
+      required:
+      - year
+      - crime_type
+      - location
+      type: object
+- type: function
+  function:
+    name: deck_of_cards_odds
+    description: Compute the probability of drawing a specific suit from a given deck of cards.
+    parameters:
+      properties:
+        deck_type:
+          default: normal
+          description: Type of deck, normal deck includes joker, and without_joker deck excludes joker.
+          type: string
+        suit:
+          description: 'The card suit. Valid values include: ''spades'', ''clubs'', ''hearts'', ''diamonds''.'
+          type: string
+      required:
+      - suit
+      - deck_type
+      type: object
+- type: function
+  function:
+    name: run_two_sample_ttest
+    description: Runs a two sample t-test for two given data groups.
+    parameters:
+      properties:
+        equal_variance:
+          default: true
+          description: Assumption about whether the two samples have equal variance.
+          type: boolean
+        group1:
+          description: First group of data points.
+          items:
+            type: integer
+          type: array
+        group2:
+          description: Second group of data points.
+          items:
+            type: integer
+          type: array
+      required:
+      - group1
+      - group2
+      type: object
+- type: function
+  function:
+    name: calculate_circle_dimensions
+    description: Calculate the area and circumference of a circle based on the radius.
+    parameters:
+      properties:
+        radius:
+          description: The radius of the circle.
+          type: integer
+      required:
+      - radius
+      type: object
+- type: function
+  function:
+    name: mutation_type_find
+    description: Finds the type of a genetic mutation based on its SNP (Single Nucleotide Polymorphism)
+      ID.
+    parameters:
+      properties:
+        snp_id:
+          description: The ID of the Single Nucleotide Polymorphism (SNP) mutation.
+          type: string
+        species:
+          description: Species in which the SNP occurs, default is 'Homo sapiens' (Humans).
+          type: string
+      required:
+      - snp_id
+      type: object
+- type: function
+  function:
+    name: group_dynamics_pattern
+    description: Examine the social dynamics and interactions within a group based on the personality
+      traits and group size.
+    parameters:
+      properties:
+        extroverts:
+          description: The number of extroverted members in the group.
+          type: integer
+        introverts:
+          description: The number of introverted members in the group.
+          type: integer
+        total:
+          description: The total group size.
+          type: integer
+      required:
+      - total
+      - extroverts
+      - introverts
+      type: object
+- type: function
+  function:
+    name: chess_rating
+    description: Fetches the current chess rating of a given player
+    parameters:
+      properties:
+        player_name:
+          description: The full name of the chess player.
+          type: string
+        variant:
+          description: The variant of chess for which rating is requested (e.g., 'classical', 'blitz',
+            'bullet'). Default is 'classical'.
+          type: string
+      required:
+      - player_name
+      type: object
+- type: function
+  function:
+    name: get_air_quality
+    description: Retrieve real-time air quality and pollution data for a specific location.
+    parameters:
+      properties:
+        detail:
+          description: If true, additional data like PM2.5, PM10, ozone levels, and pollution sources
+            will be retrieved. Default is false.
+          type: boolean
+        location:
+          description: The city that you want to get the air quality data for.
+          type: string
+      required:
+      - location
+      type: object
+- type: function
+  function:
+    name: calculate_compound_interest
+    description: Calculate compound interest for an initial principal amount.
+    parameters:
+      properties:
+        n:
+          description: The number of times that interest is compounded per time period. Default is 1.
+          type: integer
+        principal:
+          description: The principal amount that the interest is applied to.
+          type: integer
+        rate:
+          description: The annual interest rate. Enter as a decimal. E.g, 5% is 0.05
+          type: number
+        time:
+          description: The time the money is invested for in years.
+          type: integer
+      required:
+      - principal
+      - rate
+      - time
+      type: object
+- type: function
+  function:
+    name: math_hcf
+    description: Calculate the highest common factor of two numbers.
+    parameters:
+      properties:
+        number1:
+          description: First number.
+          type: integer
+        number2:
+          description: Second number.
+          type: integer
+      required:
+      - number1
+      - number2
+      type: object
+- type: function
+  function:
+    name: find_concert
+    description: Locate a concert in a specified location within a certain budget.
+    parameters:
+      properties:
+        genre:
+          description: 'Music genre of the concert. Default to ''Jazz''. '
+          enum:
+          - Rock
+          - Pop
+          - Country
+          - Jazz
+          - Classical
+          type: string
+        location:
+          description: The city where you are looking for a concert. In the format City, State.
+          type: string
+        price:
+          description: Maximum ticket price.
+          type: integer
+      required:
+      - location
+      - price
+      type: object
+- type: function
+  function:
+    name: get_zodiac_compatibility
+    description: Retrieve the compatibility score between two Zodiac signs.
+    parameters:
+      properties:
+        scale:
+          description: The scale on which compatibility should be shown. Default is 'percentage'.
+          enum:
+          - percentage
+          - 0-10 scale
+          type: string
+        sign1:
+          description: The first Zodiac sign.
+          type: string
+        sign2:
+          description: The second Zodiac sign.
+          type: string
+      required:
+      - sign1
+      - sign2
+      type: object
+- type: function
+  function:
+    name: get_recipe
+    description: Fetch the recipe for a specific dish along with preparation steps.
+    parameters:
+      properties:
+        diet_preference:
+          default: none
+          description: Preferred dietary consideration like vegan, vegetarian, gluten-free etc. Default
+            is none.
+          type: string
+        dish_name:
+          description: Name of the dish whose recipe needs to be fetched.
+          type: string
+      required:
+      - dish_name
+      type: object
+- type: function
+  function:
+    name: restaurant_finder
+    description: Locate restaurants based on certain criteria such as cuisine, city, and dietary preferences.
+    parameters:
+      properties:
+        city:
+          description: City where you are looking for the restaurant.
+          type: string
+        cuisine:
+          description: Type of cuisine you are interested in.
+          type: string
+        diet:
+          description: Dietary preferences. e.g. 'Vegetarian', 'Gluten-free', etc. Default 'Vegetarian'.
+          type: string
+      required:
+      - city
+      - cuisine
+      type: object
+- type: function
+  function:
+    name: geo_distance_calculate
+    description: Calculate the geographic distance between two given locations.
+    parameters:
+      properties:
+        end_location:
+          description: The destination location for the distance calculation. Specify the location in
+            the format of City, State.
+          type: string
+        start_location:
+          description: The starting location for the distance calculation. Specify the location in the
+            format of City, State.
+          type: string
+        units:
+          description: Optional. The desired units for the resulting distance ('miles' or 'kilometers').
+            Defaults to 'miles'.
+          type: string
+      required:
+      - start_location
+      - end_location
+      type: object
+- type: function
+  function:
+    name: calculate_BMI
+    description: Calculate the Body Mass Index (BMI) given a person's weight and height.
+    parameters:
+      properties:
+        height_m:
+          description: The height of the person in meters.
+          type: number
+        weight_kg:
+          description: The weight of the person in kilograms.
+          type: integer
+      required:
+      - weight_kg
+      - height_m
+      type: object
+- type: function
+  function:
+    name: instrument_price_get
+    description: Retrieve the current retail price of a specific musical instrument.
+    parameters:
+      properties:
+        brand:
+          description: The brand of the instrument.
+          type: string
+        finish:
+          description: The color or type of finish on the instrument.
+          type: string
+        model:
+          description: The specific model of the instrument.
+          type: string
+      required:
+      - brand
+      - model
+      - finish
+      type: object
+- type: function
+  function:
+    name: calculate_magnetic_field_strength
+    description: Calculate the magnetic field strength at a point a certain distance away from a long
+      wire carrying a current.
+    parameters:
+      properties:
+        current:
+          description: The current flowing through the wire in Amperes.
+          type: integer
+        distance:
+          description: The perpendicular distance from the wire to the point where the magnetic field
+            is being calculated.
+          type: integer
+        permeability:
+          description: The permeability of the medium. Default is 12.57e-7 (Vacuum Permeability).
+          type: number
+      required:
+      - current
+      - distance
+      type: object
+- type: function
+  function:
+    name: calculate_emission_savings
+    description: Calculate potential greenhouse gas emissions saved by switching to renewable energy sources.
+    parameters:
+      properties:
+        energy_type:
+          description: Type of the renewable energy source.
+          type: string
+        region:
+          description: The region where you use energy. Default is 'Texas'.
+          type: string
+        usage_duration:
+          description: Usage duration in months.
+          type: integer
+      required:
+      - energy_type
+      - usage_duration
+      type: object
+- type: function
+  function:
+    name: sports_team_get_schedule
+    description: Fetches the schedule of the specified sports team for the specified number of games in
+      the given league.
+    parameters:
+      properties:
+        league:
+          description: The name of the sports league. If not provided, the function will fetch the schedule
+            for all games, regardless of the league.
+          type: string
+        location:
+          description: Optional. The city or venue where games are to be held. If not provided, default
+            that all venues will be considered.
+          type: string
+        num_of_games:
+          description: Number of games for which to fetch the schedule.
+          type: integer
+        team_name:
+          description: The name of the sports team.
+          type: string
+      required:
+      - team_name
+      - num_of_games
+      - league
+      type: object
+- type: function
+  function:
+    name: entropy_change_calculate
+    description: Calculate the change in entropy for a mass of a specific substance under set initial
+      and final conditions.
+    parameters:
+      properties:
+        final_temperature:
+          description: The final temperature of the substance in degree Celsius.
+          type: integer
+        initial_temperature:
+          description: The initial temperature of the substance in degree Celsius.
+          type: integer
+        mass:
+          description: The mass of the substance in kg.
+          type: integer
+        pressure:
+          default: 1
+          description: The pressure the substance is under in atmospheres.
+          type: integer
+        substance:
+          description: The substance for which the change in entropy is calculated.
+          type: string
+      required:
+      - substance
+      - mass
+      - initial_temperature
+      - final_temperature
+      type: object
+- type: function
+  function:
+    name: get_historical_GDP
+    description: Retrieve historical GDP data for a specific country and time range.
+    parameters:
+      properties:
+        country:
+          description: The country for which the historical GDP data is required.
+          type: string
+        end_year:
+          description: Ending year of the period for which GDP data is required.
+          type: integer
+        start_year:
+          description: Starting year of the period for which GDP data is required.
+          type: integer
+      required:
+      - country
+      - start_year
+      - end_year
+      type: object
+- type: function
+  function:
+    name: latest_exchange_rate
+    description: Retrieve the latest exchange rate between two specified currencies.
+    parameters:
+      properties:
+        amount:
+          description: The amount to be converted. If omitted, default to exchange rate of 1 unit source
+            currency
+          type: number
+        source_currency:
+          description: The currency you are converting from.
+          type: string
+        target_currency:
+          description: The currency you are converting to.
+          type: string
+      required:
+      - source_currency
+      - target_currency
+      type: object
+- type: function
+  function:
+    name: calculate_vehicle_emission
+    description: Calculate the annual carbon emissions produced by a specific type of vehicle based on
+      mileage.
+    parameters:
+      properties:
+        emission_factor:
+          description: Optional emission factor to calculate emissions, in g/mile. Default factor is 355.48.
+          type: number
+        miles_driven:
+          description: The number of miles driven per year.
+          type: integer
+        vehicle_type:
+          description: The type of vehicle. 'gas' refers to a gasoline vehicle, 'diesel' refers to a diesel
+            vehicle, and 'EV' refers to an electric vehicle.
+          type: string
+      required:
+      - vehicle_type
+      - miles_driven
+      type: object
+- type: function
+  function:
+    name: mix_paint_color
+    description: Combine two primary paint colors and adjust the resulting color's lightness level.
+    parameters:
+      properties:
+        color1:
+          description: The first primary color to be mixed.
+          type: string
+        color2:
+          description: The second primary color to be mixed.
+          type: string
+        lightness:
+          description: The desired lightness level of the resulting color in percentage. The default level
+            is set to 50.
+          type: integer
+      required:
+      - color1
+      - color2
+      type: object
+- type: function
+  function:
+    name: integrate
+    description: Calculate the area under a curve for a specified function between two x values.
+    parameters:
+      properties:
+        end_x:
+          description: The ending x-value to integrate over.
+          type: integer
+        function:
+          description: The function to integrate, represented as a string. For example, 'x^3'
+          type: string
+        method:
+          description: The method of numerical integration to use. Choices are 'trapezoid' or 'simpson'.
+            Default is 'trapezoid'.
+          type: string
+        start_x:
+          description: The starting x-value to integrate over.
+          type: integer
+      required:
+      - function
+      - start_x
+      - end_x
+      type: object
+- type: function
+  function:
+    name: predict_house_price
+    description: Predict the price of a house in a given area based on number of bedrooms, bathrooms and
+      area.
+    parameters:
+      properties:
+        area:
+          description: The area of the house in square feet.
+          type: integer
+        bathrooms:
+          description: The number of bathrooms in the house.
+          type: integer
+        bedrooms:
+          description: The number of bedrooms in the house.
+          type: integer
+        location:
+          description: The location of the house in the format of city name.
+          type: string
+      required:
+      - bedrooms
+      - bathrooms
+      - area
+      - location
+      type: object
+- type: function
+  function:
+    name: chi_squared_test
+    description: Performs a Chi-Squared test for independence on a 2x2 contingency table.
+    parameters:
+      properties:
+        alpha:
+          description: Significance level for the Chi-Squared test. Default is 0.05.
+          type: number
+        table:
+          description: A 2x2 contingency table presented in array form.
+          items:
+            items:
+              type: integer
+            type: array
+          type: array
+      required:
+      - table
+      type: object
+- type: function
+  function:
+    name: db_fetch_records
+    description: Fetch records from a specified database table based on certain conditions.
+    parameters:
+      properties:
+        conditions:
+          description: The conditions based on which records are to be fetched.
+          properties:
+            department:
+              description: The name of the department of students.
+              type: string
+            school:
+              description: The name of the school students are enrolled in.
+              type: string
+          type: object
+        database_name:
+          description: The name of the database.
+          type: string
+        fetch_limit:
+          description: Limits the number of records to be fetched. Default is 0, which means no limit.
+          type: integer
+        table_name:
+          description: The name of the table from which records need to be fetched.
+          type: string
+      required:
+      - database_name
+      - table_name
+      - conditions
+      type: object
+- type: function
+  function:
+    name: calculate_binomial_probability
+    description: Calculates the binomial probability given the number of trials, successes and the probability
+      of success on an individual trial.
+    parameters:
+      properties:
+        number_of_successes:
+          description: The desired number of successful outcomes.
+          type: integer
+        number_of_trials:
+          description: The total number of trials.
+          type: integer
+        probability_of_success:
+          default: 0.5
+          description: The probability of a successful outcome on any given trial.
+          type: number
+      required:
+      - number_of_trials
+      - number_of_successes
+      type: object
+- type: function
+  function:
+    name: fetch_law_case_details
+    description: Fetch details of a specific law case based on case number, year and court.
+    parameters:
+      properties:
+        case_number:
+          description: The specific number of the law case.
+          type: integer
+        court:
+          description: The city name where the court takes place
+          type: string
+        year:
+          description: The year in which the law case took place.
+          type: integer
+      required:
+      - case_number
+      - court
+      - year
+      type: object
+- type: function
+  function:
+    name: random_normalvariate
+    description: Generates a random number from a normal distribution given the mean and standard deviation.
+    parameters:
+      properties:
+        mu:
+          description: Mean of the normal distribution.
+          type: integer
+        sigma:
+          description: Standard deviation of the normal distribution.
+          type: integer
+      required:
+      - mu
+      - sigma
+      type: object
+- type: function
+  function:
+    name: finance_predict_future_value
+    description: Calculate the future value of an investment given its present value, interest rate, the
+      number of compounding periods per year, and the time horizon.
+    parameters:
+      properties:
+        annual_interest_rate:
+          description: The annual interest rate of the investment.
+          type: number
+        compounding_periods_per_year:
+          description: The number of times that interest is compounded per year. Default is 1 (annually).
+          type: integer
+        present_value:
+          description: The present value of the investment.
+          type: integer
+        time_years:
+          description: The investment horizon in years.
+          type: integer
+      required:
+      - present_value
+      - annual_interest_rate
+      - time_years
+      type: object
+- type: function
+  function:
+    name: hotel_bookings_book_room
+    description: Book a hotel room based on specific criteria like location, room type, and check-in and
+      check-out dates.
+    parameters:
+      properties:
+        check_in_date:
+          description: Check-in date for the hotel. Format - DD-MM-YYYY.
+          type: string
+        location:
+          description: The city and state where you want to book the hotel, e.g. Los Angeles, CA
+          type: string
+        no_of_nights:
+          description: Number of nights for the stay.
+          type: integer
+        no_of_rooms:
+          default: 1
+          description: Number of rooms to book. Default is 1.
+          type: integer
+        room_type:
+          description: Preferred type of room in the hotel, e.g. king size, queen size, deluxe, suite
+            etc.
+          type: string
+      required:
+      - location
+      - room_type
+      - check_in_date
+      - no_of_nights
+      type: object
+- type: function
+  function:
+    name: music_generator_generate_scale_progression
+    description: Generate a music scale progression in a specific key with a given tempo and duration.
+    parameters:
+      properties:
+        duration:
+          description: The duration of each note in beats.
+          type: integer
+        key:
+          description: The key in which to generate the scale progression.
+          type: string
+        scale_type:
+          default: major
+          description: The type of scale to generate. Defaults to 'major'.
+          type: string
+        tempo:
+          description: The tempo of the scale progression in BPM.
+          type: integer
+      required:
+      - key
+      - tempo
+      - duration
+      type: object
+- type: function
+  function:
+    name: calculate_distance
+    description: Calculate the distance between two GPS coordinates.
+    parameters:
+      properties:
+        coord1:
+          description: The first coordinate as (latitude, longitude).
+          items:
+            type: number
+          type: array
+        coord2:
+          description: The second coordinate as (latitude, longitude).
+          items:
+            type: number
+          type: array
+        unit:
+          description: 'The unit of distance. Options: ''miles'', ''kilometers''.'
+          type: string
+      required:
+      - coord1
+      - coord2
+      - unit
+      type: object
+- type: function
+  function:
+    name: get_defense_ranking
+    description: Retrieve the defence ranking of NBA teams in a specified season.
+    parameters:
+      properties:
+        season:
+          description: The NBA season to get defence ranking from.
+          type: integer
+        top:
+          default: 1
+          description: Number of top teams in defence ranking to fetch.
+          type: integer
+      required:
+      - season
+      type: object
+- type: function
+  function:
+    name: cell_biology_function_lookup
+    description: Look up the function of a given molecule in a specified organelle.
+    parameters:
+      properties:
+        molecule:
+          description: The molecule of interest.
+          type: string
+        organelle:
+          description: The organelle of interest.
+          type: string
+        specific_function:
+          description: If set to true, a specific function of the molecule within the organelle will be
+            provided, if such information exists.
+          type: boolean
+      required:
+      - molecule
+      - organelle
+      - specific_function
+      type: object
+- type: function
+  function:
+    name: get_lawsuit_details
+    description: Retrieve the detailed information about a lawsuit based on its case number and the court
+      location.
+    parameters:
+      properties:
+        additional_details:
+          description: Optional. Array containing additional details to be fetched. Default is all.
+          items:
+            enum:
+            - attorneys
+            - plaintiffs
+            - defendants
+            - charges
+            - court_updates
+            type: string
+          type: array
+        case_number:
+          description: The case number of the lawsuit.
+          type: string
+        court_location:
+          description: The location of the court where the case is filed.
+          type: string
+      required:
+      - case_number
+      - court_location
+      type: object
+- type: function
+  function:
+    name: find_exhibition
+    description: Locate the most popular exhibitions based on criteria like location, time, art form,
+      and user ratings.
+    parameters:
+      properties:
+        art_form:
+          description: The form of art the exhibition is displaying e.g., sculpture.
+          type: string
+        location:
+          description: The city and state where the exhibition is held, e.g., New York City, NY.
+          type: string
+        month:
+          description: The month of exhibition. Default value will return upcoming events if not specified.
+          type: string
+        user_ratings:
+          description: Select exhibitions with user rating threshold. Default is 'low'
+          enum:
+          - low
+          - average
+          - high
+          type: string
+      required:
+      - location
+      - art_form
+      type: object
+- type: function
+  function:
+    name: game_stats_fetch_player_statistics
+    description: Fetch player statistics for a specific video game for a given user.
+    parameters:
+      properties:
+        game:
+          description: The name of the video game.
+          type: string
+        platform:
+          default: PC
+          description: The platform user is playing on.
+          type: string
+        username:
+          description: The username of the player.
+          type: string
+      required:
+      - game
+      - username
+      type: object
+- type: function
+  function:
+    name: environmental_data_air_quality_index
+    description: Retrieves Air Quality Index (AQI) for specified location over a number of days.
+    parameters:
+      properties:
+        days:
+          description: Number of days for which to retrieve data. If not provided, default to today.
+          type: integer
+        location:
+          description: Name of the city or town to retrieve air quality index for.
+          type: string
+      required:
+      - location
+      type: object
+- type: function
+  function:
+    name: patient_get_mri_report
+    description: Fetch the brain MRI report of the patient for a given status.
+    parameters:
+      properties:
+        mri_type:
+          description: Type of the MRI. Default to be 'brain'.
+          enum:
+          - brain
+          - spinal
+          - chest
+          - abdominal
+          type: string
+        patient_id:
+          description: The patient identifier.
+          type: string
+        status:
+          description: Status of the report, could be 'in progress', 'concluded' or 'draft'.
+          enum:
+          - in progress
+          - concluded
+          - draft
+          type: string
+      required:
+      - patient_id
+      - status
+      type: object
+- type: function
+  function:
+    name: law_civil_get_case_details
+    description: Retrieve the details of a Supreme Court case given its title.
+    parameters:
+      properties:
+        case_title:
+          description: Title of the Supreme Court case.
+          type: string
+        include_dissent:
+          description: If true, the output will include details of the dissenting opinion.
+          type: boolean
+      required:
+      - case_title
+      - include_dissent
+      type: object
+- type: function
+  function:
+    name: sports_ranking_get_current
+    description: Retrieve the current ranking of a specific team in a particular league.
+    parameters:
+      properties:
+        league:
+          description: The league in which the team participates.
+          type: string
+        season:
+          description: The season for which the ranking is sought. Defaults to the current season '2023-2024'
+            if not provided.
+          type: string
+        team:
+          description: The name of the team whose ranking is sought.
+          type: string
+      required:
+      - team
+      - league
+      type: object
+- type: function
+  function:
+    name: market_performance_get_data
+    description: Retrieve the market performance data for specified indexes over a specified time period.
+    parameters:
+      properties:
+        days:
+          description: Number of days in the past for which the performance data is required.
+          type: integer
+        detailed:
+          description: Whether to return detailed performance data. If set to true, returns high, low,
+            opening, and closing prices. If false, returns only closing prices. Default is false.
+          type: boolean
+        indexes:
+          description: Array of stock market indexes. Supported indexes are 'S&P 500', 'Dow Jones', 'NASDAQ',
+            'FTSE 100', 'DAX' etc.
+          items:
+            type: string
+          type: array
+      required:
+      - indexes
+      - days
+      type: object
+- type: function
+  function:
+    name: calculate_speed
+    description: Calculate the speed of an object based on the distance travelled and the time taken.
+    parameters:
+      properties:
+        distance:
+          description: The distance the object travelled in meters.
+          type: integer
+        time:
+          description: The time it took for the object to travel in seconds.
+          type: integer
+        to_unit:
+          description: The unit in which the speed should be calculated, default is m/s.
+          type: string
+      required:
+      - distance
+      - time
+      type: object
+- type: function
+  function:
+    name: get_stock_prices
+    description: Retrieves stock prices for specified companies and duration.
+    parameters:
+      properties:
+        companies:
+          description: List of companies to retrieve stock prices for.
+          items:
+            type: string
+          type: array
+        duration:
+          description: Time duration to retrieve stock prices for. E.g., '1 week', '2 weeks', '1 month',
+            etc.
+          type: string
+      required:
+      - companies
+      - duration
+      type: object
+- type: function
+  function:
+    name: calc_heat_capacity
+    description: Calculate the heat capacity at constant pressure of air using its temperature and volume.
+    parameters:
+      properties:
+        gas:
+          description: Type of gas, with 'air' as default.
+          type: string
+        temp:
+          description: The temperature of the gas in Kelvin.
+          type: integer
+        volume:
+          description: The volume of the gas in m^3.
+          type: integer
+      required:
+      - temp
+      - volume
+      type: object
+- type: function
+  function:
+    name: number_theory_gcd
+    description: Compute the greatest common divisor of two given integers.
+    parameters:
+      properties:
+        number1:
+          description: The first integer.
+          type: integer
+        number2:
+          description: The second integer.
+          type: integer
+      required:
+      - number1
+      - number2
+      type: object
+- type: function
+  function:
+    name: calculate_electric_field
+    description: Calculate the electric field produced by a charge at a certain distance.
+    parameters:
+      properties:
+        charge:
+          description: Charge in coulombs producing the electric field.
+          type: integer
+        distance:
+          description: Distance from the charge in meters where the field is being measured.
+          type: integer
+        permitivity:
+          description: Permitivity of the space where field is being calculated, default is 8.854e-12.
+          type: number
+      required:
+      - charge
+      - distance
+      type: object
+- type: function
+  function:
+    name: restaurant_search_find_closest
+    description: Locate the closest sushi restaurant based on certain criteria, such as the presence of
+      a patio.
+    parameters:
+      properties:
+        amenities:
+          description: Preferred amenities in the restaurant. Default 'Wi-Fi'.
+          items:
+            enum:
+            - Patio
+            - Wi-Fi
+            - Happy Hour
+            - Wheelchair Accessible
+            type: string
+          type: array
+        cuisine:
+          description: Type of food like Sushi.
+          type: string
+        location:
+          description: The city, for instance Boston, MA
+          type: string
+      required:
+      - location
+      - cuisine
+      type: object
+- type: function
+  function:
+    name: game_list_get_games
+    description: Get a list of video games based on release year, multiplayer functionality and ESRB rating
+    parameters:
+      properties:
+        ESRB_rating:
+          description: The ESRB rating of the game.
+          type: string
+        multiplayer:
+          description: Whether the game has multiplayer functionality.
+          type: boolean
+        release_year:
+          description: The year the game was released.
+          type: integer
+      required:
+      - release_year
+      - multiplayer
+      - ESRB_rating
+      type: object
+- type: function
+  function:
+    name: final_velocity
+    description: Calculate the final velocity of an object given its initial velocity, acceleration, and
+      time.
+    parameters:
+      properties:
+        acceleration:
+          description: The acceleration of the object in meters/second^2.
+          type: integer
+        initial_velocity:
+          description: The initial velocity of the object in meters/second.
+          type: integer
+        time:
+          description: The time over which the acceleration is applied in seconds.
+          type: integer
+      required:
+      - initial_velocity
+      - acceleration
+      - time
+      type: object
+- type: function
+  function:
+    name: calculate_average
+    description: Calculates the average of a list of numbers.
+    parameters:
+      properties:
+        numbers:
+          description: The list of numbers to calculate the average of.
+          items:
+            type: number
+          type: array
+      required:
+      - numbers
+      type: object
+- type: function
+  function:
+    name: get_museum_hours
+    description: Retrieve opening hours of a specified museum for the specified day.
+    parameters:
+      properties:
+        day:
+          description: Day of the week.
+          enum:
+          - Monday
+          - Tuesday
+          - Wednesday
+          - Thursday
+          - Friday
+          - Saturday
+          - Sunday
+          type: string
+        museum_name:
+          description: The name of the museum.
+          type: string
+      required:
+      - museum_name
+      - day
+      type: object
+- type: function
+  function:
+    name: prediction_evolution
+    description: Predict the evolutionary rate for a specific species for a given timeframe.
+    parameters:
+      properties:
+        model:
+          description: 'The model used to make the prediction, options: ''Darwin'', ''Lamarck'', default
+            is ''Darwin''.'
+          type: string
+        species:
+          description: The species that the evolution rate will be predicted for.
+          type: string
+        years:
+          description: Number of years for the prediction.
+          type: integer
+      required:
+      - species
+      - years
+      type: object
+- type: function
+  function:
+    name: game_score_highest
+    description: Retrieve the highest score achieved by any player in a specific game.
+    parameters:
+      properties:
+        game:
+          description: The name of the online game.
+          type: string
+        platform:
+          description: The platform where the game is played, e.g. PC, Xbox, Playstation
+          type: string
+        region:
+          description: The geographic region of the player. Defaults to 'Global'
+          type: string
+      required:
+      - game
+      - platform
+      type: object
+- type: function
+  function:
+    name: cards_shuffle_and_draw
+    description: Shuffle a standard deck of 52 cards and draw a specified number of cards from the top.
+    parameters:
+      properties:
+        num_cards:
+          description: Number of cards to be drawn. The default is 1 if no value is provided.
+          type: integer
+      required:
+      - num_cards
+      type: object
+- type: function
+  function:
+    name: probabilities_calculate_single
+    description: Calculate the probability of an event.
+    parameters:
+      properties:
+        event_outcomes:
+          description: The number of outcomes where the event occurs.
+          type: integer
+        round:
+          description: Round the answer to a specified number of decimal places. Defaults to 2.
+          type: integer
+        total_outcomes:
+          description: The total number of outcomes.
+          type: integer
+      required:
+      - total_outcomes
+      - event_outcomes
+      type: object
+- type: function
+  function:
+    name: retrieve_religion_info
+    description: Retrieve the history and main beliefs of a religion.
+    parameters:
+      properties:
+        detail_level:
+          default: summary
+          description: Level of detail for the returned information, either 'summary' or 'full'.
+          type: string
+        religion_name:
+          description: The name of the religion.
+          type: string
+      required:
+      - religion_name
+      - detail_level
+      type: object
+- type: function
+  function:
+    name: locate_tallest_mountains
+    description: Find the tallest mountains within a specified radius of a location.
+    parameters:
+      properties:
+        amount:
+          description: The number of mountains to find, listed from tallest to smallest.
+          type: integer
+        location:
+          description: The city from which to calculate distance.
+          type: string
+        radius:
+          description: The radius within which to find mountains, measured in kilometers.
+          type: integer
+      required:
+      - location
+      - radius
+      - amount
+      type: object
+- type: function
+  function:
+    name: law_case_search
+    description: Search and retrieve law cases based on the topic, timeline, and location.
+    parameters:
+      properties:
+        judicial_system:
+          default: all
+          description: The specific judicial system in which to search (e.g. 'federal', 'state').
+          type: string
+        location:
+          description: The location where the case is being heard.
+          type: string
+        topic:
+          description: The subject matter of the case.
+          type: string
+        year_range:
+          description: The start and end year for searching cases.
+          items:
+            type: integer
+          type: array
+      required:
+      - topic
+      - year_range
+      - location
+      type: object
+- type: function
+  function:
+    name: currency_converter
+    description: Calculates the current cost in target currency given the amount in base currency and
+      exchange rate
+    parameters:
+      properties:
+        amount:
+          description: The amount in base currency
+          type: number
+        base_currency:
+          description: The currency to convert from.
+          type: string
+        target_currency:
+          description: The currency to convert to.
+          type: string
+      required:
+      - base_currency
+      - target_currency
+      - amount
+      type: object
+- type: function
+  function:
+    name: get_team_rank
+    description: Get the team ranking in a sports league based on season and type.
+    parameters:
+      properties:
+        league:
+          description: The name of the league in which the team competes.
+          type: string
+        season:
+          description: The season for which the team's ranking is sought.
+          type: string
+        team_name:
+          description: The name of the sports team.
+          type: string
+        type:
+          description: 'Type of the season: regular or playoff.'
+          enum:
+          - regular
+          - playoff
+          type: string
+      required:
+      - team_name
+      - league
+      - season
+      - type
+      type: object
+- type: function
+  function:
+    name: local_nursery_find
+    description: Locate local nurseries based on location and plant types availability.
+    parameters:
+      properties:
+        location:
+          description: The city or locality where the nursery needs to be located.
+          type: string
+        plant_types:
+          description: Type of plants the nursery should provide.
+          items:
+            enum:
+            - Annual
+            - Perennial
+            - Shrub
+            - Tree
+            - Herbs
+            - Fruits
+            type: string
+          type: array
+      required:
+      - location
+      - plant_types
+      type: object
+- type: function
+  function:
+    name: average_temperature
+    description: Retrieves the average temperature for a specific location over the defined timeframe.
+    parameters:
+      properties:
+        days:
+          description: The number of days to get the average temperature for.
+          type: integer
+        location:
+          description: The city to get the average temperature for. It should format as city name such
+            as Boston.
+          type: string
+        temp_unit:
+          description: The temperature unit ('Celsius' or 'Fahrenheit'). Default is 'Fahrenheit'.
+          type: string
+      required:
+      - location
+      - days
+      type: object
+- type: function
+  function:
+    name: get_act_details
+    description: Retrieve the details of a particular legal act based on its name and year of amendment
+      if any.
+    parameters:
+      properties:
+        act_name:
+          description: The name of the act.
+          type: string
+        amendment_year:
+          description: Year of amendment if any. If not provided, the latest amendment year will be considered.
+          type: integer
+      required:
+      - act_name
+      - amendment_year
+      type: object
+- type: function
+  function:
+    name: calculate_triangle_area
+    description: Calculate the area of a triangle given its base and height.
+    parameters:
+      properties:
+        base:
+          description: The base of the triangle.
+          type: integer
+        height:
+          description: The height of the triangle.
+          type: integer
+        unit:
+          description: The unit of measure (defaults to 'units' if not specified)
+          type: string
+      required:
+      - base
+      - height
+      type: object
+- type: function
+  function:
+    name: calculate_fitness
+    description: Calculate the expected evolutionary fitness of a creature based on the individual values
+      and contributions of its traits.
+    parameters:
+      properties:
+        trait_contributions:
+          description: List of the percentage contributions of each trait to the overall fitness, which
+            must sum to 1.
+          items:
+            type: number
+          type: array
+        trait_values:
+          description: List of trait values, which are decimal numbers between 0 and 1, where 1 represents
+            the trait maximally contributing to fitness.
+          items:
+            type: number
+          type: array
+      required:
+      - trait_values
+      - trait_contributions
+      type: object
+- type: function
+  function:
+    name: music_generation_create_chord_progression
+    description: Create a chord progression in a specific key and number of chords.
+    parameters:
+      properties:
+        chords:
+          description: Number of chords in the progression.
+          type: integer
+        key:
+          description: The key for the chord progression.
+          type: string
+        progression_type:
+          description: The type of the chord progression. Optional parameter. Default is 'major'.
+          type: string
+      required:
+      - key
+      - chords
+      type: object
+- type: function
+  function:
+    name: get_scientist_for_discovery
+    description: Retrieve the scientist's name who is credited for a specific scientific discovery or
+      theory.
+    parameters:
+      properties:
+        discovery:
+          description: The scientific discovery or theory.
+          type: string
+      required:
+      - discovery
+      type: object
+- type: function
+  function:
+    name: grocery_store_find_nearby
+    description: Locate nearby grocery stores based on specific criteria like organic fruits and vegetables.
+    parameters:
+      properties:
+        categories:
+          description: Categories of items to be found in the grocery store. Default is all if not specified.
+          items:
+            enum:
+            - Organic
+            - Vegetables
+            - Fruits
+            - Dairy
+            - Seafood
+            - Bakery
+            type: string
+          type: array
+        location:
+          description: The city and state, e.g. Houston, TX
+          type: string
+      required:
+      - location
+      type: object
+- type: function
+  function:
+    name: hotel_booking_book
+    description: Book a hotel room given the city, date, and the number of adults and children.
+    parameters:
+      properties:
+        adults:
+          description: The number of adults for the booking.
+          type: integer
+        children:
+          description: The number of children for the booking.
+          type: integer
+        city:
+          description: The city where the hotel is located.
+          type: string
+        from_date:
+          description: The start date of the booking. The format is MM-DD-YYYY.
+          type: string
+        room_type:
+          default: Standard
+          description: The type of the room, default is 'Standard'. Options are 'Standard', 'Deluxe',
+            'Suite'.
+          type: string
+        to_date:
+          description: The end date of the booking. The format is MM-DD-YYYY.
+          type: string
+      required:
+      - city
+      - from_date
+      - to_date
+      - adults
+      - children
+      type: object
+- type: function
+  function:
+    name: restaurant_find_nearby
+    description: Locate nearby restaurants based on specific dietary preferences.
+    parameters:
+      properties:
+        dietary_preference:
+          description: Dietary preference. Default is empty list.
+          items:
+            enum:
+            - Vegan
+            - Vegetarian
+            - Gluten-free
+            - Dairy-free
+            - Nut-free
+            type: string
+          type: array
+        location:
+          description: The city and state, e.g. Los Angeles, CA
+          type: string
+      required:
+      - location
+      type: object
+- type: function
+  function:
+    name: ecology_get_turtle_population
+    description: Get the population and species of turtles in a specific location.
+    parameters:
+      properties:
+        location:
+          description: The name of the location.
+          type: string
+        species:
+          description: Whether to include species information. Default is false.
+          type: boolean
+        year:
+          description: The year of the data requested. Default is 2001.
+          type: integer
+      required:
+      - location
+      type: object
+- type: function
+  function:
+    name: celebrity_net_worth_get
+    description: Get the total net worth of a sports celebrity based on most recent data.
+    parameters:
+      properties:
+        currency:
+          description: The currency in which the net worth will be returned. Default is 'USD'.
+          type: string
+        name:
+          description: The full name of the sports celebrity.
+          type: string
+      required:
+      - name
+      - currency
+      type: object
+- type: function
+  function:
+    name: religious_history_get_papal_biography
+    description: Retrieve the biography and main religious and historical contributions of a Pope based
+      on his papal name.
+    parameters:
+      properties:
+        include_contributions:
+          default: false
+          description: Include main contributions of the Pope in the response if true.
+          type: boolean
+        papal_name:
+          description: The papal name of the Pope.
+          type: string
+      required:
+      - papal_name
+      - include_contributions
+      type: object
+- type: function
+  function:
+    name: sports_ranking_get_top_player
+    description: Get the top player in a specific sport.
+    parameters:
+      properties:
+        gender:
+          default: men
+          description: The gender of the sport category. Optional.
+          type: string
+        sport:
+          description: The type of sport.
+          type: string
+      required:
+      - sport
+      type: object
+- type: function
+  function:
+    name: algebra_quadratic_roots
+    description: Find the roots of a quadratic equation ax^2 + bx + c = 0.
+    parameters:
+      properties:
+        a:
+          description: Coefficient of x^2.
+          type: integer
+        b:
+          description: Coefficient of x.
+          type: integer
+        c:
+          description: Constant term.
+          type: integer
+      required:
+      - a
+      - b
+      - c
+      type: object
+- type: function
+  function:
+    name: calculate_displacement
+    description: Calculates the displacement of an object in motion given initial velocity, time, and
+      acceleration.
+    parameters:
+      properties:
+        acceleration:
+          default: 0
+          description: The acceleration of the object in m/s^2.
+          type: number
+        initial_velocity:
+          description: The initial velocity of the object in m/s.
+          type: integer
+        time:
+          description: The time in seconds that the object has been in motion.
+          type: integer
+      required:
+      - initial_velocity
+      - time
+      type: object
+- type: function
+  function:
+    name: solve_quadratic
+    description: Solve a quadratic equation given coefficients a, b, and c. If optional 'root_type' is
+      'real', the function will only return real roots. If not specified, function may return complex
+      roots.
+    parameters:
+      properties:
+        a:
+          description: The coefficient of the squared term in the quadratic equation.
+          type: integer
+        b:
+          description: The coefficient of the linear term in the quadratic equation.
+          type: integer
+        c:
+          description: The constant term in the quadratic equation.
+          type: integer
+        root_type:
+          description: 'The type of roots to return: ''real'' for real roots, ''all'' for both real and
+            complex roots. Default value is ''real''.'
+          type: string
+      required:
+      - a
+      - b
+      - c
+      type: object
+- type: function
+  function:
+    name: book_room
+    description: Book a room in a specified hotel.
+    parameters:
+      properties:
+        hotel_name:
+          description: The name of the hotel.
+          type: string
+        num_nights:
+          description: The number of nights to book the room for.
+          type: integer
+        room_type:
+          description: The type of room to be booked.
+          type: string
+      required:
+      - hotel_name
+      - room_type
+      - num_nights
+      type: object
+- type: function
+  function:
+    name: find_restaurant
+    description: Locate nearby restaurants based on user defined criteria
+    parameters:
+      properties:
+        diet_option:
+          description: Special dietary preferences.
+          type: string
+        location:
+          description: The location where user wants to search for a restaurant.
+          type: string
+        type:
+          description: The type of the cuisine/restaurant.
+          type: string
+      required:
+      - location
+      - type
+      - diet_option
+      type: object
+- type: function
+  function:
+    name: random_forest_train
+    description: Train a Random Forest Model on given data
+    parameters:
+      properties:
+        data:
+          description: The training data for the model.
+        max_depth:
+          description: The maximum depth of the tree.
+          type: integer
+        n_estimators:
+          description: The number of trees in the forest.
+          type: integer
+      required:
+      - n_estimators
+      - max_depth
+      - data
+      type: object
+- type: function
+  function:
+    name: calculate_electrostatic_potential
+    description: Calculate the electrostatic potential between two charged bodies using the principle
+      of Coulomb's Law.
+    parameters:
+      properties:
+        charge1:
+          description: The quantity of charge on the first body.
+          type: number
+        charge2:
+          description: The quantity of charge on the second body.
+          type: number
+        constant:
+          description: The value of the electrostatic constant. Default is 8.99e9.
+          type: number
+        distance:
+          description: The distance between the two bodies.
+          type: number
+      required:
+      - charge1
+      - charge2
+      - distance
+      type: object
+- type: function
+  function:
+    name: number_analysis_prime_factors
+    description: Compute the prime factors of a number.
+    parameters:
+      properties:
+        number:
+          description: The number to be factored.
+          type: integer
+      required:
+      - number
+      type: object
+- type: function
+  function:
+    name: poker_probability_full_house
+    description: Calculate the probability of getting a full house in a poker game.
+    parameters:
+      properties:
+        deck_size:
+          description: The size of the deck. Default is 52.
+          type: integer
+        hand_size:
+          description: The size of the hand. Default is 5.
+          type: integer
+      required:
+      - deck_size
+      - hand_size
+      type: object
+- type: function
+  function:
+    name: probability_dice_roll
+    description: Calculate the probability of rolling a certain number on a six-sided die a certain number
+      of times in a row.
+    parameters:
+      properties:
+        desired_number:
+          description: The number you want to roll.
+          type: integer
+        die_sides:
+          description: The number of sides on the die (optional; default is 6).
+          type: integer
+        number_of_rolls:
+          description: How many times you want to roll that number in a row.
+          type: integer
+      required:
+      - desired_number
+      - number_of_rolls
+      type: object
+- type: function
+  function:
+    name: music_theory_key_signature
+    description: Return the key signature of a major or minor scale.
+    parameters:
+      properties:
+        key:
+          description: The root of the scale, e.g., 'C', 'F#', 'Ab'.
+          type: string
+        scale_type:
+          description: Type of the scale, either 'major' or 'minor'. Default is 'major'.
+          enum:
+          - major
+          - minor
+          type: string
+      required:
+      - key
+      type: object
+- type: function
+  function:
+    name: solve_quadratic_equation
+    description: Function solves the quadratic equation and returns its roots.
+    parameters:
+      properties:
+        a:
+          description: Coefficient of x squared
+          type: integer
+        b:
+          description: Coefficient of x
+          type: integer
+        c:
+          description: Constant term in the quadratic equation.
+          type: integer
+      required:
+      - a
+      - b
+      - c
+      type: object
+- type: function
+  function:
+    name: calculate_area_under_curve
+    description: Calculate the area under a mathematical function within a given interval.
+    parameters:
+      properties:
+        function:
+          description: The mathematical function as a string.
+          type: string
+        interval:
+          description: An array that defines the interval to calculate the area under the curve from the
+            start to the end point.
+          items:
+            type: number
+          type: array
+        method:
+          description: The numerical method to approximate the area under the curve. The default value
+            is 'trapezoidal'.
+          type: string
+      required:
+      - function
+      - interval
+      type: object
+- type: function
+  function:
+    name: science_history_get_discovery_details
+    description: Retrieve the details of a scientific discovery based on the discovery name.
+    parameters:
+      properties:
+        discovery:
+          description: The name of the discovery, e.g. Gravity
+          type: string
+        method_used:
+          description: The method used for the discovery, default value is 'default' which gives the most
+            accepted method.
+          type: string
+      required:
+      - discovery
+      type: object
+- type: function
+  function:
+    name: gamespot_getAverageUserScore
+    description: Retrieve the average user score of a game from GameSpot.
+    parameters:
+      properties:
+        game_name:
+          description: The name of the game.
+          type: string
+        platform:
+          default: all platforms
+          description: The platform the game was released on (e.g., Nintendo Switch, PS5, etc.)
+          type: string
+      required:
+      - game_name
+      - platform
+      type: object
+- type: function
+  function:
+    name: send_email
+    description: Send an email to the specified email address.
+    parameters:
+      properties:
+        bcc:
+          description: The email address to blind carbon copy. Default is empty if not specified.
+          type: string
+        body:
+          description: The body content of the email.
+          type: string
+        cc:
+          description: The email address to carbon copy. Default is empty if not specified.
+          type: string
+        subject:
+          description: The subject of the email.
+          type: string
+        to:
+          description: The email address to send to.
+          type: string
+      required:
+      - to
+      - subject
+      - body
+      type: object
+- type: function
+  function:
+    name: game_result_get_winner
+    description: Get the winner of a specific basketball game.
+    parameters:
+      properties:
+        date:
+          description: The date of the game, formatted as YYYY-MM-DD.
+          type: string
+        teams:
+          description: List of two teams who played the game.
+          items:
+            type: string
+          type: array
+        venue:
+          description: 'Optional: The venue of the game. Default is ''home''.'
+          optional: true
+          type: string
+      required:
+      - teams
+      - date
+      type: object
+- type: function
+  function:
+    name: map_service_get_directions
+    description: Retrieve directions from a starting location to an ending location, including options
+      for route preferences.
+    parameters:
+      properties:
+        avoid:
+          description: Route features to avoid. Default is ['highways', 'ferries']
+          items:
+            enum:
+            - tolls
+            - highways
+            - ferries
+            type: string
+          type: array
+        end:
+          description: Ending location for the route.
+          type: string
+        start:
+          description: Starting location for the route.
+          type: string
+      required:
+      - start
+      - end
+      type: object
+query: What's the approximate distance between Boston, MA, and Washington, D.C. in mile?
+expected:
+  tool_name: geo_distance_calculate
+  arguments:
+    end_location:
+    - Washington, D.C.
+    start_location:
+    - Boston, MA
+    units:
+    - miles
+    - ''
+source: Berkeley Function Calling Leaderboard v3, question simple_85 and tools of other questions; Gorilla
+  team, UC Berkeley; Apache License 2.0
