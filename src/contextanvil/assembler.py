@@ -67,7 +67,7 @@ from contextanvil.routing import (
     default_decision,
     run_router,
 )
-from contextanvil.scorers import CompositeScorer, default_scorer, item_text
+from contextanvil.scorers import CompositeScorer, default_scorer, item_text, resolve_scoring
 from contextanvil.tokenizers import REPLY_PRIMING, Tokenizer, get_tokenizer
 from contextanvil.types import Content, Item, Section, Variant, VariantKind, canonical_json
 
@@ -201,7 +201,13 @@ class Assembler:
                 "not checked against it.",
             )
         )
-        self.config = base.model_copy(update={"model": resolved_model, "budget": resolved_budget})
+        self.config = base.model_copy(
+            update={
+                "model": resolved_model,
+                "budget": resolved_budget,
+                "scoring": resolve_scoring(base.scoring),
+            }
+        )
         self.model = resolved_model
         self.budget = resolved_budget
         self.tokenizer = tokenizer if tokenizer is not None else get_tokenizer(resolved_model)

@@ -517,7 +517,6 @@ all = [
     { name = "onnxruntime" },
     { name = "opentelemetry-api" },
     { name = "opentelemetry-sdk" },
-    { name = "optimum" },
     { name = "sentence-transformers" },
     { name = "sse-starlette" },
     { name = "tokenizers" },
@@ -554,9 +553,10 @@ proxy = [
     { name = "uvicorn" },
 ]
 rerank = [
+    { name = "huggingface-hub" },
     { name = "onnxruntime" },
-    { name = "optimum" },
     { name = "sentence-transformers" },
+    { name = "tokenizers" },
 ]
 route = [
     { name = "torch" },
@@ -593,6 +593,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'proxy'" },
     { name = "huggingface-hub", marker = "extra == 'all'" },
     { name = "huggingface-hub", marker = "extra == 'hf'" },
+    { name = "huggingface-hub", marker = "extra == 'rerank'" },
     { name = "langgraph", marker = "extra == 'all'" },
     { name = "langgraph", marker = "extra == 'langgraph'" },
     { name = "litellm", marker = "extra == 'all'" },
@@ -607,8 +608,6 @@ requires-dist = [
     { name = "opentelemetry-api", marker = "extra == 'otel'" },
     { name = "opentelemetry-sdk", marker = "extra == 'all'" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'" },
-    { name = "optimum", marker = "extra == 'all'" },
-    { name = "optimum", marker = "extra == 'rerank'" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pyyaml" },
     { name = "sentence-transformers", marker = "extra == 'all'" },
@@ -619,6 +618,7 @@ requires-dist = [
     { name = "tiktoken" },
     { name = "tokenizers", marker = "extra == 'all'" },
     { name = "tokenizers", marker = "extra == 'hf'" },
+    { name = "tokenizers", marker = "extra == 'rerank'" },
     { name = "torch", marker = "extra == 'all'" },
     { name = "torch", marker = "extra == 'route'" },
     { name = "transformers", marker = "extra == 'all'" },
@@ -3209,23 +3209,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/5d/e3/0ca58e5de2e369d4291772ec05cb7e1693dc1348e0639a4244c0d0409b15/opentelemetry_semantic_conventions-0.67b1.tar.gz", hash = "sha256:5df8882bf844fb44d1a8e9be1ac71264fbb8a810e3a88bc677677f486c8e6208", size = 163101, upload-time = "2026-12-04T21:26:17.469Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/86/79/f9dd026aae9d361774fcf697c8494dd89f9817636bbccb23bc884ef92f02/opentelemetry_semantic_conventions-0.67b1-py3-none-any.whl", hash = "sha256:d791e8a68949c606b1e47c0eaadca2ea7e100923852e7cd0d2957f5c6b46b19c", size = 223065, upload-time = "2026-12-04T21:26:01.74Z" },
-]
-
-[[package]]
-name = "optimum"
-version = "2.3.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "huggingface-hub" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "packaging" },
-    { name = "torch" },
-    { name = "transformers" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/60/b4/2b2dd84294d2d4ddefa4ce3aabc2bd1a0f585a14a0b4ab42bd846bc85eb5/optimum-2.3.1.tar.gz", hash = "sha256:6bc1fed5574ac26e5bb89c6fcddf66826a46350fd2d82a318e888069383e8a8a", size = 125373, upload-time = "2026-12-02T15:18:04.173Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/3b/c7e438168a6c1c617211e8eb217a1f98c0b33bafffe6b785bd4a0b8f69d7/optimum-2.3.1-py3-none-any.whl", hash = "sha256:3139224c1979925f69472b097a140c956d83addde803e728aa665ad88b88e9b2", size = 160937, upload-time = "2026-12-02T15:18:03.079Z" },
 ]
 
 [[package]]

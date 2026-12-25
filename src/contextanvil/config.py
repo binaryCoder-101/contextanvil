@@ -1,8 +1,4 @@
-"""AssemblerConfig (Pydantic), YAML loading and the model context-window registry.
-
-Settings for later components (model-based scorers, summarizers) are added with those
-components in their milestones.
-"""
+"""AssemblerConfig (Pydantic), YAML loading and the model context-window registry."""
 
 from __future__ import annotations
 
@@ -179,9 +175,26 @@ class HistoryConfig(BaseModel):
 
 
 class ScoringConfig(BaseModel):
-    """Settings for the heuristic scorers."""
+    """Which scorers to use, and their settings.
+
+    ``lexical`` (BM25) needs no extra and no download. ``embedding`` needs the ``embed`` extra,
+    ``reranker`` the ``rerank`` extra. ``auto`` picks the best one that is installed, so its
+    output can differ between machines.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
+
+    docs: Literal["lexical", "embedding", "reranker", "auto"] = "lexical"
+    """Also ranks the optional modules of a modular system prompt."""
+    tools: Literal["lexical", "embedding", "auto"] = "lexical"
+    history: Literal["lexical", "embedding", "auto"] = "lexical"
+    """The similarity part of a message's score; the rest is recency."""
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_floor: float = Field(default=0.4, ge=0.0, lt=1.0)
+    """Cosine similarity that counts as "unrelated" (score 0). It depends on the model."""
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    reranker_backend: Literal["auto", "onnx", "torch"] = "auto"
+    """``auto``: ONNX Runtime if the model has an ONNX file, else PyTorch."""
 
     half_life_turns: float = Field(default=6.0, gt=0)
     """Recency score halves every this many turns."""
@@ -197,12 +210,40 @@ class ScoringConfig(BaseModel):
         return self
 
 
+class SummaryConfig(BaseModel):
+    """Settings for summarizing old chat turns with an LLM (extra: ``llm``). Off by default.
+
+    When it is on, a build whose old turns do not all fit makes one LLM call, which costs money
+    and sends those turns to the model's provider.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    enabled: bool = False
+    model: str | None = None
+    """LiteLLM model name, e.g. ``gpt-4o-mini``. The API key comes from the environment."""
+    max_tokens: int = Field(default=200, gt=0)
+    utility_factor: float = Field(default=0.7, ge=0.0, le=1.0)
+    timeout_s: float = Field(default=20.0, gt=0)
+    cache_dir: str | None = None
+    """Where summaries are stored as plain text; default ``~/.cache/contextanvil``."""
+
+    @model_validator(mode="after")
+    def _check_model(self) -> Self:
+        if self.enabled and not self.model:
+            raise ValueError("compression.summary needs a 'model' when it is enabled")
+        return self
+
+
 class CompressionConfig(BaseModel):
     """Settings for the compressors. Utility factors are estimates the benchmarks can tune."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     enabled: bool = True
+    """``False`` switches off every compressor, the summary included."""
+    docs: Literal["truncate", "llmlingua"] = "truncate"
+    """``llmlingua`` (extra ``lingua``) removes unimportant words instead of the middle."""
     truncate_ratios: tuple[float, ...] = (0.5, 0.25)
     """Fractions of a document's length to keep (head and tail)."""
     truncate_utility_factors: tuple[float, ...] = (0.6, 0.35)
@@ -211,15 +252,28 @@ class CompressionConfig(BaseModel):
     minify_utility_factor: float = Field(default=0.85, ge=0.0, le=1.0)
     minify_max_enum: int = Field(default=10, ge=0)
     """Enums with more values than this are removed from minified tool schemas."""
+    lingua_model: str = "microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank"
+    lingua_rates: tuple[float, ...] = (0.5, 0.33)
+    """Fractions of a document's words to keep."""
+    lingua_utility_factors: tuple[float, ...] = (0.8, 0.6)
+    lingua_timeout_s: float = Field(default=10.0, gt=0)
+    """Time limit for all documents of one build; after it they are truncated instead."""
+    summary: SummaryConfig = Field(default_factory=SummaryConfig)
 
     @model_validator(mode="after")
-    def _check_truncation(self) -> Self:
-        if len(self.truncate_ratios) != len(self.truncate_utility_factors):
-            raise ValueError("truncate_ratios and truncate_utility_factors must have equal length")
-        if any(not 0 < r < 1 for r in self.truncate_ratios):
-            raise ValueError("truncate_ratios must be between 0 and 1 (exclusive)")
-        if any(not 0 <= u <= 1 for u in self.truncate_utility_factors):
-            raise ValueError("truncate_utility_factors must be between 0 and 1")
+    def _check_ratios(self) -> Self:
+        for ratios_name, factors_name in (
+            ("truncate_ratios", "truncate_utility_factors"),
+            ("lingua_rates", "lingua_utility_factors"),
+        ):
+            ratios: tuple[float, ...] = getattr(self, ratios_name)
+            factors: tuple[float, ...] = getattr(self, factors_name)
+            if len(ratios) != len(factors):
+                raise ValueError(f"{ratios_name} and {factors_name} must have equal length")
+            if any(not 0 < r < 1 for r in ratios):
+                raise ValueError(f"{ratios_name} must be between 0 and 1 (exclusive)")
+            if any(not 0 <= u <= 1 for u in factors):
+                raise ValueError(f"{factors_name} must be between 0 and 1")
         return self
 
 
@@ -375,6 +429,7 @@ class AssemblerConfig(BaseModel):
     docs_role: Literal["system", "user"] = "user"
     """Role of the single message that carries all selected documents."""
     scorer_timeout_s: float = Field(default=2.0, gt=0)
+    """Time limit for each model-based scorer; after it, BM25 is used. Loading is not included."""
 
     @field_validator("doc_template")
     @classmethod

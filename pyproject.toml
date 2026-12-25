@@ -30,7 +30,7 @@ dependencies = [
 hf = ["tokenizers", "huggingface_hub"]
 embed = ["sentence-transformers"]
 route = ["transformers", "torch"]
-rerank = ["sentence-transformers", "onnxruntime", "optimum"]
+rerank = ["sentence-transformers", "onnxruntime", "tokenizers", "huggingface_hub"]
 lingua = ["llmlingua"]
 llm = ["litellm", "diskcache"]
 otel = ["opentelemetry-api", "opentelemetry-sdk"]
@@ -38,7 +38,7 @@ langgraph = ["langgraph"]
 proxy = ["fastapi", "uvicorn", "httpx", "sse-starlette", "litellm"]
 all = [
     "tokenizers", "huggingface_hub",
-    "sentence-transformers", "onnxruntime", "optimum",
+    "sentence-transformers", "onnxruntime",
     "transformers", "torch",
     "llmlingua",
     "litellm", "diskcache",

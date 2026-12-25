@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import importlib.util
+from collections.abc import Callable, Mapping, Sequence
 
-from contextanvil.config import AssemblerConfig
+from contextanvil.config import AssemblerConfig, ScoringConfig
+from contextanvil.encoder import CachedEncoder, Encoder, load_encoder
+from contextanvil.errors import MissingExtraError
 from contextanvil.scorers.base import ConstantScorer, Scorer
+from contextanvil.scorers.embedding import EmbeddingScorer
+from contextanvil.scorers.fallback import FallbackScorer, UnavailableScorer, score_with_warnings
 from contextanvil.scorers.lexical import LexicalScorer
 from contextanvil.scorers.recency import RecencyScorer
+from contextanvil.scorers.reranker import PairModel, RerankerScorer, load_reranker
 from contextanvil.scorers.tools import ToolScorer
 from contextanvil.types import Item, Section
 
@@ -73,7 +79,8 @@ class CompositeScorer:
             if weight <= 0:
                 continue
             try:
-                result = scorer.score(query, items)
+                result, problems = score_with_warnings(scorer, query, items)
+                warnings += problems
             except Exception as exc:
                 warnings.append(
                     f"{type(scorer).__name__} failed on {items[0].section.value} "
@@ -86,22 +93,91 @@ class CompositeScorer:
         return {i: round(value / total_weight, 6) for i, value in combined.items()}, warnings
 
 
-def default_scorer(config: AssemblerConfig) -> CompositeScorer:
-    """The default routing (PLAN §5.3) using only heuristic scorers.
+def _installed(*modules: str) -> bool:
+    return all(importlib.util.find_spec(m) is not None for m in modules)
 
-    system, query: 1.0 · history: recency + lexical · docs: lexical · tools: ToolScorer.
+
+def resolve_scoring(scoring: ScoringConfig) -> ScoringConfig:
+    """Replace every ``auto`` with the best scorer whose packages are installed.
+
+    The assembler does this once, so its config (and the config hash in each report) names the
+    scorers that were really used.
     """
-    scoring = config.scoring
+    embedding = "embedding" if _installed("sentence_transformers") else "lexical"
+    reranker = _installed("sentence_transformers", "onnxruntime")
+    updates: dict[str, str] = {}
+    if scoring.docs == "auto":
+        updates["docs"] = "reranker" if reranker else embedding
+    if scoring.tools == "auto":
+        updates["tools"] = embedding
+    if scoring.history == "auto":
+        updates["history"] = embedding
+    return scoring.model_copy(update=updates)
+
+
+def _load(create: Callable[[], Scorer]) -> Scorer:
+    """Load a model and run it once, so that slow first call is not part of any build.
+
+    A missing extra raises, because it is a setup mistake. Any other problem (no network, a
+    damaged download) must not stop the program: each build then uses the fallback and warns.
+    """
+    try:
+        scorer = create()
+        scorer.score("warm-up", [Item(section=Section.DOCS, content="warm-up")])
+    except MissingExtraError:
+        raise
+    except Exception as exc:
+        return UnavailableScorer(f"the model could not be loaded: {type(exc).__name__}: {exc}")
+    return scorer
+
+
+def default_scorer(
+    config: AssemblerConfig,
+    *,
+    encoder: Encoder | None = None,
+    reranker: PairModel | None = None,
+) -> CompositeScorer:
+    """The scorers selected by ``config.scoring``.
+
+    system, query: 1.0 · history: recency + similarity · docs and tools: relevance. Similarity
+    and relevance are BM25 unless the config picks a model; every model has a time limit
+    (``scorer_timeout_s``) and falls back to BM25. ``encoder`` and ``reranker`` replace the
+    models that would be loaded, to share them between assemblers or to test without them.
+    """
+    scoring = resolve_scoring(config.scoring)
     lexical = LexicalScorer()
+    embedding: Scorer | None = None
+    if "embedding" in (scoring.docs, scoring.tools, scoring.history):
+        embedding = _load(
+            lambda: EmbeddingScorer(
+                CachedEncoder(encoder or load_encoder(scoring.embedding_model, "EmbeddingScorer")),
+                scoring.embedding_floor,
+            )
+        )
+
+    def with_fallback(model: Scorer | None) -> Scorer:
+        if model is None:
+            return lexical
+        return FallbackScorer(model, lexical, config.scorer_timeout_s)
+
+    docs = embedding if scoring.docs == "embedding" else None
+    if scoring.docs == "reranker":
+        docs = _load(
+            lambda: RerankerScorer(
+                reranker or load_reranker(scoring.reranker_model, scoring.reranker_backend)
+            )
+        )
+    tools = with_fallback(embedding if scoring.tools == "embedding" else None)
+    history = with_fallback(embedding if scoring.history == "embedding" else None)
     return CompositeScorer(
         {
             Section.SYSTEM: [(ConstantScorer(1.0), 1.0)],
             Section.QUERY: [(ConstantScorer(1.0), 1.0)],
             Section.HISTORY: [
                 (RecencyScorer(scoring.half_life_turns), scoring.history_recency_weight),
-                (lexical, scoring.history_similarity_weight),
+                (history, scoring.history_similarity_weight),
             ],
-            Section.DOCS: [(lexical, 1.0)],
-            Section.TOOLS: [(ToolScorer(scoring.tools_always_include, lexical), 1.0)],
+            Section.DOCS: [(with_fallback(docs), 1.0)],
+            Section.TOOLS: [(ToolScorer(scoring.tools_always_include, tools), 1.0)],
         }
     )
