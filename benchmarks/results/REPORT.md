@@ -1,8 +1,8 @@
 # Benchmark report
 
 - Model: `gpt-4o-mini`
-- Run: 20261223T174736Z, seed 0, budgets 2,000, 4,000, 8,000, 16,000, 32,000
-- Calls: 33,480 (442 failed), new spend $3.5937
+- Run: 20261225T145022Z, seed 0, budgets 2,000, 4,000, 8,000, 16,000, 32,000
+- Calls: 33,480 (442 failed), new spend $0.0431
 
 ## Document QA
 
@@ -17,10 +17,10 @@ contextanvil matches `full` (53%) at a budget of 2,000, with 1,888 prompt tokens
 | full |  |  |  |  |  | 53% |
 | truncate | 38% | 46% | 49% | 53% | 53% |  |
 | topk | 63% | 64% | 63% | 63% | 63% |  |
-| contextanvil | 61% | 59% | 59% | 59% | 59% |  |
+| contextanvil | 64% | 64% | 64% | 64% | 64% |  |
 | contextanvil-relevance-order | 64% | 64% | 64% | 64% | 64% |  |
-| contextanvil-all-modules | 61% | 59% | 59% | 59% | 59% |  |
-| contextanvil-routed | 61% | 59% | 59% | 59% | 59% |  |
+| contextanvil-all-modules | 64% | 64% | 64% | 64% | 64% |  |
+| contextanvil-routed | 64% | 64% | 64% | 64% | 64% |  |
 
 **Evidence in the prompt**
 
@@ -188,9 +188,9 @@ contextanvil matches `full` (94%) at a budget of 2,000, with 1,267 prompt tokens
 
 | strategy | 2,000 | 4,000 | 8,000 | 16,000 | 32,000 |
 |---|---|---|---|---|---|
-| contextanvil | 61% / 1,888 | 59% / 2,848 | 59% / 3,422 | 59% / 3,496 | 59% / 3,496 |
+| contextanvil | 64% / 1,888 | 64% / 2,848 | 64% / 3,422 | 64% / 3,496 | 64% / 3,496 |
 | contextanvil-relevance-order | 64% / 1,888 | 64% / 2,848 | 64% / 3,422 | 64% / 3,496 | 64% / 3,496 |
-| contextanvil-all-modules | 61% / 1,888 | 59% / 2,848 | 59% / 3,422 | 59% / 3,496 | 59% / 3,496 |
+| contextanvil-all-modules | 64% / 1,888 | 64% / 2,848 | 64% / 3,422 | 64% / 3,496 | 64% / 3,496 |
 
 **long_conversation** (accuracy / mean prompt tokens)
 
