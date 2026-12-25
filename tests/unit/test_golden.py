@@ -1,9 +1,11 @@
-"""Golden snapshots: default-config output must stay byte-identical to Milestone 2.
+"""Golden snapshots: default-config output must not change by accident.
 
-``tests/fixtures/golden_m2.json`` was written by the M2 code, before Milestone 2.5 changed
-anything. It holds the messages, tools, decisions and token counts for the M2 examples and the
-assembler test fixtures. Timings, warnings and the config hash are left out: timings vary per
-run, and new settings legitimately change the hash.
+``tests/fixtures/golden.json`` was first written by the M2 code. It was regenerated once, in
+Milestone 4, when the default order of documents changed on purpose (best first): 2 of the 19
+cases changed, and only in the order of their documents. It holds the messages, tools,
+decisions and token counts for the M2 examples and the assembler test fixtures. Timings,
+warnings and the config hash are left out: timings vary per run, and new settings legitimately
+change the hash.
 
 Regenerating the file throws the old reference away, so do it only for an intended change of
 default behaviour:  ``uv run python -m tests.unit.test_golden``
@@ -24,7 +26,7 @@ from contextanvil import Assembler, AssemblerConfig, AssemblyResult, Budget, Ite
 from tests.conftest import FIXTURES
 from tests.unit.test_assembler import DOCS, HISTORY, QUERY, SYSTEM, TOOLS
 
-GOLDEN = FIXTURES / "golden_m2.json"
+GOLDEN = FIXTURES / "golden.json"
 EXAMPLES = FIXTURES.parent.parent / "examples"
 
 
@@ -122,7 +124,7 @@ def test_golden_file_covers_every_case() -> None:
 
 
 @pytest.mark.parametrize("name", CASES)
-def test_output_is_byte_identical_to_m2(name: str) -> None:
+def test_output_is_byte_identical(name: str) -> None:
     expected = json.loads(GOLDEN.read_text(encoding="utf-8"))[name]
     # Compare serialized text, not dicts: key order is part of "byte-identical".
     assert json.dumps(snapshot(CASES[name]())) == json.dumps(expected)

@@ -4,7 +4,7 @@ from typing import Any
 
 from contextanvil import Item, Section, VariantKind
 from contextanvil.history import item_turn, recent_ids
-from contextanvil.ordering import Placed, arrange, doc_text, edges_first, render_doc, to_message
+from contextanvil.ordering import Placed, arrange, doc_text, render_doc, to_message
 
 
 def place(item: Item, score: float = 0.5) -> Placed:
@@ -73,13 +73,6 @@ def test_to_message() -> None:
     assert out == message and out is not message
 
 
-def test_edges_first() -> None:
-    assert edges_first([]) == []
-    assert edges_first(["a"]) == ["a"]
-    assert edges_first(["a", "b"]) == ["a", "b"]
-    assert edges_first(["a", "b", "c", "d"]) == ["a", "c", "d", "b"]
-
-
 # --- policies ------------------------------------------------------------------------------
 
 
@@ -105,7 +98,7 @@ def test_cache_friendly_order() -> None:
         "Be brief.",
         "msg 0",
         "msg 1",
-        "d1\n\nd0\n\nd2",  # best (d1) first, second best (d2) last
+        "d1\n\nd2\n\nd0",  # best (0.9) first
         "msg 2",
         "msg 3",
         "Question?",

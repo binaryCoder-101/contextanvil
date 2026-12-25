@@ -4,12 +4,13 @@ Policies (PLAN §5.7):
 
 * ``cache_friendly`` (default): system → older kept history → docs → recent history →
   query. Tools are sorted by name. Content that rarely changes comes first, so providers
-  that cache a prompt's prefix can reuse more of it between calls. Within the docs block the
-  best documents go to the **start and end**, because models attend less to the middle of
-  long contexts ("lost in the middle").
-* ``relevance``: system → docs (best first) → history → query. Tools are sorted by score.
+  that cache a prompt's prefix can reuse more of it between calls.
+* ``relevance``: system → docs → history → query. Tools are sorted by score.
 
-History always stays in chronological order.
+Both put the best document first within the docs block. (Until Milestone 4 ``cache_friendly``
+put the best ones at the start *and end*; the benchmark scored that lower, see
+``docs/decisions.md``.) History always stays in chronological order, and a summary of older
+turns takes the place of the first turn it covers.
 
 A modular system prompt is rendered into one message. With ``cache_friendly``, required stable
 modules come first, then optional stable ones, then the rest; with ``relevance`` the modules
@@ -23,7 +24,7 @@ import copy
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 
 from contextanvil.config import SystemConfig
 from contextanvil.normalize import SystemModule
@@ -33,8 +34,6 @@ OrderingPolicy = Literal["cache_friendly", "relevance"]
 DOCS_SEPARATOR = "\n\n"
 _PLACEHOLDER = re.compile(r"\{(id|text)\}")
 _DEFAULT_ROLE = {Section.SYSTEM: "system", Section.HISTORY: "user", Section.QUERY: "user"}
-
-T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -73,25 +72,6 @@ def to_message(item: Item, content: Content) -> dict[str, Any]:
     if isinstance(content, dict):
         return copy.deepcopy(content)
     return {"role": item.role or _DEFAULT_ROLE.get(item.section, "user"), "content": content}
-
-
-def edges_first(ranked: Sequence[T]) -> list[T]:
-    """Place ranked items so the best are at both ends and the weakest in the middle.
-
-    Example:
-        >>> edges_first([1, 2, 3, 4, 5])  # 1 is best
-        [1, 3, 5, 4, 2]
-    """
-    result: list[T] = [ranked[0]] * len(ranked) if ranked else []
-    left, right = 0, len(ranked) - 1
-    for rank, value in enumerate(ranked):
-        if rank % 2 == 0:
-            result[left] = value
-            left += 1
-        else:
-            result[right] = value
-            right -= 1
-    return result
 
 
 def _position(placed: Placed) -> int:
@@ -165,8 +145,7 @@ def arrange(
 
     docs_message: list[dict[str, Any]] = []
     if docs_ranked:
-        docs = edges_first(docs_ranked) if policy == "cache_friendly" else docs_ranked
-        blocks = [render_doc(doc_template, d.item.id, doc_text(d.content)) for d in docs]
+        blocks = [render_doc(doc_template, d.item.id, doc_text(d.content)) for d in docs_ranked]
         docs_message = [{"role": docs_role, "content": DOCS_SEPARATOR.join(blocks)}]
 
     def messages_of(group: Sequence[Placed]) -> list[dict[str, Any]]:
