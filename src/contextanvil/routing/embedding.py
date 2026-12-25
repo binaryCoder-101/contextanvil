@@ -6,39 +6,11 @@ new query is embedded too, and its ``k`` most similar examples vote for their pr
 
 from __future__ import annotations
 
-import importlib
 from collections.abc import Mapping, Sequence
-from typing import Any, Protocol, cast
-
-import numpy as np
-from numpy.typing import NDArray
 
 from contextanvil.config import ProfileConfig
-from contextanvil.errors import MissingExtraError
+from contextanvil.encoder import Encoder, load_encoder, unit_rows
 from contextanvil.routing.base import Inventory, RouteDecision
-
-
-class Encoder(Protocol):
-    """Turns texts into vectors, one row per text (``SentenceTransformer`` fits this)."""
-
-    def encode(self, sentences: list[str]) -> Any: ...
-
-
-def load_encoder(model_name: str) -> Encoder:
-    """Load a sentence-transformers model (downloads on first use)."""
-    try:
-        module = importlib.import_module("sentence_transformers")
-    except ImportError as exc:
-        raise MissingExtraError("embed", "The embedding router") from exc
-    return cast(Encoder, module.SentenceTransformer(model_name))
-
-
-def _unit_rows(vectors: Any) -> NDArray[np.float64]:
-    """Scale each row to length 1, so a dot product is the cosine similarity."""
-    matrix = np.asarray(vectors, dtype=np.float64)
-    lengths = np.sqrt(np.square(matrix).sum(axis=1, keepdims=True))
-    lengths[lengths == 0.0] = 1.0  # an all-zero row stays zero instead of dividing by zero
-    return matrix / lengths
 
 
 class EmbeddingRouter:
@@ -66,10 +38,10 @@ class EmbeddingRouter:
         self._encoder = encoder if encoder is not None else load_encoder(model_name)
         self._labels = [profile for profile, _ in pairs]
         self._texts = [text for _, text in pairs]
-        self._matrix = _unit_rows(self._encoder.encode(self._texts))
+        self._matrix = unit_rows(self._encoder.encode(self._texts))
 
     def route(self, query: str, inventory: Inventory) -> RouteDecision:
-        similarities = self._matrix @ _unit_rows(self._encoder.encode([query]))[0]
+        similarities = self._matrix @ unit_rows(self._encoder.encode([query]))[0]
         # Rounding keeps tiny floating-point differences from deciding a tie.
         scored = [round(max(float(s), 0.0), 6) for s in similarities]
         nearest = sorted(range(len(scored)), key=lambda i: (-scored[i], i))[: self.neighbors]

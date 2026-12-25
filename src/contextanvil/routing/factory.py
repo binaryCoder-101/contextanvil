@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import queue
-import threading
+from typing import cast
 
+from contextanvil._timeout import TimeLimit
 from contextanvil.config import DEFAULT_PROFILE, RoutingConfig
 from contextanvil.routing.base import (
     Inventory,
@@ -34,32 +34,6 @@ def build_router(config: RoutingConfig) -> Router:
     return NoopRouter()
 
 
-def _call_with_timeout(
-    router: Router, query: str, inventory: Inventory, timeout_s: float
-) -> object:
-    """Run the router in its own thread and stop waiting after ``timeout_s``.
-
-    Python cannot kill a thread, so a late router finishes in the background and its answer is
-    ignored. The thread is a daemon: it never keeps the program from exiting.
-    """
-    results: queue.SimpleQueue[tuple[object, Exception | None]] = queue.SimpleQueue()
-
-    def work() -> None:
-        try:
-            results.put((router.route(query, inventory), None))
-        except Exception as exc:
-            results.put((None, exc))
-
-    threading.Thread(target=work, name="contextanvil-router", daemon=True).start()
-    try:
-        value, error = results.get(timeout=timeout_s)
-    except queue.Empty:
-        raise TimeoutError(f"no decision within {timeout_s * 1e3:g} ms") from None
-    if error is not None:
-        raise error
-    return value
-
-
 def run_router(
     router: Router, query: str, inventory: Inventory, config: RoutingConfig
 ) -> tuple[RouteDecision, list[str]]:
@@ -73,7 +47,9 @@ def run_router(
         if isinstance(router, NoopRouter | RuleRouter):
             decision: object = router.route(query, inventory)
         else:
-            decision = _call_with_timeout(router, query, inventory, config.timeout_ms / 1e3)
+            limit = TimeLimit(config.timeout_ms / 1e3)
+            # object: a user's router can return anything, whatever the protocol says.
+            decision = cast(object, limit.run(lambda: router.route(query, inventory)))
         if not isinstance(decision, RouteDecision):
             raise TypeError(f"expected a RouteDecision, got {type(decision).__name__}")
     except Exception as exc:
