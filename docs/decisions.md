@@ -675,6 +675,14 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 166. **The press is drawn on a canvas.** 134 page elements that move at once are slow on a phone and count as layout
      shifts. Because a canvas can't be read aloud, the slider on top of it is a real one, with the numbers as text.
 167. **The site is dark until a visitor chooses light.** Before, it followed the system.
+168. **What moves by itself can be stopped.** The press and the six steps play on their own, but only while they are
+     on the screen. They stop for good when a visitor touches them, have a pause button, and never start for people
+     who asked their system for less motion.
+169. **The effects of all pages are one small component and CSS.** `PageEffects` marks what scrolls into view and
+     tells panels where the pointer is; the rest is in `globals.css`. So most panels stay plain HTML. Hiding starts
+     only once JavaScript runs, so without it the whole page can still be read.
+170. **One engine moves the pieces of both pictures.** `BlockCanvas` lets blocks glide to new places; the press and
+     the six steps only say where the places are. All pieces, sizes, scores and their order come from a real run.
 
 ### Known limitations
 

@@ -21,16 +21,17 @@ change it, copy `.env.example` to `.env.local`. The API must allow the site's ad
 
 ## Where things are
 
-| Path                     | What it holds                                                                             |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| `app/`                   | One folder per page: `/`, `/playground`, `/benchmarks`, `/how-it-works`                   |
-| `components/playground/` | The playground. `playground.tsx` holds its state and asks the API                         |
-| `components/ui/`         | Building blocks from [shadcn/ui](https://ui.shadcn.com), lightly changed                  |
-| `lib/`                   | Everything without a user interface: API client, budget steps, sorting into columns, diff |
-| `lib/api-types.ts`       | Made from the API's description by `npm run types`. Do not edit                           |
-| `components/start/`      | The start page. `press.tsx` is the budget to drag, `press-canvas.ts` draws it             |
-| `lib/hero.json`          | The recorded runs and answers on the start page, written by `node scripts/make-hero.mjs`  |
-| `public/data/`           | The benchmark results, copied from `benchmarks/results/` before each build                |
+| Path                          | What it holds                                                                                                                      |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`                        | One folder per page: `/`, `/playground`, `/benchmarks`, `/how-it-works`                                                            |
+| `components/playground/`      | The playground. `playground.tsx` holds its state and asks the API                                                                  |
+| `components/ui/`              | Building blocks from [shadcn/ui](https://ui.shadcn.com), lightly changed                                                           |
+| `lib/`                        | Everything without a user interface: API client, budget steps, sorting into columns, diff                                          |
+| `lib/api-types.ts`            | Made from the API's description by `npm run types`. Do not edit                                                                    |
+| `components/start/`           | The start page. `press.tsx` is the budget to drag, `forge.tsx` shows the six steps, and `block-canvas.ts` moves the pieces of both |
+| `components/page-effects.tsx` | What all pages share: panels that rise when they scroll into view, and light at the pointer                                        |
+| `lib/hero.json`               | The recorded runs and answers on the start page, written by `node scripts/make-hero.mjs`                                           |
+| `public/data/`                | The benchmark results, copied from `benchmarks/results/` before each build                                                         |
 
 ## Checks
 
