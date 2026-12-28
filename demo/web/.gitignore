@@ -1,0 +1,12 @@
+/node_modules
+/.next/
+/out/
+/public/data/
+/test-results/
+/playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+# Real settings stay local; the example is committed.
+.env*
+!.env.example

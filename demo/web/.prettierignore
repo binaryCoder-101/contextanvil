@@ -1,0 +1,11 @@
+.next
+out
+public/data
+lib/api-types.ts
+package-lock.json
+next-env.d.ts
+test-results
+playwright-report
+AGENTS.md
+CLAUDE.md
+lib/hero.json
