@@ -1,24 +1,14 @@
-import type { Section } from "@/lib/api";
-import { type PressRun, ITEMS, SCALE, sizeIn } from "@/lib/press";
+import { ITEMS, type PressRun, SCALE, sizeIn } from "@/lib/press";
+import { BlockCanvas, type Place } from "./block-canvas";
 
 /** Heights in pixels. The first bar is the prompt, the second one is what was left out. */
-export const BAR = { top: 44, height: 96 };
-export const REST = { top: 196, height: 40 };
-export const CANVAS_HEIGHT = 240;
+export const BAR = { top: 40, height: 104 };
+export const REST = { top: 196, height: 36 };
+export const CANVAS_HEIGHT = 236;
 
 const GAP = 1;
 const MAX_SPARKS = 140;
 
-interface Piece {
-  section: Section;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  alpha: number;
-  /** 1 is glowing hot, 0 is cold. */
-  heat: number;
-}
 interface Spark {
   x: number;
   y: number;
@@ -26,110 +16,53 @@ interface Spark {
   vy: number;
   life: number;
 }
-type Target = Omit<Piece, "section" | "heat">;
 
-/**
- * Draws the pieces of the prompt and moves them when the budget changes. It is a canvas because
- * more than a hundred moving page elements would make a phone stutter. It only runs while
- * something moves.
- */
-export class PressCanvas {
-  private readonly context: CanvasRenderingContext2D | null;
-  private readonly pieces: Piece[];
-  private targets: Target[] = [];
+/** The prompt as a bar of metal, cut where the budget is, with sparks where pieces come off. */
+export class PressCanvas extends BlockCanvas {
   private sparks: Spark[] = [];
-  private colors = new Map<string, string>();
-  private run: PressRun;
-  private width = 0;
-  private frame = 0;
-  private last = 0;
-  private hovered = -1;
+  /** Where the press is, in tokens. It glides to the budget of the run. */
+  private place: number;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement,
-    run: PressRun,
-    private readonly calm: boolean,
+    canvas: HTMLCanvasElement,
+    private run: PressRun,
+    calm: boolean,
+    /** Called with the place of the press in percent of the width, while it moves. */
+    private readonly onPlace: (percent: number) => void,
   ) {
-    this.context = canvas.getContext("2d");
-    this.run = run;
-    this.pieces = ITEMS.map(({ section }) => ({
-      section,
-      x: 0,
-      y: BAR.top,
-      width: 0,
-      height: BAR.height,
-      alpha: 1,
-      heat: 0,
-    }));
-    this.readColors();
-    this.resize();
-  }
-
-  /** The colors come from the page's theme, so call this when the theme changes. */
-  readColors() {
-    const style = getComputedStyle(this.canvas);
-    for (const name of ["system", "history", "docs", "tools", "query"]) {
-      this.colors.set(name, style.getPropertyValue(`--section-${name}`));
-    }
-    for (const name of ["hot", "spark", "foreground"]) {
-      this.colors.set(name, style.getPropertyValue(`--${name}`));
-    }
-    this.start();
-  }
-
-  resize() {
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    this.width = this.canvas.clientWidth;
-    this.canvas.width = Math.round(this.width * ratio);
-    this.canvas.height = Math.round(CANVAS_HEIGHT * ratio);
-    this.context?.setTransform(ratio, 0, 0, ratio, 0, 0);
-    this.aim();
-    this.pieces.forEach((piece, i) => Object.assign(piece, this.targets[i]));
-    this.start();
+    super(
+      canvas,
+      ITEMS.map((item) => `section-${item.section}`),
+      calm,
+    );
+    this.place = run.budget;
   }
 
   press(run: PressRun) {
+    if (run === this.run) return;
     const before = this.run;
     this.run = run;
-    this.aim();
     if (this.calm) {
-      this.pieces.forEach((piece, i) => Object.assign(piece, this.targets[i]));
+      this.place = run.budget;
+      this.onPlace((this.place / SCALE) * 100);
     } else {
       let lost = 0;
-      this.pieces.forEach((piece, i) => {
-        if (before.kept[i] === "1" && run.kept[i] === "0") {
-          piece.heat = 1;
-          lost += ITEMS[i]?.tokens ?? 0;
-        }
+      this.blocks.forEach((block, i) => {
+        if (before.kept[i] === run.kept[i]) return;
+        block.heat = run.kept[i] === "0" ? 1 : 0.5;
+        if (run.kept[i] === "0") lost += ITEMS[i]?.tokens ?? 0;
       });
-      if (lost > 0) this.strike(Math.min(6 + lost / 12, 40));
+      if (lost > 0) this.strike(Math.min(5 + lost / 14, 34));
     }
-    this.start();
+    this.aim();
   }
 
-  /** The item at this point, or -1. */
-  itemAt(x: number, y: number): number {
-    const found = this.pieces.findIndex(
-      (p) => x >= p.x - 1 && x <= p.x + p.width + 1 && y >= p.y && y <= p.y + p.height,
-    );
-    if (found !== this.hovered) {
-      this.hovered = found;
-      this.start();
-    }
-    return found;
-  }
-
-  stop() {
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
-  }
-
-  /** Where every piece should be: side by side in one of the two bars. */
-  private aim() {
+  /** Side by side in one of the two bars. */
+  protected layout(): Place[] {
     const scale = this.width / SCALE;
     let inPrompt = 0;
     let leftOut = 0;
-    this.targets = ITEMS.map((item, i) => {
+    return ITEMS.map((item, i) => {
       const size = sizeIn(this.run, i);
       const kept = size > 0;
       const tokens = kept ? size : item.tokens;
@@ -137,58 +70,16 @@ export class PressCanvas {
       if (kept) inPrompt += tokens;
       else leftOut += tokens;
       const { top: y, height } = kept ? BAR : REST;
-      return { x, y, width: tokens * scale, height, alpha: kept ? 1 : 0.38 };
+      return { x, y, width: Math.max(tokens * scale - GAP, 0.5), height, alpha: kept ? 1 : 0.32 };
     });
   }
 
-  private strike(count: number) {
-    const x = (this.run.budget / SCALE) * this.width;
-    for (let i = 0; i < count && this.sparks.length < MAX_SPARKS; i++) {
-      this.sparks.push({
-        x,
-        y: BAR.top + Math.random() * BAR.height,
-        vx: 60 + Math.random() * 380,
-        vy: -240 + Math.random() * 300,
-        life: 0.35 + Math.random() * 0.55,
-      });
+  protected step(seconds: number): boolean {
+    const away = this.run.budget - this.place;
+    if (away !== 0) {
+      this.place += Math.abs(away) < 1 ? away : away * (1 - Math.exp(-seconds * 16));
+      this.onPlace((this.place / SCALE) * 100);
     }
-  }
-
-  private start() {
-    if (this.frame) return;
-    this.last = performance.now();
-    this.frame = requestAnimationFrame(this.tick);
-  }
-
-  private readonly tick = (now: number) => {
-    const seconds = Math.min((now - this.last) / 1000, 0.05);
-    this.last = now;
-    const moving = this.move(seconds);
-    this.draw();
-    this.frame = moving ? requestAnimationFrame(this.tick) : 0;
-  };
-
-  private move(seconds: number): boolean {
-    const step = 1 - Math.exp(-seconds * 9);
-    const fall = 1 - Math.exp(-seconds * 6);
-    let moving = false;
-    this.pieces.forEach((piece, i) => {
-      const target = this.targets[i];
-      if (!target) return;
-      const far =
-        Math.abs(target.x - piece.x) + Math.abs(target.y - piece.y) + Math.abs(piece.heat) * 10;
-      if (far < 0.2 && Math.abs(target.width - piece.width) < 0.05) {
-        Object.assign(piece, target, { heat: 0 });
-        return;
-      }
-      moving = true;
-      piece.x += (target.x - piece.x) * step;
-      piece.width += (target.width - piece.width) * step;
-      piece.y += (target.y - piece.y) * fall;
-      piece.height += (target.height - piece.height) * fall;
-      piece.alpha += (target.alpha - piece.alpha) * fall;
-      piece.heat = Math.max(0, piece.heat - seconds * 1.6);
-    });
     for (const spark of this.sparks) {
       spark.vy += 900 * seconds;
       spark.x += spark.vx * seconds;
@@ -196,26 +87,22 @@ export class PressCanvas {
       spark.life -= seconds;
     }
     this.sparks = this.sparks.filter((s) => s.life > 0);
-    return moving || this.sparks.length > 0;
+    return away !== 0 || this.sparks.length > 0;
   }
 
-  private draw() {
-    const c = this.context;
-    if (!c) return;
-    c.clearRect(0, 0, this.width, CANVAS_HEIGHT);
-    this.pieces.forEach((piece, i) => {
-      const width = Math.max(piece.width - GAP, 0.75);
-      c.globalAlpha = i === this.hovered ? 1 : piece.alpha;
-      c.fillStyle = this.colors.get(i === this.hovered ? "foreground" : piece.section) ?? "";
-      c.fillRect(piece.x, piece.y, width, piece.height);
-      if (piece.heat > 0) {
-        c.globalAlpha = piece.heat;
-        c.fillStyle = this.colors.get("hot") ?? "";
-        c.fillRect(piece.x, piece.y, width, piece.height);
-      }
-    });
-    c.strokeStyle = this.colors.get("spark") ?? "";
+  protected decorate(c: CanvasRenderingContext2D) {
+    // Light from above and shade below, only where there is metal.
+    const shine = c.createLinearGradient(0, BAR.top, 0, BAR.top + BAR.height);
+    shine.addColorStop(0, "rgb(255 255 255 / 26%)");
+    shine.addColorStop(0.35, "rgb(255 255 255 / 0%)");
+    shine.addColorStop(1, "rgb(0 0 0 / 28%)");
+    c.globalCompositeOperation = "source-atop";
+    c.fillStyle = shine;
+    c.fillRect(0, BAR.top, this.width, BAR.height);
+    c.globalCompositeOperation = "source-over";
+    c.strokeStyle = this.color("spark");
     c.lineWidth = 1.5;
+    c.lineCap = "round";
     for (const s of this.sparks) {
       c.globalAlpha = Math.min(1, s.life * 2.5);
       c.beginPath();
@@ -223,6 +110,18 @@ export class PressCanvas {
       c.lineTo(s.x - s.vx * 0.02, s.y - s.vy * 0.02);
       c.stroke();
     }
-    c.globalAlpha = 1;
+  }
+
+  private strike(count: number) {
+    const x = (this.place / SCALE) * this.width;
+    for (let i = 0; i < count && this.sparks.length < MAX_SPARKS; i++) {
+      this.sparks.push({
+        x,
+        y: BAR.top + Math.random() * BAR.height,
+        vx: 60 + Math.random() * 340,
+        vy: -230 + Math.random() * 290,
+        life: 0.35 + Math.random() * 0.55,
+      });
+    }
   }
 }

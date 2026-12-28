@@ -82,7 +82,7 @@ test("your own prompt is built", { tag: "@phone" }, async ({ page, isMobile }) =
 });
 
 test("the numbers on the start page are what the API really returns", async ({ request }) => {
-  type Decision = { decision: string; tokens_full: number; tokens_final: number };
+  type Decision = { decision: string; tokens_full: number; tokens_final: number; score: number };
   for (const run of hero.runs) {
     const response = await request.post(`${API}/assemble`, {
       data: { scenario_id: hero.scenario, budget: run.budget },
@@ -100,6 +100,9 @@ test("the numbers on the start page are what the API really returns", async ({ r
       short: Object.entries(run.short).map(([i, tokens]) => [Number(i), tokens]),
     });
     expect(decisions.map((d) => d.tokens_full)).toEqual(hero.items.map((i) => i.tokens));
+    expect(decisions.map((d) => Number(d.score.toFixed(2)))).toEqual(
+      hero.items.map((i) => i.score),
+    );
   }
   const stored = [
     ...Object.entries(hero.answers).map(([budget, answers]) => ({
@@ -149,11 +152,69 @@ test("the press on the start page follows the handle and the keyboard", async ({
   await expect(total).toContainText("4,109");
 });
 
-test("the press closes by itself once and ends at the budget", async ({ page }) => {
+test("the press glides by itself until the visitor takes over", async ({ page }) => {
   await page.goto("/");
   const total = page.getByTestId("press-total");
-  await expect(total).toContainText("4,109");
   await expect(total).toContainText("1,998");
+  await total.scrollIntoViewIfNeeded();
+  // Follow the press on its way from 2,000 to 4,000: it must glide, not jump.
+  const places = await page.evaluate(async () => {
+    const seen = new Set<number>();
+    const end = performance.now() + 5000;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      const line = document.querySelector<HTMLElement>(".press-line");
+      seen.add(Number(line?.style.getPropertyValue("--place")));
+    }
+    return [...seen];
+  });
+  // A jump would be 2 places. How many more there are depends on how busy the computer is.
+  expect(places.length, "different places of the press").toBeGreaterThan(8);
+  await expect(total).toContainText("3,978");
+
+  await page.getByRole("slider", { name: "Token budget" }).focus();
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("button", { name: "Play the moving budget" })).toBeVisible();
+  await page.waitForTimeout(3500);
+  await expect(total).toContainText("1,000");
+});
+
+test("the six steps play by themselves until one is chosen", async ({ page }) => {
+  await page.goto("/");
+  const step = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
+  await step("normalize").scrollIntoViewIfNeeded();
+  await expect(step("count")).toHaveAttribute("aria-current", "step", { timeout: 10_000 });
+  await step("variants").click();
+  await expect(page.getByRole("button", { name: "Play the six steps" })).toBeVisible();
+  await page.waitForTimeout(5000);
+  await expect(step("variants")).toHaveAttribute("aria-current", "step");
+});
+
+test("everything shows up on the way down", { tag: "@phone" }, async ({ page }) => {
+  await page.goto("/");
+  const hidden = page.locator("[data-reveal]:not([data-shown])");
+  expect(await hidden.count()).toBeGreaterThan(5);
+  for (let i = 0; i < 60 && (await hidden.count()) > 0; i++) {
+    await page.evaluate(() => scrollBy(0, innerHeight * 0.6));
+    await page.waitForTimeout(80);
+  }
+  await expect(hidden).toHaveCount(0);
+  await expect(page.getByText("93%").first()).toBeVisible(); // the numbers have counted up
+});
+
+test("without JavaScript the whole page can still be read", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Put it on the anvil." })).toHaveCSS(
+    "opacity",
+    "1",
+  );
+  const faded = await page
+    .locator("[data-reveal]")
+    .evaluateAll((all) => all.filter((e) => getComputedStyle(e).opacity !== "1").length);
+  expect(faded).toBe(0);
+  await context.close();
 });
 
 test("the site is dark, and a chosen theme stays", async ({ page }) => {

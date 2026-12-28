@@ -30,11 +30,12 @@ async function answer(scenario, budget, strategy) {
   return { strategy, correct, tokens: prompt_tokens, text };
 }
 
-const reports = [];
+const builds = [];
 for (const budget of BUDGETS) {
-  reports.push((await ask("/assemble", { scenario_id: SCENARIO, budget })).report);
+  builds.push(await ask("/assemble", { scenario_id: SCENARIO, budget }));
 }
-const main = reports[BUDGETS.indexOf(BUDGET)];
+const reports = builds.map((build) => build.report);
+const { report: main, messages, tools } = builds[BUDGETS.indexOf(BUDGET)];
 const tool = main.decisions.find((d) => d.item_id === "issue_refund");
 const { query } = await ask(`/scenarios/${SCENARIO}`);
 
@@ -58,6 +59,28 @@ const nameOf = (d) => {
   return d.preview.length > 60 ? `${d.preview.slice(0, 59).trimEnd()}…` : d.preview;
 };
 
+/** The places of the kept items in the finished prompt: tools, system prompt, chat, question. */
+function finalOrder() {
+  const place = (section, id) =>
+    main.decisions.findIndex((d) => d.section === section && d.item_id === id);
+  const kept = (section) =>
+    main.decisions.flatMap((d, i) =>
+      d.section === section && d.decision !== "dropped" ? [i] : [],
+    );
+  // The documents are one message in the middle of the chat.
+  const at = messages.findIndex((m) => m.content?.startsWith("<document id="));
+  const docs = [...messages[at].content.matchAll(/<document id="([^"]+)"/g)].map(([, id]) => id);
+  const chat = kept("history");
+  return [
+    ...tools.map((t) => place("tools", t.function.name)),
+    ...kept("system"),
+    ...chat.slice(0, at - 1),
+    ...docs.map((id) => place("docs", id)),
+    ...chat.slice(at - 1),
+    ...kept("query"),
+  ];
+}
+
 const hero = {
   scenario: SCENARIO,
   budget: BUDGET,
@@ -74,7 +97,9 @@ const hero = {
     section: d.section,
     tokens: d.tokens_full,
     name: nameOf(d),
+    score: Number(d.score.toFixed(2)),
   })),
+  order: finalOrder(),
   // One run per budget. `kept` has one digit per item; `short` has the new size of shortened ones.
   runs: reports.map((report, i) => ({
     budget: BUDGETS[i],

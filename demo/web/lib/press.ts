@@ -6,6 +6,8 @@ export interface PressItem {
   section: Section;
   tokens: number;
   name: string;
+  /** How well it fits the question, from 0 to 1. */
+  score: number;
 }
 export interface PressRun {
   budget: number;

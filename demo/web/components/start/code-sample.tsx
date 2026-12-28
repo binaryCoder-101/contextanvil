@@ -63,9 +63,9 @@ function summary(): string {
 
 export function CodeSample() {
   return (
-    <div className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[1.1fr_1fr]">
+    <div className="surface spotlight grid overflow-hidden lg:grid-cols-[1fr_1.08fr]">
       <pre
-        className="overflow-x-auto p-6 font-mono text-sm leading-relaxed"
+        className="overflow-x-auto p-6 font-mono text-sm leading-relaxed sm:p-7"
         tabIndex={0}
         role="region"
         aria-label="Python code"
@@ -80,7 +80,7 @@ export function CodeSample() {
       </pre>
       <div className="border-t bg-foreground/3 max-lg:min-w-0 lg:border-t-0 lg:border-l">
         <pre
-          className="overflow-x-auto p-6 font-mono text-sm leading-relaxed text-muted-foreground"
+          className="h-full overflow-x-auto p-6 font-mono text-[0.8125rem] leading-relaxed text-muted-foreground sm:p-7"
           tabIndex={0}
           role="region"
           aria-label="Output"
