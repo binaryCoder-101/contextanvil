@@ -65,7 +65,7 @@ export function Playground() {
 
   return (
     <div className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
+      <h1 className="display text-4xl">Playground</h1>
       <p className="mt-1 max-w-prose text-muted-foreground">
         Move the budget and see which parts of the prompt stay, and whether the model still answers
         correctly.
@@ -90,7 +90,7 @@ export function Playground() {
         className="mt-6 gap-6 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)_21rem] xl:grid-rows-[auto_1fr] xl:gap-8"
       >
         {/* Outside the tabs, so that on a phone the cards are in view while the slider moves. */}
-        <div className="border-b bg-background py-3 text-sm max-xl:sticky max-xl:top-0 max-xl:z-10 xl:border-0 xl:p-0">
+        <div className="border-b bg-background py-3 text-sm max-xl:sticky max-xl:top-0 max-xl:z-10 sm:max-xl:top-12 xl:border-0 xl:p-0">
           <BudgetSlider budget={budget} onChange={setBudget} />
         </div>
         <TabsList className="w-full xl:hidden">

@@ -87,9 +87,9 @@ All notable changes to this project are documented here. The format follows
 - Milestone 8: the backend of the demo ([demo/api](demo/api/README.md)), a FastAPI server with four
   scenarios, stored and live answers, limits on size, rate and spending, and a Docker image. The
   stored answers come from `gpt-4o-mini`.
-- Milestone 9: the website of the demo ([demo/web](demo/web/README.md)), built with Next.js: a playground
-  where cards move between "Kept", "Compressed" and "Dropped" as the budget changes, the benchmark
-  charts, and an explanation of the six steps.
+- Milestone 9: the website of the demo ([demo/web](demo/web/README.md)), built with Next.js: a start page
+  with a token budget to drag, a playground where cards move between "Kept", "Compressed" and "Dropped",
+  the benchmark charts, and an explanation of the six steps.
 
 ### Changed
 - Loaded models are shared by all assemblers of a program.

@@ -5,19 +5,13 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Runs before the first paint (see app/layout.tsx), so the page never flashes in the wrong colors.
- * Without a choice of the visitor, the page follows the system, also when that changes later.
+ * The site is dark unless the visitor has chosen light before.
  */
 export const THEME_SCRIPT = `(() => {
-  const system = matchMedia("(prefers-color-scheme: dark)");
-  const apply = () => {
-    let chosen = null;
-    try { chosen = localStorage.getItem("theme"); } catch {}
-    const dark = chosen ? chosen === "dark" : system.matches;
-    document.documentElement.classList.toggle("dark", dark);
-    document.documentElement.style.colorScheme = dark ? "dark" : "light";
-  };
-  apply();
-  system.addEventListener("change", apply);
+  let light = false;
+  try { light = localStorage.getItem("theme") === "light"; } catch {}
+  document.documentElement.classList.toggle("dark", !light);
+  document.documentElement.style.colorScheme = light ? "light" : "dark";
 })()`;
 
 function toggleTheme() {

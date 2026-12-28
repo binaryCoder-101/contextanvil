@@ -9,7 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-heading: var(--font-archivo);
+  --color-hot: var(--hot);
   --color-brand: var(--brand);
   --color-good: var(--good);
   --color-critical: var(--critical);
@@ -60,6 +61,9 @@
   --radius: 0.625rem;
   /* The ember of the anvil. Dark enough for text on white. */
   --brand: #c2410c;
+  /* The press and its sparks: metal just out of the fire. */
+  --hot: #ff8a3d;
+  --spark: #ea580c;
   /* Right and wrong, always next to an icon and a word. */
   --good: #15803d;
   --critical: #b91c1c;
@@ -76,25 +80,28 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Cold steel: grays with a little blue, so that the ember is the only warm color. */
+  --background: #0a0c0f;
+  --foreground: #eef1f4;
+  --card: #11151a;
+  --card-foreground: #eef1f4;
+  --popover: #161b21;
+  --popover-foreground: #eef1f4;
+  --primary: #eef1f4;
+  --primary-foreground: #0a0c0f;
+  --secondary: #1c222a;
+  --secondary-foreground: #eef1f4;
+  --muted: #1c222a;
+  --muted-foreground: #9aa5b1;
+  --accent: #1c222a;
+  --accent-foreground: #eef1f4;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --brand: #fb923c;
+  --border: rgb(203 220 240 / 13%);
+  --input: rgb(203 220 240 / 18%);
+  --ring: #7d8996;
+  --brand: #ff8a3d;
+  --hot: #ff9d52;
+  --spark: #ffc48a;
   --good: #4ade80;
   --critical: #f87171;
   --section-system: #338ced;
@@ -119,15 +126,50 @@
   }
 }
 
-/* Hero: the prompt's items appear, then those that do not fit fade out. */
-@keyframes item-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.16;
-    transform: scale(0.7);
-  }
+/* Headlines: wide and heavy, like letters stamped into metal. */
+@utility display {
+  font-family: var(--font-archivo), sans-serif;
+  font-stretch: 116%;
+  font-weight: 780;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+/* The glow of the fire behind the start page. */
+.forge {
+  background: radial-gradient(
+    60rem 26rem at 78% -6rem,
+    color-mix(in oklab, var(--hot) 20%, transparent),
+    transparent 70%
+  );
+}
+
+/* The invisible slider over the bar. Only its handle takes the pointer; the rest shows names. */
+.press-input {
+  appearance: none;
+  background: none;
+  pointer-events: none;
+  outline: none;
+  touch-action: pan-y;
+}
+.press-input::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 116px;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+.press-input::-moz-range-thumb {
+  width: 28px;
+  height: 116px;
+  border: 0;
+  background: none;
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+.press-line:has(+ .press-input:focus-visible) .press-handle {
+  outline: 3px solid var(--foreground);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -648,8 +648,8 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 
 ## Milestone 9: Demo website
 
-154. **The start page shows a real run,** not the sample figures of the plan: the support example at 2,000 tokens.
-     `scripts/make-hero.mjs` writes the numbers, and the end-to-end test compares them with the API.
+154. **The start page shows real runs,** not the sample figures of the plan: the support example at 56 budgets, and
+     the stored answers. `scripts/make-hero.mjs` writes them, and the end-to-end test compares all of them with the API.
 155. **The install command points to GitHub** until the package is on PyPI. It is one constant in `lib/links.ts`.
 156. **No Cache Components.** The project template switches this Next.js mode on. It is for pages that mix fixed
      and changing parts; every page here is fixed, and the chart library does not work with it.
@@ -669,6 +669,12 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 163. **Prices are shown per 1,000 requests.** A single prompt costs about 0.0003 dollars, which nobody can compare.
 164. **The end-to-end test uses the real API without a key,** not a pretend one, so it also notices when the two
      no longer fit together. The API is started with an empty key, so no test can spend money.
+165. **On the start page, the prompt is a bar and the budget a press to drag.** Its first version, a grid of small
+     squares, showed one result and not what the budget does. The runs are part of the page, so it works while the
+     API is asleep. Below 2,000 tokens our own answer is wrong, and the page shows that as well.
+166. **The press is drawn on a canvas.** 134 page elements that move at once are slow on a phone and count as layout
+     shifts. Because a canvas can't be read aloud, the slider on top of it is a real one, with the numbers as text.
+167. **The site is dark until a visitor chooses light.** Before, it followed the system.
 
 ### Known limitations
 

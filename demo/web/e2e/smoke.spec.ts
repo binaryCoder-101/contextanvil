@@ -81,28 +81,83 @@ test("your own prompt is built", { tag: "@phone" }, async ({ page, isMobile }) =
   await expect(page.getByRole("button", { name: "Run live" })).toBeVisible();
 });
 
-test("the numbers on the start page are what the API really returns", async ({ page, request }) => {
-  const response = await request.post(`${API}/assemble`, {
-    data: { scenario_id: hero.scenario, budget: hero.budget },
-  });
-  const { report } = await response.json();
-  expect([report.tokens_before, report.tokens_after]).toEqual([hero.before, hero.after]);
-  expect(
-    report.decisions.map((d: { section: string; decision: string }) => ({
-      section: d.section,
-      kept: d.decision !== "dropped",
+test("the numbers on the start page are what the API really returns", async ({ request }) => {
+  type Decision = { decision: string; tokens_full: number; tokens_final: number };
+  for (const run of hero.runs) {
+    const response = await request.post(`${API}/assemble`, {
+      data: { scenario_id: hero.scenario, budget: run.budget },
+    });
+    const { report } = await response.json();
+    const decisions = report.decisions as Decision[];
+    const kept = decisions.map((d) => (d.decision === "dropped" ? 0 : 1)).join("");
+    const short = decisions.flatMap((d, i) =>
+      ["dropped", "full"].includes(d.decision) ? [] : [[i, d.tokens_final]],
+    );
+    expect({ budget: run.budget, after: report.tokens_after, kept, short }).toEqual({
+      budget: run.budget,
+      after: run.after,
+      kept: run.kept,
+      short: Object.entries(run.short).map(([i, tokens]) => [Number(i), tokens]),
+    });
+    expect(decisions.map((d) => d.tokens_full)).toEqual(hero.items.map((i) => i.tokens));
+  }
+  const stored = [
+    ...Object.entries(hero.answers).map(([budget, answers]) => ({
+      id: hero.scenario,
+      budget,
+      answers,
     })),
-  ).toEqual(hero.items);
-  const answer = await request.get(
-    `${API}/answers?scenario_id=${hero.scenario}&budget=${hero.budget}&strategy=contextanvil`,
-  );
-  expect(await answer.json()).toMatchObject({ correct: true, model: "gpt-4o-mini" });
-  await page.goto("/");
-  await expect(page.getByText(/1,998 after/)).toBeAttached();
+    ...hero.examples.map(({ id, answers }) => ({ id, budget: String(hero.budget), answers })),
+  ];
+  for (const { id, budget, answers } of stored) {
+    for (const { strategy, correct, tokens, text } of answers) {
+      const query = new URLSearchParams({ scenario_id: id, budget, strategy });
+      const answer = await (await request.get(`${API}/answers?${query}`)).json();
+      expect(answer).toMatchObject({
+        correct,
+        prompt_tokens: tokens,
+        answer: text,
+        model: "gpt-4o-mini",
+      });
+    }
+  }
 });
 
-test("the chosen theme stays, and the system's is used until then", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
+test("the press on the start page follows the handle and the keyboard", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // no opening, so the numbers stand still
+  await page.goto("/");
+  const total = page.getByTestId("press-total");
+  const own = page.getByTestId("press-answers").getByRole("listitem").first();
+  await expect(total).toContainText("1,998");
+  await expect(own).toContainText("Correct");
+
+  const slider = page.getByRole("slider", { name: "Token budget" });
+  const box = await slider.boundingBox();
+  if (!box) throw new Error("The slider is not on the page");
+  const [min, max] = [hero.runs[0]?.budget ?? 0, hero.runs.at(-1)?.budget ?? 0];
+  const x = (budget: number) => box.x + 14 + ((budget - min) / (max - min)) * (box.width - 28);
+  await page.mouse.move(x(2000), box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x(1000) - 5, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(total).toContainText("1,000");
+  await expect(own).toContainText("Wrong");
+
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^1,100 tokens/);
+  await page.keyboard.press("End");
+  await expect(total).toContainText("4,109");
+});
+
+test("the press closes by itself once and ends at the budget", async ({ page }) => {
+  await page.goto("/");
+  const total = page.getByTestId("press-total");
+  await expect(total).toContainText("4,109");
+  await expect(total).toContainText("1,998");
+});
+
+test("the site is dark, and a chosen theme stays", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.getByRole("button", { name: "Switch light and dark" }).click();

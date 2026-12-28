@@ -28,7 +28,8 @@ change it, copy `.env.example` to `.env.local`. The API must allow the site's ad
 | `components/ui/`         | Building blocks from [shadcn/ui](https://ui.shadcn.com), lightly changed                  |
 | `lib/`                   | Everything without a user interface: API client, budget steps, sorting into columns, diff |
 | `lib/api-types.ts`       | Made from the API's description by `npm run types`. Do not edit                           |
-| `lib/hero.json`          | The run on the start page, written by `node scripts/make-hero.mjs`                        |
+| `components/start/`      | The start page. `press.tsx` is the budget to drag, `press-canvas.ts` draws it             |
+| `lib/hero.json`          | The recorded runs and answers on the start page, written by `node scripts/make-hero.mjs`  |
 | `public/data/`           | The benchmark results, copied from `benchmarks/results/` before each build                |
 
 ## Checks
@@ -54,8 +55,8 @@ at least 90 for performance and 95 for accessibility.
 | `/` (desktop)           | 100         | 100           | 100            | 100 |
 | `/playground` (desktop) | 100         | 100           | 100            | 100 |
 
-Three runs each, all with the same result. `/benchmarks` and `/how-it-works` have 100 for accessibility,
-and so do all four pages in dark mode. On a simulated phone, `/` and `/playground` have 100 for
-performance and accessibility.
+Three runs each, all with the same result. `/benchmarks` and `/how-it-works` have 100 for accessibility.
+On a simulated phone, `/` and `/playground` have 100 for performance and accessibility. Lighthouse sees
+the dark theme; axe, the checker inside it, also finds no problem on any page in the light one.
 
 Scores on the real site will be lower, because a local server answers without any delay.

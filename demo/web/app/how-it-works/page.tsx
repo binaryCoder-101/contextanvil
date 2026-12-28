@@ -109,7 +109,7 @@ const DOCS = [
 export default function HowItWorksPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">How it works</h1>
+      <h1 className="display text-4xl sm:text-6xl">How it works</h1>
       <p className="mt-4 max-w-prose text-lg text-muted-foreground">
         Each prompt goes through six steps, in well under a tenth of a second for all the examples
         here. Open a step to read more.

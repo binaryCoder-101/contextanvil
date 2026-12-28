@@ -4,9 +4,10 @@ import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
+/** It stays in view while scrolling, except on a phone, where it would take too much room. */
 export function SiteHeader() {
   return (
-    <header className="border-b">
+    <header className="z-40 sm:sticky sm:top-0 border-b bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-4 px-4 py-2 sm:px-6">
         <Link href="/" className="flex items-center gap-2 rounded-md py-1 font-semibold">
           <Logo className="h-4 w-6" />

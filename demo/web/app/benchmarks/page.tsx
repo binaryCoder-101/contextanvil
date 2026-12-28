@@ -19,7 +19,7 @@ export default function BenchmarksPage() {
   const ablations = ablationTable(parseResults(ablationData));
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Benchmarks</h1>
+      <h1 className="display text-4xl sm:text-6xl">Benchmarks</h1>
       <p className="mt-4 max-w-prose text-lg text-muted-foreground">
         A smaller prompt is only useful if the answers stay right. Here the same questions go to{" "}
         <span className="whitespace-nowrap">{results.model}</span> with prompts built in four ways,
