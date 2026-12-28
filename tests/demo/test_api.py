@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 from typing import Any
 
@@ -24,6 +25,12 @@ async def test_health() -> None:
         "version": contextanvil.__version__,
         "models_loaded": True,
     }
+
+
+async def test_loaded_libraries_do_not_cause_pauses() -> None:
+    async with running():
+        assert gc.get_freeze_count() > 0
+    assert gc.get_freeze_count() == 0
 
 
 async def test_scenarios_list_and_details() -> None:

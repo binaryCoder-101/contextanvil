@@ -7,6 +7,7 @@ Then open http://localhost:8000/docs. Settings are environment variables; see ``
 
 from __future__ import annotations
 
+import gc
 import importlib
 import logging
 import threading
@@ -302,8 +303,14 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         app.state.demo = build_state()
+        # Python regularly stops everything to look for unused objects. With all the model
+        # libraries loaded that took 100 to 550 ms, in the middle of a visitor's request. What
+        # exists now stays until the end anyway, so it is left out of that search.
+        gc.collect()
+        gc.freeze()
         logger.info("ready")
         yield
+        gc.unfreeze()
 
     app = FastAPI(
         title="ContextAnvil demo API",

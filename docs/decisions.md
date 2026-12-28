@@ -634,6 +634,9 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 152. **A reranker that was downloaded once is used without asking Hugging Face for a newer one.** The demo
      server once hung for over a minute on that question. It also keeps the scores the same. To get a newer
      version, delete the model from the Hugging Face cache.
+153. **The demo server calls `gc.freeze()` when it is ready.** Python's garbage collector regularly checks every
+     object, and the loaded model libraries have very many. That stopped the server for 100 ms, once for 550,
+     and the result shown to visitors said "assembled in 553 ms". Afterwards a full check takes under 1 ms.
 
 ### Known limitations
 
