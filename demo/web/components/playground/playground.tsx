@@ -64,18 +64,15 @@ export function Playground() {
   });
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6">
-      <h1 className="display text-4xl">Playground</h1>
-      <p className="mt-1 max-w-prose text-muted-foreground">
+    <div className="mx-auto max-w-screen-2xl px-4 pt-10 pb-6 sm:px-6">
+      <h1 className="display text-4xl sm:text-5xl">Playground</h1>
+      <p className="mt-3 max-w-prose text-lg text-pretty text-muted-foreground">
         Move the budget and see which parts of the prompt stay, and whether the model still answers
         correctly.
       </p>
       {health.isWakingUp && (
-        <p
-          role="status"
-          className="mt-4 flex items-center gap-2 rounded-lg border bg-muted/50 p-3 text-sm"
-        >
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+        <p role="status" className="mt-4 flex items-center gap-2 surface p-3.5 text-sm">
+          <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden="true" />
           Waking up the demo server… It sleeps when nobody uses it, and needs up to a minute.
         </p>
       )}
@@ -87,13 +84,13 @@ export function Playground() {
       <Tabs
         value={tab}
         onValueChange={setTab}
-        className="mt-6 gap-6 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)_21rem] xl:grid-rows-[auto_1fr] xl:gap-8"
+        className="mt-8 gap-6 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)_21rem] xl:grid-rows-[auto_1fr] xl:gap-8"
       >
         {/* Outside the tabs, so that on a phone the cards are in view while the slider moves. */}
-        <div className="border-b bg-background py-3 text-sm max-xl:sticky max-xl:top-0 max-xl:z-10 sm:max-xl:top-12 xl:border-0 xl:p-0">
+        <div className="surface p-4 text-sm max-xl:sticky max-xl:top-2 max-xl:z-10 sm:max-xl:top-19">
           <BudgetSlider budget={budget} onChange={setBudget} />
         </div>
-        <TabsList className="w-full xl:hidden">
+        <TabsList className="h-10! w-full rounded-full p-1 xl:hidden *:rounded-full">
           <TabsTrigger value="input">Input</TabsTrigger>
           <TabsTrigger value="decisions">Decisions</TabsTrigger>
           <TabsTrigger value="answers">Answers</TabsTrigger>

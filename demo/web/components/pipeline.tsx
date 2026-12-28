@@ -21,7 +21,7 @@ export function Pipeline({ steps }: { steps: Step[] }) {
         <AccordionItem key={name} value={name} className="relative pl-13 not-last:border-b-0">
           <span
             aria-hidden="true"
-            className="absolute top-3 left-0 grid size-8 place-items-center rounded-full border bg-background font-mono text-sm text-brand"
+            className="absolute top-3 left-0 grid size-8 place-items-center rounded-full border bg-card font-mono text-sm text-brand"
           >
             {i + 1}
           </span>

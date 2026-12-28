@@ -17,13 +17,13 @@ export function BudgetBar({ report }: { report: Report }) {
       <div
         role="img"
         aria-label={`${formatTokens(after)} of ${formatTokens(budget)} tokens are used`}
-        className="flex h-6 overflow-hidden rounded-md bg-muted"
+        className="flex h-8 overflow-hidden rounded-lg bg-foreground/6"
       >
         {rows.map(({ section, color, stats }) => (
           <div
             key={section}
             data-testid={`bar-${section}`}
-            className="border-background transition-[width] duration-300 not-first:border-l-2"
+            className="border-card transition-[width] duration-500 ease-out not-first:border-l-2"
             style={{
               width: share(stats.after),
               background: color,
@@ -33,7 +33,7 @@ export function BudgetBar({ report }: { report: Report }) {
           />
         ))}
         <div
-          className="border-l-2 border-background bg-muted-foreground/60 transition-[width] duration-300"
+          className="border-l-2 border-card bg-muted-foreground/60 transition-[width] duration-500 ease-out"
           style={{ width: share(overhead), minWidth: overhead ? 5 : 0 }}
         />
       </div>

@@ -42,7 +42,7 @@ export function InputPanel(props: Props) {
               {scenarios.data?.map((s) => (
                 <label
                   key={s.id}
-                  className="block cursor-pointer rounded-lg border p-3 transition-colors hover:bg-muted/50 has-checked:border-brand has-checked:bg-brand/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                  className="block cursor-pointer rounded-xl border bg-card p-3.5 transition-colors duration-300 hover:border-foreground/25 has-checked:border-brand/60 has-checked:bg-brand/7 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                 >
                   <input
                     type="radio"

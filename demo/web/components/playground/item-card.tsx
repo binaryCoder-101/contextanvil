@@ -33,7 +33,7 @@ export const ItemCard = memo(function ItemCard({ item, onOpen }: Props) {
           <button
             type="button"
             onClick={() => onOpen(item.key)}
-            className="block w-full rounded-md border bg-card px-2.5 pt-1.5 pb-2 text-left text-xs transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="block w-full rounded-lg border bg-card px-3 pt-2 pb-2.5 text-left text-xs transition-colors duration-300 outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span className="flex items-center gap-2">
               <Icon className="size-3.5 shrink-0" style={{ color }} aria-hidden="true" />

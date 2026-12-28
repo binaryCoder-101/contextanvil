@@ -108,23 +108,23 @@ const DOCS = [
 
 export default function HowItWorksPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-3xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
       <h1 className="display text-4xl sm:text-6xl">How it works</h1>
-      <p className="mt-4 max-w-prose text-lg text-muted-foreground">
+      <p className="mt-5 max-w-prose text-lg text-pretty text-muted-foreground">
         Each prompt goes through six steps, in well under a tenth of a second for all the examples
         here. Open a step to read more.
       </p>
-      <section aria-labelledby="steps" className="mt-10">
+      <section aria-labelledby="steps" className="surface mt-10 px-5 py-3 sm:px-7 sm:py-4">
         <h2 id="steps" className="sr-only">
           The six steps
         </h2>
         <Pipeline steps={STEPS} />
       </section>
-      <section aria-labelledby="more" className="mt-10 border-t pt-8">
-        <h2 id="more" className="text-xl font-semibold">
+      <section aria-labelledby="more" data-reveal="" className="mt-16">
+        <h2 id="more" className="display text-2xl sm:text-3xl">
           Read on
         </h2>
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-4 space-y-2">
           {DOCS.map(({ path, label }) => (
             <li key={path}>
               <a href={docUrl(path)} className="underline underline-offset-4 hover:text-brand">

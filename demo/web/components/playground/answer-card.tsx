@@ -28,7 +28,7 @@ export function AnswerCard(props: Props) {
     <article
       aria-label={label}
       data-strategy={strategy}
-      className={`rounded-lg border p-3 ${strategy === "contextanvil" ? "border-brand" : ""}`}
+      className={`surface p-4 ${strategy === "contextanvil" ? "border-brand/50" : ""}`}
     >
       <h3 className="flex items-center justify-between gap-2 font-medium">
         {label}

@@ -48,8 +48,10 @@ export function DecisionPanel({ result, input }: Props) {
   const opened = items.find((i) => i.key === openKey);
   return (
     <div className="space-y-6">
-      <Totals output={output} items={items} />
-      <BudgetBar report={report} />
+      <div className="surface space-y-5 p-5 sm:p-6">
+        <Totals output={output} items={items} />
+        <BudgetBar report={report} />
+      </div>
       {report.warnings.length > 0 && (
         <ul className="list-disc pl-5 text-sm text-muted-foreground">
           {report.warnings.map((warning) => (
@@ -63,6 +65,7 @@ export function DecisionPanel({ result, input }: Props) {
             key={s ?? "all"}
             variant={shown === s ? "default" : "outline"}
             size="sm"
+            className="rounded-full px-3"
             aria-pressed={shown === s}
             onClick={() => setSection(s)}
           >
@@ -116,7 +119,7 @@ function Totals({ output, items }: { output: AssembleResponse; items: Item[] }) 
   return (
     <div>
       <p className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
-        <span className="text-3xl font-semibold tracking-tight" data-testid="totals">
+        <span className="display text-4xl" data-testid="totals">
           <span className="font-normal text-muted-foreground">
             {formatTokens(before)}
             <To />

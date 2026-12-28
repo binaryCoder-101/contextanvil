@@ -21,7 +21,13 @@ export function CopyButton({ text }: { text: string }) {
 
   return (
     <>
-      <Button variant="ghost" size="icon" onClick={copy} aria-label="Copy the install command">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="rounded-full"
+        onClick={copy}
+        aria-label="Copy the install command"
+      >
         {copied ? <Check /> : <Copy />}
       </Button>
       <span role="status" className="sr-only">

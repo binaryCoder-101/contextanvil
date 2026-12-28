@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GlidePill } from "./glide-pill";
 
 const PAGES = [
   { href: "/playground", label: "Playground" },
@@ -11,14 +12,19 @@ const PAGES = [
 
 export function NavLinks() {
   const path = usePathname();
-  return PAGES.map(({ href, label }) => (
-    <Link
-      key={href}
-      href={href}
-      aria-current={path === href ? "page" : undefined}
-      className="rounded-md px-2 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground sm:px-3"
-    >
-      {label}
-    </Link>
-  ));
+  return (
+    <>
+      {PAGES.map(({ href, label }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={path === href ? "page" : undefined}
+          className="rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors duration-300 hover:text-foreground aria-[current=page]:text-foreground sm:px-3.5"
+        >
+          {label}
+        </Link>
+      ))}
+      <GlidePill chosen={path} className="rounded-full bg-foreground/8" />
+    </>
+  );
 }

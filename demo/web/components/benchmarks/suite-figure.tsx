@@ -11,8 +11,8 @@ export function SuiteFigure({ chart }: { chart: SuiteChart }) {
   const own = first.contextanvil;
   const sameLine = points.every((p) => p.topk.accuracy === p.truncate.accuracy);
   return (
-    <figure className="min-w-0">
-      <h3 className="font-semibold">{info.label}</h3>
+    <figure data-reveal="" className="surface spotlight min-w-0 p-5 sm:p-7">
+      <h3 className="text-lg font-semibold tracking-tight">{info.label}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
         {info.description} {formatTokens(questions)} questions.
       </p>
