@@ -1,0 +1,172 @@
+import { vi } from "vitest";
+import type { AssembleResponse, ItemDecision, Scenario, ScenarioSummary } from "@/lib/api";
+
+export const scenario: Scenario = {
+  id: "support-bot",
+  title: "Customer support",
+  description: "A customer wants a refund.",
+  source: "test",
+  system: "Be brief.",
+  history: [
+    { role: "user", content: "Hi there" },
+    { role: "assistant", content: "Hello, how can I help?" },
+  ],
+  docs: [
+    { id: "refunds", text: "Refunds take five days and go back to your card." },
+    { id: "hours", text: "We are open from ten to seven." },
+  ],
+  tools: [
+    {
+      type: "function",
+      function: { name: "issue_refund", description: "Refund it. Card only.", parameters: {} },
+    },
+  ],
+  query: "Please refund my lamp.",
+  expected: { tool_name: "issue_refund", arguments: { order: ["7781"], note: ["fast", ""] } },
+  evidence: [],
+  history_summary: null,
+};
+
+export const summary: ScenarioSummary = {
+  id: scenario.id,
+  title: scenario.title,
+  description: scenario.description,
+  counts: { history: 2, docs: 2, tools: 1 },
+  tokens_full: 90,
+};
+
+type Row = Pick<ItemDecision, "item_id" | "section" | "decision" | "score"> & Partial<ItemDecision>;
+
+const decision = (row: Row): ItemDecision => ({
+  tokens_full: 10,
+  tokens_final: row.decision === "dropped" ? 0 : 10,
+  reason: `reason for ${row.item_id}`,
+  preview: row.item_id,
+  ...row,
+});
+
+export function assembled(hours: ItemDecision["decision"] = "dropped"): AssembleResponse {
+  const section = (before: number, after: number) => ({
+    before,
+    after,
+    min: 0,
+    max: null,
+    required: null,
+    optional: null,
+  });
+  return {
+    report: {
+      model: "gpt-4o-mini",
+      tokenizer: "tiktoken",
+      config_hash: "abc",
+      budget_total: 2256,
+      budget_available: 2000,
+      budget_effective: 2000,
+      tokens_before: 90,
+      tokens_after: 60,
+      tokens_saved: 30,
+      tokens_overhead: 3,
+      per_section: {
+        system: section(10, 10),
+        history: section(20, 10),
+        docs: section(20, 17),
+        tools: section(20, 10),
+        query: section(10, 10),
+      },
+      decisions: [
+        decision({ item_id: "sys", section: "system", decision: "full", score: 1 }),
+        decision({
+          item_id: "h1",
+          section: "history",
+          decision: "dropped",
+          score: 0.1,
+          preview: "Hi there",
+        }),
+        decision({
+          item_id: "h2",
+          section: "history",
+          decision: "full",
+          score: 0.8,
+          preview: "Hello, how can I help?",
+        }),
+        decision({
+          item_id: "refunds",
+          section: "docs",
+          decision: "truncated",
+          score: 0.9,
+          tokens_final: 7,
+        }),
+        decision({ item_id: "hours", section: "docs", decision: hours, score: 0.2 }),
+        decision({
+          item_id: "issue_refund",
+          section: "tools",
+          decision: "minified",
+          score: 1,
+          tokens_final: 6,
+        }),
+        decision({ item_id: "q", section: "query", decision: "full", score: 1 }),
+      ],
+      timings: [
+        { stage: "normalize", ms: 1.5 },
+        { stage: "allocate", ms: 2 },
+      ],
+      warnings: [],
+      route: null,
+    },
+    messages: [
+      { role: "system", content: "Be brief." },
+      {
+        role: "user",
+        content: '<document id="refunds">\nRefunds take\n[...]\nyour card.\n</document>',
+      },
+      { role: "assistant", content: "Hello, how can I help?" },
+      { role: "user", content: "Please refund my lamp." },
+    ],
+    tools: [
+      {
+        type: "function",
+        function: { name: "issue_refund", description: "Refund it.", parameters: {} },
+      },
+    ],
+  };
+}
+
+export const json = (body: unknown, init?: ResponseInit) =>
+  new Response(JSON.stringify(body), {
+    headers: { "Content-Type": "application/json" },
+    ...init,
+  });
+
+type Handler = (url: URL, body: unknown) => Response | Promise<Response>;
+
+/** Stands in for the demo API. A route that is not given answers like the working server. */
+export function fakeApi(routes: Record<string, Handler> = {}) {
+  const defaults: Record<string, Handler> = {
+    "/health": () => json({ status: "ok", version: "0", models_loaded: true }),
+    "/scenarios": () => json([summary]),
+    "/scenarios/support-bot": () => json(scenario),
+    "/assemble": () => json(assembled()),
+    "/answers": (url) =>
+      json({
+        answer: `answer of ${url.searchParams.get("strategy")}`,
+        correct: url.searchParams.get("strategy") === "contextanvil",
+        prompt_tokens: 60,
+        cost_usd: 0.0003,
+        latency_ms: 1400,
+        budget_step: 2000,
+        model: "gpt-4o-mini",
+        placeholder: false,
+      }),
+  };
+  const calls: { path: string; body: unknown; headers: Headers }[] = [];
+  const fake = vi.fn(async (input: string, init?: RequestInit) => {
+    const url = new URL(input);
+    const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    calls.push({ path: url.pathname, body, headers: new Headers(init?.headers) });
+    const handler = routes[url.pathname] ?? defaults[url.pathname];
+    if (!handler) throw new Error(`unexpected request: ${url.pathname}`);
+    return handler(url, body);
+  });
+  vi.stubGlobal("fetch", fake);
+  return { calls, to: (path: string) => calls.filter((c) => c.path === path) };
+}
