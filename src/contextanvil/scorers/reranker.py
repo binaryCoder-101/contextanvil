@@ -33,12 +33,19 @@ _FEATURE = "The reranker"
 
 
 def _model_file(model_name: str, filename: str) -> str:
-    """A file of a model: from a local folder, or downloaded once from Hugging Face."""
+    """A file of a model: from a local folder, or downloaded once from Hugging Face.
+
+    A file that was downloaded before is used without asking Hugging Face for a newer one. That
+    question can hang for minutes on a bad connection, and a new model would change the scores.
+    """
     folder = Path(model_name)
     if folder.is_dir():
         return str(folder / filename)
     hub: Any = importlib.import_module("huggingface_hub")
-    return str(hub.hf_hub_download(model_name, filename))
+    try:
+        return str(hub.hf_hub_download(model_name, filename, local_files_only=True))
+    except FileNotFoundError:  # not downloaded yet
+        return str(hub.hf_hub_download(model_name, filename))
 
 
 def load_onnx_reranker(model_name: str) -> PairModel:

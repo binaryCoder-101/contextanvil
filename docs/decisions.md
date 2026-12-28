@@ -631,6 +631,9 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 150. **Budget steps snap by ratio,** because they double: 5,000 goes to 4,000 and 6,000 to 8,000.
 151. **The image has no PyTorch.** The reranker runs with ONNX Runtime. Tool search uses BM25, because embeddings
      would need PyTorch and were not better in the benchmarks.
+152. **A reranker that was downloaded once is used without asking Hugging Face for a newer one.** The demo
+     server once hung for over a minute on that question. It also keeps the scores the same. To get a newer
+     version, delete the model from the Hugging Face cache.
 
 ### Known limitations
 

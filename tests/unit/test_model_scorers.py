@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 import time
 from collections.abc import Sequence
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -158,6 +160,24 @@ def test_reranker_keeps_the_ranking_of_very_low_scores() -> None:
 def test_reranker_rejects_a_broken_model(bad: list[float]) -> None:
     with pytest.raises(ValueError):
         RerankerScorer(lambda q, texts: bad).score(QUERY, DOCS)
+
+
+@pytest.mark.parametrize("downloaded", [True, False])
+def test_a_downloaded_model_file_is_used_without_the_network(
+    monkeypatch: pytest.MonkeyPatch, downloaded: bool
+) -> None:
+    asked: list[str] = []
+
+    def hf_hub_download(repo: str, name: str, local_files_only: bool = False) -> str:
+        asked.append("disk" if local_files_only else "network")
+        if local_files_only and not downloaded:
+            raise FileNotFoundError(name)
+        return f"/cache/{repo}/{name}"
+
+    hub = SimpleNamespace(hf_hub_download=hf_hub_download)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", hub)
+    assert reranker._model_file("org/m", "tokenizer.json") == "/cache/org/m/tokenizer.json"
+    assert asked == (["disk"] if downloaded else ["disk", "network"])
 
 
 def test_auto_backend_uses_torch_when_there_is_no_onnx_file(

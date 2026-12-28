@@ -106,6 +106,8 @@ All notable changes to this project are documented here. The format follows
 - `system=["text"]` is now a modular prompt; before, it raised `InputError`.
 
 ### Fixed
+- The reranker no longer contacts Hugging Face once its model is downloaded. On a bad connection,
+  loading it could hang for over a minute.
 - Default budgets used wrong context windows for several models, e.g. `gpt-4-32k`,
   `gpt-4-1106-preview` and `gpt-4-0125-preview` (were 8,192), `o1-mini`, `gpt-5-chat-latest`,
   `gpt-5.4` and current Claude models.
