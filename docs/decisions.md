@@ -637,7 +637,7 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 
 ### Known limitations
 
-- `answers.parquet` holds placeholders until a human runs `make demo-answers`.
+- Each stored answer was asked for once. The scenarios are examples, not measurements.
 - The rate limits start again at every restart and would not be shared between several containers.
 - Live prices ignore the provider's discount for cached prompts, so they can be slightly too high.
 - With more than 128 tools, `full` gets an error instead of an answer, because OpenAI refuses the request.

@@ -86,7 +86,7 @@ All notable changes to this project are documented here. The format follows
   variables, so its own spans belong to the right trace.
 - Milestone 8: the backend of the demo ([demo/api](demo/api/README.md)), a FastAPI server with four
   scenarios, stored and live answers, limits on size, rate and spending, and a Docker image. The
-  stored answers are placeholders until a real model has been asked.
+  stored answers come from `gpt-4o-mini`.
 
 ### Changed
 - Loaded models are shared by all assemblers of a program.

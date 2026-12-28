@@ -43,8 +43,8 @@ works, not measurements: for those, see the [benchmark results](../../benchmarks
 
 `answers.parquet` has one answer per scenario, strategy and budget step (1,000 to 32,000 tokens).
 
-> **The file currently holds placeholders.** No model was asked: each one is right exactly when the needed
-> information is in the prompt. The API marks them with `"placeholder": true`.
+They come from `gpt-4o-mini`, asked once on 2026-12-28. With `--fake-llm` the file gets free placeholders
+instead, which the API marks with `"placeholder": true`.
 
 `make demo-answers` asks the real model. It shows the price first (about 2 cents with `gpt-4o-mini`) and
 waits for a yes. Run it again when a scenario or the library's selection changes; a test notices that.
