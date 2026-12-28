@@ -1,5 +1,5 @@
 .PHONY: sync lint test test-props bench-fake bench-smoke bench bench-report \
-	demo-api demo-image demo-smoke demo-openapi demo-answers demo-web
+	demo-api demo-image demo-smoke demo-openapi demo-answers demo-web demo-web-check
 
 sync:
 	uv sync --all-extras --group bench --group demo
@@ -54,5 +54,10 @@ demo-openapi:
 demo-answers:
 	uv run --group demo --group bench python -m demo.api.precompute $(ARGS)
 
+# First time: cd demo/web && npm ci
 demo-web:
 	cd demo/web && npm run dev
+
+# Everything CI checks for the website. Starts the demo API if none is running.
+demo-web-check:
+	cd demo/web && npm run lint && npm run typecheck && npm test && npm run build && npm run e2e
