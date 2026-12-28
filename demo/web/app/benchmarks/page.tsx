@@ -1,0 +1,88 @@
+import type { Metadata } from "next";
+import { AblationTable } from "@/components/benchmarks/ablation-table";
+import { LineKey } from "@/components/benchmarks/accuracy-chart";
+import { SuiteFigure } from "@/components/benchmarks/suite-figure";
+import { ablationTable, LINES, parseResults, SUITES, suiteChart } from "@/lib/benchmarks";
+import { formatTokens } from "@/lib/format";
+import { docUrl } from "@/lib/links";
+// Copied from benchmarks/results/ before each build, by scripts/copy-data.mjs.
+import ablationData from "@/public/data/ablations.json";
+import mainData from "@/public/data/latest.json";
+
+export const metadata: Metadata = {
+  title: "Benchmarks",
+  description: "How often a model answers correctly with ContextAnvil at each token budget.",
+};
+
+export default function BenchmarksPage() {
+  const results = parseResults(mainData);
+  const ablations = ablationTable(parseResults(ablationData));
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Benchmarks</h1>
+      <p className="mt-4 max-w-prose text-lg text-muted-foreground">
+        A smaller prompt is only useful if the answers stay right. Here the same questions go to{" "}
+        <span className="whitespace-nowrap">{results.model}</span> with prompts built in four ways,
+        at budgets from 2,000 to 32,000 tokens.
+      </p>
+
+      <section aria-labelledby="accuracy" className="mt-12">
+        <h2 id="accuracy" className="text-xl font-semibold">
+          Correct answers at each budget
+        </h2>
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Lines">
+          {LINES.map(({ id, label, color }) => (
+            <li key={id} className="flex items-center gap-2">
+              <LineKey color={color} /> {label}
+            </li>
+          ))}
+          <li className="flex items-center gap-2">
+            <LineKey color="var(--muted-foreground)" dashed /> Send everything (no budget)
+          </li>
+        </ul>
+        <div className="mt-8 grid gap-x-12 gap-y-14 lg:grid-cols-2">
+          {SUITES.map((suite) => (
+            <SuiteFigure key={suite} chart={suiteChart(results, suite)} />
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-16 border-t pt-10">
+        <h2 id="ablations" className="text-xl font-semibold">
+          What each part contributes
+        </h2>
+        <p className="mt-3 max-w-prose text-muted-foreground">
+          In a separate run, one thing was changed at a time. It uses{" "}
+          {formatTokens(ablations.questions)} questions per suite, so differences of a few points
+          are chance. Losses of 10 points or more are red, with an arrow. Scoring the tools matters
+          most; the optional models did not beat the simple default, so they stay off unless you
+          turn them on.
+        </p>
+        <div className="mt-6">
+          <AblationTable table={ablations} />
+        </div>
+      </section>
+
+      <section aria-labelledby="limits" className="mt-16 border-t pt-10">
+        <h2 id="limits" className="text-xl font-semibold">
+          What these numbers do not show
+        </h2>
+        <ul className="mt-3 max-w-prose list-disc space-y-2 pl-5 text-muted-foreground">
+          <li>They come from one run with one small model. Others may behave differently.</li>
+          <li>
+            On document questions, Top-k search is as good as ContextAnvil; one point is noise.
+          </li>
+          <li>With a large enough budget, every method sends nearly everything and they meet.</li>
+        </ul>
+        <p className="mt-5">
+          <a
+            href={docUrl("benchmarks/results/REPORT.md")}
+            className="underline underline-offset-4 hover:text-brand"
+          >
+            Read the full report with all tables
+          </a>
+        </p>
+      </section>
+    </div>
+  );
+}
