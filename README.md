@@ -41,4 +41,12 @@ Full tables for budgets 2,000–32,000, charts, ablations and routing are in [be
 
 ## Demo
 
-The backend of a playground is in [demo/api](demo/api/README.md): pick an example or paste your own input, set a budget, and see what is kept, shortened or dropped. The website for it is next.
+A playground shows the library at work: pick an example or paste your own input, move the token budget, and watch which messages, documents and tools are kept, shortened or dropped, and whether the model still answers correctly. It is not online yet; to run it on your computer (Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node 22+):
+
+```bash
+make demo-api                     # the backend, on port 8000
+cd demo/web && npm ci && cd ../..
+make demo-web                     # the website, in a second terminal, on http://localhost:3000
+```
+
+More about the [backend](demo/api/README.md) and the [website](demo/web/README.md).

@@ -645,3 +645,33 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 - Live prices ignore the provider's discount for cached prompts, so they can be slightly too high.
 - With more than 128 tools, `full` gets an error instead of an answer, because OpenAI refuses the request.
 - With `compression` off, `history_summary` has no effect.
+
+## Milestone 9: Demo website
+
+154. **The start page shows a real run,** not the sample figures of the plan: the support example at 2,000 tokens.
+     `scripts/make-hero.mjs` writes the numbers, and the end-to-end test compares them with the API.
+155. **The install command points to GitHub** until the package is on PyPI. It is one constant in `lib/links.ts`.
+156. **No Cache Components.** The project template switches this Next.js mode on. It is for pages that mix fixed
+     and changing parts; every page here is fixed, and the chart library does not work with it.
+157. **Theme switch, toasts and diff are small files of our own,** instead of adding packages that
+     the plan does not name. The toasts use Radix, which shadcn/ui already brings. shadcn/ui also brings
+     `class-variance-authority`, `tw-animate-css` and `cn` (its own replacement for `clsx`).
+158. **The slider steps through 101 fixed budgets,** 20 for every doubling. With a plain log scale, rounding made
+     neighbouring positions the same budget, so an arrow key could do nothing.
+159. **On a small screen the slider stays above the tabs.** Inside the "Input" tab, as planned, the cards would
+     be hidden while the budget changes.
+160. **A column shows 24 cards at first,** the best scores on top. The rest appears with "Show more". There is no
+     scrolling inside a column, because it would cut off cards on their way to another one.
+161. **The history summary is switched off for a visitor's own chat.** A model would have to write it, and every
+     move of the slider would cost money.
+162. **The answers say when they do not match the options.** They were computed with the default options, so a
+     badge appears as soon as one is changed.
+163. **Prices are shown per 1,000 requests.** A single prompt costs about 0.0003 dollars, which nobody can compare.
+164. **The end-to-end test uses the real API without a key,** not a pretend one, so it also notices when the two
+     no longer fit together. The API is started with an empty key, so no test can spend money.
+
+### Known limitations
+
+- The section limits (minimum and maximum) are shown as text if there are any. The demo's settings have none.
+- Moving the slider with your own prompt counts towards the API's limit of 20 prompts a minute.
+- The charts can be read with a mouse only. The same numbers are in a table under each chart.

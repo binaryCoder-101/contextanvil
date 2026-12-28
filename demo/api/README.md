@@ -1,7 +1,7 @@
 # Demo API
 
 The backend of the demo. It fits a prompt into a token budget with ContextAnvil and returns the
-prompt together with the report of what was kept and why. The website (`demo/web`) is not built yet.
+prompt together with the report of what was kept and why. The website that shows it is in [demo/web](../web/README.md).
 
 ## Run it
 
