@@ -144,4 +144,6 @@ jobs:
         run: docker exec demo python -m demo.api.smoke http://localhost:8000
       - name: Log
         if: always()
-        run: docker logs demo | grep -v '"message": "request"'; docker image ls contextanvil-demo
+        run: |
+          docker logs demo 2>&1 | grep -v '"message": "request"' || true
+          docker image ls contextanvil-demo
