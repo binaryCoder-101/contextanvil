@@ -105,6 +105,10 @@ All notable changes to this project are documented here. The format follows
 - The playground of the demo website uses its space better: the kept, compressed and dropped items stand below
   each other in full rows, long lists can be closed again, and the budget, the input and the answers stay in
   view while you scroll. The buttons that filter the cards have the icon and color of their section.
+- The playground follows the budget slider at once: numbers, context window, cards and answers change while it
+  moves, without waiting for the server. The slider and the context window are one large panel over the prompts
+  and the cards. For this, the demo API has two new addresses, `POST /assemble/sweep` (the reports for all
+  positions of the slider) and `GET /scenarios/{id}/answers`, and compresses its responses.
 - Loaded models are shared by all assemblers of a program.
 - Faster: a repeated default build (14.7 to 8.4 ms), LLMLingua (41 documents in 4.1 s instead of
   19.4 s, same texts) and the ONNX reranker (50 documents in 445 ms instead of 900 ms).

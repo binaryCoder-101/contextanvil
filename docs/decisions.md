@@ -768,14 +768,38 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      list uses the whole width, with 2 to 4 cards in a row, and shows 12 cards at first instead of 24, so that the
      page ends about where the panels beside it end. An empty list is a dashed box as high as one row, so nothing
      jumps when the first card arrives. On wide windows the slider, the input and the answers stay in view while a
-     long list is scrolled, so the budget can be moved while you look at any card. The input scrolls by itself if the
-     window is too low for it, and shows the description of the chosen example only. *Rejected:* columns that scroll
+     long list is scrolled, so the budget can be moved while you look at any card. The input shows the description of
+     the chosen example only. *Rejected:* columns that scroll
      by themselves: they would cut off the cards on their way from one list to another, which is the point of the
      page. The price: "Dropped" is further down, so on a low window you scroll a little to see all three lists at
      once.
+184. **In the playground, the slider and the context window are one panel over the prompts and the cards.** The
+     slider was 19rem wide in the left corner and the bar that it changes stood somewhere else. Now the bar lies
+     right below the slider, with the same width, and both stay below the header while the page is scrolled. The input
+     and the answers scroll until their end is in view, so no part of the page has a scroll bar of its own. Cards go
+     under the panel and stay hidden in the gap between it and the header. On a phone the panel has only the slider,
+     the bar and the total; the numbers of the sections stand above the cards. *The price:* the panel takes 250 pixels
+     of the window.
+185. **The playground loads the reports for all 101 positions of the slider at once.** Before, it asked the API for
+     one budget after the slider had rested for 120 ms, so nothing changed while it moved. `POST /assemble/sweep`
+     builds a prompt at every position (0.2 to 1.2 seconds for the examples, then it is kept) and sends every different
+     decision only once: 140 to 230 KB, and 12 to 27 KB compressed, instead of up to 4.7 MB. The stored answers
+     of an example come in one response too. Until the sweep is there, for a typed budget between two positions, and if
+     the sweep is refused, the page works as before. An own prompt has a limit of 5 sweeps a minute, because the
+     largest one allowed takes about 4 seconds of work, and no sweep runs a model for a visitor. The text of a shortened
+     item is still asked for when somebody opens it. *Rejected:* one request per position while the slider moves: on a
+     server far away, each answer would come too late. Translating the allocator to JavaScript: the page should show
+     what the library does, and a second version has to be kept the same by hand.
+186. **While the slider is dragged, cards change their place at once; after a single change they still fly.** Two
+     changes within 200 ms count as dragging. Only cards whose decision changed are drawn again. Measured on a computer
+     slowed down four times, dragging for 3 seconds: with flights 16 to 24 frames per second and 13 changes of the
+     lists, without them 36 and 29. On a normal one it is 60 and 69. *Rejected:* React's `useDeferredValue` for the
+     cards: every step of the slider started their drawing again before it was finished, so on the slow computer they
+     changed once in 3 seconds.
 
 ### Known limitations
 
 - The section limits (minimum and maximum) are shown as text if there are any. The demo's settings have none.
-- Moving the slider with your own prompt counts towards the API's limit of 20 prompts a minute.
+- With your own prompt, each change of an option loads all positions of the slider again. After 5 times in a
+  minute, or with the reranker on, the page asks for single budgets when the slider rests, at most 20 a minute.
 - The charts can be read with a mouse only. The same numbers are in a table under each chart.
