@@ -20,6 +20,8 @@ const SCALE = 2;
 const SIZE = { width: 1280, height: 720 };
 /** Around the panel, in the page's pixels. */
 const CROP = { width: 1144, height: 677, x: 68, y: 21 };
+/** For the video: 16 by 9, without the ends of the buttons above the panel. */
+const VIDEO_CROP = { width: 1264, height: 711, x: 8, y: 9 };
 const BROWSERS = 5;
 /** Which frames are shown, as [from, to): some of the time in which nothing happens is cut. */
 const SHOWN = [
@@ -94,15 +96,16 @@ try {
       ...["-y", "-v", "error", "-framerate", String(FPS), "-i", join(work, "cut", "%04d.jpg")],
       ...options,
     ]);
-  const crop = [CROP.width, CROP.height, CROP.x, CROP.y].map((n) => n * SCALE).join(":");
+  const crop = ({ width, height, x, y }) =>
+    `crop=${[width, height, x, y].map((n) => n * SCALE).join(":")}`;
   ffmpeg(
-    ...["-vf", `crop=${crop},scale=1600:-2:flags=lanczos`],
+    ...["-vf", `${crop(CROP)},scale=1600:-2:flags=lanczos`],
     ...["-c:v", "libwebp_anim", "-quality", "74", "-compression_level", "5", "-loop", "0", TARGET],
   );
   console.log(`Written: ${TARGET}`);
   if (VIDEO) {
     ffmpeg(
-      ...["-vf", "scale=1920:1080:flags=lanczos,format=yuv420p"],
+      ...["-vf", `${crop(VIDEO_CROP)},scale=1920:1080:flags=lanczos:out_range=tv,format=yuv420p`],
       ...["-c:v", "libx264", "-preset", "slow", "-crf", "16", "-movflags", "+faststart", VIDEO],
     );
     console.log(`Written: ${VIDEO}`);
