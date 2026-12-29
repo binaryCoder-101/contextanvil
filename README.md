@@ -1,4 +1,4 @@
-# ContextAnvil ⚒️ — The right context, within budget
+# ContextAnvil ⚒️ — The right context, within token budget
 
 <p align="center">
   <img src="docs/assets/banner.png" alt="ContextAnvil: your context, hammered to fit" width="100%">
