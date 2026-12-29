@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import type { Report } from "../lib/api";
 import hero from "../lib/hero.json";
 
-const API = "http://localhost:8000";
+const API = `http://localhost:${process.env.API_PORT || 8000}`;
 const column = (page: Page, name: string) => page.locator(`[data-column="${name}"]`);
 
 // Nothing may go wrong quietly: a page error or a failed request fails the test.
@@ -266,7 +266,42 @@ test("a shortened tool shows what was removed", async ({ page }) => {
   await expect(sheet).toBeHidden();
 });
 
-test("your own prompt is built", { tag: "@phone" }, async ({ page, isMobile }) => {
+test(
+  "without a server the playground only loads files",
+  { tag: "@phone" },
+  async ({ page, isMobile }) => {
+    const asked: string[] = [];
+    page.on("request", (request) => asked.push(request.url()));
+    await page.goto("/playground");
+    await expect(page.getByTestId("totals")).toHaveText(/6,866.*1,998/);
+    await expect(page.getByRole("button", { name: "Paste your own" })).toHaveCount(0);
+    if (isMobile) await page.getByRole("tab", { name: "Input" }).click();
+    // Every option and every example has its file.
+    for (const name of ["Reranker for documents", "Summarize old messages", "Shorten items"]) {
+      await page.getByRole("switch", { name }).click();
+    }
+    const answers = page.locator(".answers-panel");
+    for (const { title, question } of hero.examples) {
+      await page
+        .locator("label")
+        .filter({ hasText: new RegExp(`^${title}`) })
+        .click();
+      await expect(answers).toContainText(question);
+      await expect(answers.getByRole("article", { includeHidden: true })).toHaveCount(4);
+    }
+    const field = page.getByRole("spinbutton", { name: "Token budget" });
+    await field.fill("2130");
+    await field.press("Enter");
+    await expect(field).toHaveValue("2,100");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
+    const site = new URL(page.url()).origin;
+    expect(asked.filter((url) => new URL(url).origin !== site)).toEqual([]);
+    expect(asked.filter((url) => url.includes("/data/examples/")).length).toBeGreaterThan(8);
+  },
+);
+
+test("your own prompt is built", { tag: ["@phone", "@server"] }, async ({ page, isMobile }) => {
   await page.goto("/playground");
   await expect(page.getByTestId("totals")).toBeVisible();
   if (isMobile) await page.getByRole("tab", { name: "Input" }).click();

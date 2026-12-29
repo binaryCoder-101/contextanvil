@@ -35,18 +35,25 @@ def test_config_example_is_valid(tmp_path: Path) -> None:
     assert result.report.budget_available == 7000
 
 
+def headings(text: str) -> set[str]:
+    """The anchors that GitHub makes from the headings."""
+    return {
+        re.sub(r"[^\w\s-]", "", title).strip().lower().replace(" ", "-")
+        for title in re.findall(r"^#+ (.+)$", text, re.MULTILINE)
+    }
+
+
 def test_links_lead_to_files_and_headings() -> None:
     targets = re.findall(r'\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"', README)
     links = {a or b for a, b in targets}
-    headings = {
-        "#" + re.sub(r"[^\w\s-]", "", title).strip().lower().replace(" ", "-")
-        for title in re.findall(r"^#+ (.+)$", README, re.MULTILINE)
-    }
     local = {link for link in links if not link.startswith(("http://", "https://"))}
     assert len(local) > 10
-    missing = [
-        link
-        for link in sorted(local)
-        if not (link in headings if link.startswith("#") else (ROOT / link).exists())
-    ]
+    missing: list[str] = []
+    for link in sorted(local):
+        name, _, anchor = link.partition("#")
+        target = ROOT / (name or "README.md")
+        if not target.exists() or (
+            anchor and anchor not in headings(target.read_text(encoding="utf-8"))
+        ):
+            missing.append(link)
     assert missing == []

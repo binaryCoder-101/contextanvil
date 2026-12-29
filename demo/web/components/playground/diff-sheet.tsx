@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { To } from "@/components/to";
 import {
@@ -11,13 +10,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AssembleResponse, PromptInput, Toggles } from "@/lib/api";
-import { type Item, textAfter, textBefore } from "@/lib/decisions";
+import type { PromptInput, Toggles } from "@/lib/api";
+import { type Item, textBefore } from "@/lib/decisions";
 import { diff } from "@/lib/diff";
 import { formatTokens, plural } from "@/lib/format";
 import { SECTION_INFO } from "@/lib/sections";
 import { RequestError } from "./request-error";
-import { assembleQuery, type Source } from "./use-report";
+import { type Source, useTextAfter } from "./use-report";
 
 interface Props {
   item: Item | undefined;
@@ -31,9 +30,8 @@ interface Props {
 
 /** One item up close: why it was decided so, and its text before and after. */
 export function DiffSheet({ item, input, source, budget, toggles, onClose }: Props) {
-  // The reports say what was decided. Only for a shortened text the finished prompt is needed too.
   const isShort = item?.column === "compressed";
-  const output = useQuery({ ...assembleQuery(source, budget, toggles), enabled: isShort });
+  const after = useTextAfter(item, input, source, budget, toggles);
   return (
     <Sheet open={item !== undefined} onOpenChange={(open) => !open && onClose()}>
       <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
@@ -45,12 +43,12 @@ export function DiffSheet({ item, input, source, budget, toggles, onClose }: Pro
             </SheetHeader>
             <div className="space-y-5 px-4 pb-6">
               <Facts item={item} />
-              {isShort && output.error && (
-                <RequestError error={output.error} onRetry={() => void output.refetch()} />
+              {isShort && after.error && (
+                <RequestError error={after.error} onRetry={() => void after.refetch()} />
               )}
-              {isShort && output.isPending && <Skeleton className="h-60" />}
-              {input && (output.data || !isShort) && (
-                <Texts item={item} input={input} output={output.data} />
+              {isShort && after.isPending && <Skeleton className="h-60" />}
+              {input && (after.data !== undefined || !isShort) && (
+                <Texts item={item} input={input} after={after.data ?? null} />
               )}
             </div>
           </>
@@ -89,12 +87,12 @@ const textBox = "rounded-lg border bg-muted/40 p-3 text-sm break-words whitespac
 interface TextsProps {
   item: Item;
   input: PromptInput;
-  output: AssembleResponse | undefined;
+  /** The text in the finished prompt; null if there is none. */
+  after: string | null;
 }
 
-function Texts({ item, input, output }: TextsProps) {
+function Texts({ item, input, after }: TextsProps) {
   const before = textBefore(item, input);
-  const after = output ? textAfter(item, input, output) : null;
   const isTool = item.decision.section === "tools";
   const changes = useMemo(
     () =>

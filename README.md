@@ -187,18 +187,15 @@ All settings with their defaults are in [configuration](docs/configuration.md). 
 
 ## Playground
 
-Pick a prompt or paste your own, move the budget, and watch what stays and whether the model still answers correctly. It isn't online yet. To run it on your computer you need [uv](https://docs.astral.sh/uv/) and Node 22 or newer:
+Pick a prompt, move the budget, and watch what stays and whether the model still answers correctly. It isn't online yet. To run it on your computer you need Node 22 or newer:
 
 ```bash
 git clone https://github.com/binaryCoder-101/contextanvil && cd contextanvil
 (cd demo/web && npm ci)    # once: installs the website's packages
-make demo-api              # the backend, on port 8000
-
-# in a second terminal, in the same folder:
 make demo-web              # the website, on http://localhost:3000
 ```
 
-It works without an API key, because the answers to the built-in prompts are stored. More about the [website](demo/web/README.md) and its [backend](demo/api/README.md).
+It needs no server and no API key, because the results for the built-in prompts are stored. To paste a prompt of your own and ask a model live, run its [backend](demo/api/README.md) too; the [website's page](demo/web/README.md#with-the-demo-api) says how.
 
 ## Design decisions, measured
 

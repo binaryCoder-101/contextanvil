@@ -1,12 +1,12 @@
 # Demo website
 
 The website of the demo: a playground for ContextAnvil, the benchmark results, and an explanation of
-how the library works. Built with Next.js, TypeScript and Tailwind CSS. It needs the
-[demo API](../api/README.md) for the playground; the other pages work without it.
+how the library works. Built with Next.js, TypeScript and Tailwind CSS. It needs no server: everything
+the playground shows about its examples was computed in advance and is part of the site.
 
 ## Run it
 
-You need Node 22 or newer, and the demo API on port 8000 (`make demo-api` in the main folder).
+You need Node 22 or newer.
 
 ```bash
 npm ci             # once: installs the packages
@@ -14,10 +14,32 @@ npm run dev        # http://localhost:3000, updates while you edit
 npm run build && npm run start   # the finished site, as visitors get it
 ```
 
-The address of the API is `NEXT_PUBLIC_API_BASE_URL`; without it, `http://localhost:8000` is used.
-It becomes part of the site at build time and everybody can read it, so it must not be a secret. To
-change it, copy `.env.example` to `.env.local`. The API must allow the site's address in its own
+### With the demo API
+
+With the [demo API](../api/README.md), visitors can also **paste a prompt of their own** and **ask a
+model live**. Both are switched on by one setting, `NEXT_PUBLIC_API_BASE_URL`, the address of the API:
+
+```bash
+make demo-api                                                    # in the main folder
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 npm run dev       # here, in a second terminal
+```
+
+To keep the setting, copy `.env.example` to `.env.local`. It becomes part of the site at build time and
+everybody can read it, so it must not be a secret. The API must allow the site's address in its own
 `ALLOWED_ORIGINS`.
+
+### Hosting
+
+Any host for Next.js works. On [Vercel](https://vercel.com), import the repository and set **Root
+Directory** to `demo/web`; nothing else has to be changed. To switch on the two features above later, add
+`NEXT_PUBLIC_API_BASE_URL` to the project's environment variables and deploy again.
+
+### The stored examples
+
+`examples/` has one compressed file per example: its text, the stored answers, and the reports for all 101
+positions of the slider with every combination of options. `make demo-examples` in the main folder writes
+them again after a change in the library or an example; a test notices when that is needed. Before every
+build, `scripts/copy-data.mjs` unpacks them, and a visitor loads about 20 KB for each combination.
 
 ## Where things are
 
@@ -44,7 +66,7 @@ change it, copy `.env.example` to `.env.local`. The API must allow the site's ad
 npm run lint       # ESLint and Prettier
 npm run typecheck  # TypeScript
 npm test           # units and components, with a pretend API
-npm run e2e        # a real browser on the built site, with the real API and no key
+npm run build:server && npm run e2e   # a real browser on both versions of the site, with the real API and no key
 ```
 
 The first `npm run e2e` needs a browser: `npx playwright install --with-deps chromium`.

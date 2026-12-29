@@ -2,12 +2,17 @@
 
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { Slider } from "@/components/ui/slider";
+import { HAS_SERVER } from "@/lib/api";
 import { budgetAt, BUDGETS, clampBudget, MAX_BUDGET, MIN_BUDGET, positionOf } from "@/lib/budget";
 import { formatTokens } from "@/lib/format";
 
 const MARKS = [1_000, 2_000, 4_000, 8_000, 16_000, 32_000];
-/** How far an arrow key changes the number in the field. */
+/** How far an arrow key changes the number in the field; without a server, one slider position. */
 const KEY_STEP = 50;
+
+/** Without a server there are reports for the slider's positions only, so a budget jumps there. */
+const allowed = (value: number) =>
+  HAS_SERVER ? clampBudget(value) : budgetAt(positionOf(clampBudget(value)));
 
 /** "4,000" and "4 000" are numbers too. */
 const parse = (text: string) => Number(text.replace(/[,\s]/g, "") || NaN);
@@ -26,22 +31,26 @@ export function BudgetSlider({ budget, onChange, children }: Props) {
   function type(text: string) {
     setDraft(text);
     const value = parse(text);
-    if (value === clampBudget(value)) onChange(value);
+    if (value === clampBudget(value)) onChange(allowed(value));
   }
 
   function finish() {
     const value = parse(draft ?? "");
-    if (Number.isFinite(value)) onChange(clampBudget(value));
+    if (Number.isFinite(value)) onChange(allowed(value));
     setDraft(null);
   }
 
   function press(event: KeyboardEvent) {
     if (event.key === "Enter") finish();
-    const step = { ArrowUp: KEY_STEP, ArrowDown: -KEY_STEP }[event.key];
-    if (step === undefined) return;
+    const direction = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+    if (direction === undefined) return;
     event.preventDefault();
     setDraft(null);
-    onChange(clampBudget(budget + step));
+    onChange(
+      HAS_SERVER
+        ? clampBudget(budget + direction * KEY_STEP)
+        : budgetAt(positionOf(budget) + direction),
+    );
   }
 
   return (

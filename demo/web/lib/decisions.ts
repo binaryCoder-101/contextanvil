@@ -1,4 +1,4 @@
-import type { AssembleResponse, ItemDecision, PromptInput, Section } from "./api";
+import type { AssembleResponse, ItemDecision, PromptInput, Section, ShortTexts } from "./api";
 import { SECTION_INFO } from "./sections";
 
 export type Column = "kept" | "compressed" | "dropped";
@@ -94,4 +94,12 @@ export function textAfter(item: Item, input: PromptInput, output: AssembleRespon
     return text !== undefined && to >= 0 ? text.slice(from, to) : null;
   }
   return texts.find((t) => t.startsWith(preview)) ?? null;
+}
+
+/** The same from the stored texts; `text_key` in `export_examples.py` makes the names. */
+export function storedTextAfter(item: Item, texts: ShortTexts): string | null {
+  const { section, item_id: id, tokens_final: tokens } = item.decision;
+  const text = texts[`${section}/${id}/${tokens}`];
+  if (text === undefined) return null;
+  return typeof text === "string" ? text : asJson(text);
 }

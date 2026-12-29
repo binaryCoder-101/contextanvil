@@ -1,5 +1,5 @@
 .PHONY: sync lint test test-props bench-fake bench-smoke bench bench-report \
-	demo-api demo-image demo-smoke demo-openapi demo-answers demo-web demo-web-check
+	demo-api demo-image demo-smoke demo-openapi demo-answers demo-examples demo-web demo-web-check
 
 sync:
 	uv sync --all-extras --group bench --group demo
@@ -54,10 +54,14 @@ demo-openapi:
 demo-answers:
 	uv run --group demo --group bench python -m demo.api.precompute $(ARGS)
 
+# What the website shows without a server. Free; loads the reranker. Only compare: ARGS=--check
+demo-examples:
+	uv run --group demo python -m demo.api.export_examples $(ARGS)
+
 # First time: cd demo/web && npm ci
 demo-web:
 	cd demo/web && npm run dev
 
 # Everything CI checks for the website. Starts the demo API if none is running.
 demo-web-check:
-	cd demo/web && npm run lint && npm run typecheck && npm test && npm run build && npm run e2e
+	cd demo/web && npm run lint && npm run typecheck && npm test && npm run build && npm run build:server && npm run e2e

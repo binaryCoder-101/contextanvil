@@ -160,7 +160,7 @@ export function swept(report: (budget: number) => Report = () => assembled().rep
   return { decisions, builds } satisfies SweepResponse;
 }
 
-const answers: StoredAnswer[] = STRATEGIES.flatMap((strategy) =>
+export const answers: StoredAnswer[] = STRATEGIES.flatMap((strategy) =>
   [1000, 2000, 4000].map((step) => ({
     strategy,
     answer: `${strategy} at ${step}`,
@@ -194,7 +194,7 @@ export function fakeApi(routes: Record<string, Handler> = {}) {
   };
   const calls: { path: string; body: unknown; headers: Headers }[] = [];
   const fake = vi.fn(async (input: string, init?: RequestInit) => {
-    const url = new URL(input);
+    const url = new URL(input, "http://site.test");
     const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     calls.push({ path: url.pathname, body, headers: new Headers(init?.headers) });
     const handler = routes[url.pathname] ?? defaults[url.pathname];

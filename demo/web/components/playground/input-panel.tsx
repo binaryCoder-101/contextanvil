@@ -2,7 +2,7 @@
 
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { PromptInput, ScenarioSummary, Toggles } from "@/lib/api";
+import { HAS_SERVER, type PromptInput, type ScenarioSummary, type Toggles } from "@/lib/api";
 import { formatTokens, plural } from "@/lib/format";
 import { CustomInput } from "./custom-input";
 import { Options } from "./options";
@@ -75,11 +75,15 @@ export function InputPanel(props: Props) {
                 <Skeleton key={i} className="h-16 rounded-none" />
               )))
             )}
-            <CustomInput
-              example={input}
-              chosen={source.kind === "custom"}
-              onSubmit={(own) => onSource({ kind: "custom", id: crypto.randomUUID(), input: own })}
-            />
+            {HAS_SERVER && (
+              <CustomInput
+                example={input}
+                chosen={source.kind === "custom"}
+                onSubmit={(own) =>
+                  onSource({ kind: "custom", id: crypto.randomUUID(), input: own })
+                }
+              />
+            )}
           </div>
         </fieldset>
       </div>

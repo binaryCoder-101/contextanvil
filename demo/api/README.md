@@ -2,6 +2,8 @@
 
 The backend of the demo. It fits a prompt into a token budget with ContextAnvil and returns the
 prompt together with the report of what was kept and why. The website that shows it is in [demo/web](../web/README.md).
+The website also works without it, with stored examples only. With it, visitors can paste a prompt of their own
+and ask a model live.
 
 ## Run it
 
@@ -111,5 +113,6 @@ Set the variables above in the service's settings, the secret ones through Secre
 
 `main.py` endpoints and startup · `schemas.py` everything that goes in and out · `engine.py` builds prompts ·
 `guards.py` limits · `live.py` asks the model · `answers.py` stored answers · `logs.py` · `settings.py` ·
-`precompute.py` writes `answers.parquet` · `build_scenarios.py` · `export_openapi.py` writes `openapi.json` ·
+`precompute.py` writes `answers.parquet` · `export_examples.py`
+writes the examples for the website without a server · `build_scenarios.py` · `export_openapi.py` writes `openapi.json` ·
 `smoke.py`

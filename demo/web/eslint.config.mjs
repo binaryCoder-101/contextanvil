@@ -7,5 +7,11 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs, // includes the rule against `any`
   prettier,
-  globalIgnores([".next/**", "next-env.d.ts", "public/data/**", "lib/api-types.ts"]),
+  globalIgnores([
+    ".next/**",
+    ".next-server/**",
+    "next-env.d.ts",
+    "public/data/**",
+    "lib/api-types.ts",
+  ]),
 ]);

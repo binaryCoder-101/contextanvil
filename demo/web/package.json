@@ -9,6 +9,7 @@
     "dev": "next dev",
     "prebuild": "npm run data",
     "build": "next build",
+    "build:server": "NEXT_DIST_DIR=.next-server NEXT_PUBLIC_API_BASE_URL=${API:-http://localhost:8000} npm run build",
     "start": "next start",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

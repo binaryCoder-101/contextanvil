@@ -850,3 +850,24 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      read them now. `tests/unit/test_docs.py` runs the code of the pages, compares every setting and default with the
      models, and checks that each public name is on the API page. *Rejected:* generating the tables with a script,
      because the test finds the same mistakes and the descriptions can be written for readers.
+
+## The website without a server
+
+195. **The website shows stored results, and the demo API is optional.** The plan was an API on a free Hugging Face Space, but
+     since 2026 a Docker Space needs a paid plan, and other free servers have too little memory or need a payment card.
+     The examples never change, so all their results can be computed in advance: 4 examples, 24 combinations of options
+     and 101 budgets are 1.5 MB in the repository, and a visitor loads about 20 KB for one combination. The site then costs nothing, and many visitors at
+     once are no problem. *Rejected:* Google Cloud Run (needs a card; about $0 to $1 a month, but up to $70 if somebody
+     floods it); running the library in the browser with Pyodide, which gave identical prompts in a test, but loads 14 MB
+     first and has no reranker. It is a good way to bring back pasting without a server.
+196. **One setting switches pasting and live answers on.** They need a server, so they appear only if
+     `NEXT_PUBLIC_API_BASE_URL` is set when the site is built. Their code and tests stay as they were, and the browser tests
+     run against both versions of the site. *Rejected:* removing them, or keeping them on a branch, where nobody would
+     notice when they break.
+197. **A typed budget jumps to the nearest position of the slider,** because only those are stored. The arrow keys in the
+     field move by one position instead of 50 tokens; above 2,000, 50 more would jump back to where it was. With the API,
+     any budget can be typed.
+198. **The stored results are checked, not trusted.** A test builds every combination without the reranker again at 5 budgets
+     and compares decisions, sizes and shortened texts. CI does the same with the reranker inside the API's image. Scores
+     are not compared, because their last digits can depend on the processor. The build times in the files are the ones
+     measured when they were written; the script leaves a file alone if nothing else changed.

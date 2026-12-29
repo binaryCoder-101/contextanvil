@@ -7,6 +7,9 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   test: {
     environment: "jsdom",
+    // Most tests are about the site with a server, which can do more; stored.test.tsx is not.
+    env: { NEXT_PUBLIC_API_BASE_URL: "http://localhost:8000" },
+    unstubEnvs: true,
     include: ["tests/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/setup.ts"],
     restoreMocks: true,

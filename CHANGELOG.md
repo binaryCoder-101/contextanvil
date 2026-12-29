@@ -118,6 +118,10 @@ All notable changes to this project are documented here. The format follows
   numbers, and a header as wide as the page. Pointing at a part of the context window marks it, and
   the room that is left in it is hatched. Documents are purple now, on all pages. The budget is a
   framed field to type in, and the numbers beside it have two clear sizes.
+- The demo website needs no server any more. The results for its examples are computed in advance for every
+  position of the budget slider and every combination of options, and are part of the site. Pasting a prompt of
+  your own and live answers appear when the site is built with the address of the demo API
+  (`NEXT_PUBLIC_API_BASE_URL`). `make demo-examples` writes the stored results again.
 - Loaded models are shared by all assemblers of a program.
 - Faster: a repeated default build (14.7 to 8.4 ms), LLMLingua (41 documents in 4.1 s instead of
   19.4 s, same texts) and the ONNX reranker (50 documents in 445 ms instead of 900 ms).
