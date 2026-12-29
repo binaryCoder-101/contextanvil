@@ -34,15 +34,19 @@ export function InputPanel(props: Props) {
     <div className="space-y-8 xl:space-y-5">
       <div>
         <fieldset>
-          <legend className="mb-3 font-medium">Prompt</legend>
-          {scenarios.isError ? (
-            <RequestError error={scenarios.error} onRetry={() => void scenarios.refetch()} />
-          ) : (
-            <div className="space-y-2 xl:space-y-1.5">
-              {scenarios.data?.map((s) => (
+          <legend className="caps mb-3 flex w-full justify-between">
+            Prompt <span aria-hidden="true">Tokens</span>
+          </legend>
+          <div className="divide-y overflow-hidden rounded-xl border bg-card">
+            {scenarios.isError ? (
+              <div className="p-2">
+                <RequestError error={scenarios.error} onRetry={() => void scenarios.refetch()} />
+              </div>
+            ) : (
+              (scenarios.data?.map((s) => (
                 <label
                   key={s.id}
-                  className="group block cursor-pointer rounded-xl border bg-card p-3.5 xl:py-2.5 transition-colors duration-300 hover:border-foreground/25 has-checked:border-brand/60 has-checked:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                  className="chosen-edge group block cursor-pointer px-4 py-2.5 transition-colors duration-300 hover:bg-secondary/50 has-checked:bg-secondary/70 has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-inset"
                 >
                   <input
                     type="radio"
@@ -53,31 +57,31 @@ export function InputPanel(props: Props) {
                   />
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="font-medium">{s.title}</span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {formatTokens(s.tokens_full)} tokens
+                    <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                      {formatTokens(s.tokens_full)}
+                      <span className="sr-only"> tokens</span>
                     </span>
                   </span>
                   {/* Beside the cards there is only room for the text of the chosen one. */}
                   <span className="mt-1 block text-xs text-muted-foreground xl:hidden xl:group-has-checked:block">
                     {s.description}
                   </span>
-                  <span className="mt-1 block text-xs">{contents(s.counts)}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {contents(s.counts)}
+                  </span>
                 </label>
-              )) ?? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}
-            </div>
-          )}
+              )) ??
+              Array.from({ length: 4 }, (_, i) => (
+                <Skeleton key={i} className="h-16 rounded-none" />
+              )))
+            )}
+            <CustomInput
+              example={input}
+              chosen={source.kind === "custom"}
+              onSubmit={(own) => onSource({ kind: "custom", id: crypto.randomUUID(), input: own })}
+            />
+          </div>
         </fieldset>
-        <div className="mt-3 xl:mt-2">
-          <CustomInput
-            example={input}
-            onSubmit={(own) => onSource({ kind: "custom", id: crypto.randomUUID(), input: own })}
-          />
-          {source.kind === "custom" && (
-            <p className="mt-2 text-center text-xs text-muted-foreground">
-              Your own prompt is shown.
-            </p>
-          )}
-        </div>
       </div>
       <Options toggles={toggles} onChange={onToggles} isCustom={source.kind === "custom"} />
     </div>

@@ -36,13 +36,13 @@ export const ItemCard = memo(function ItemCard({ item, calm, onOpen }: Props) {
           <button
             type="button"
             onClick={() => onOpen(item.key)}
-            className="block w-full rounded-lg border bg-card px-3 pt-2 pb-2.5 text-left text-xs transition-colors duration-300 outline-none hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="relative block h-10 w-full rounded-[0.6rem] border bg-card px-3 text-left text-xs transition-colors duration-300 outline-none hover:border-foreground/25 hover:bg-secondary/60 focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span className="flex items-center gap-2">
               <Icon className="size-3.5 shrink-0" style={{ color }} aria-hidden="true" />
               <span className="sr-only">{label}: </span>
               <span className="min-w-0 flex-1 truncate">{title}</span>
-              <span className="text-muted-foreground tabular-nums">
+              <span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
                 {column === "compressed" && full > 0 && final > 0 && (
                   <>
                     {formatTokens(full)}
@@ -53,9 +53,10 @@ export const ItemCard = memo(function ItemCard({ item, calm, onOpen }: Props) {
                 <span className="sr-only"> tokens</span>
               </span>
             </span>
-            <span className="mt-1.5 block h-1 rounded-full bg-muted" aria-hidden="true">
+            {/* The score, as a fine line on the lower edge. */}
+            <span className="absolute inset-x-3 -bottom-px h-0.5" aria-hidden="true">
               <span
-                className="block h-full rounded-full"
+                className="block h-full rounded-full opacity-65"
                 style={{ width: `${decision.score * 100}%`, background: color }}
               />
             </span>

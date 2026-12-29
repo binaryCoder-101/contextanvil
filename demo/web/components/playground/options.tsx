@@ -42,7 +42,7 @@ const SWITCHES = [
   {
     name: "reranker",
     label: "Reranker for documents",
-    help: "A small model judges how well each one fits.",
+    help: "A small model judges each one.",
   },
 ] as const;
 
@@ -54,48 +54,50 @@ interface Props {
 
 export function Options({ toggles, onChange, isCustom }: Props) {
   return (
-    <fieldset className="space-y-4 xl:space-y-3">
-      <legend className="mb-3 font-medium xl:mb-2">Options</legend>
-      {SWITCHES.map(({ name, label, help }) => {
-        // For a visitor's own chat a model would have to write one again at every change.
-        const unavailable = isCustom && name === "history_summary";
-        return (
-          <div key={name} className="flex items-start justify-between gap-3">
-            <div>
-              <label htmlFor={name}>{label}</label>
-              <p id={`${name}-help`} className="text-xs text-muted-foreground">
-                {unavailable ? "Only for the examples, whose summary is ready." : help}
-              </p>
+    <fieldset>
+      <legend className="caps mb-3">Options</legend>
+      <div className="divide-y rounded-xl border bg-card">
+        {SWITCHES.map(({ name, label, help }) => {
+          // For a visitor's own chat a model would have to write one again at every change.
+          const unavailable = isCustom && name === "history_summary";
+          return (
+            <div key={name} className="flex items-center justify-between gap-3 px-4 py-2">
+              <div>
+                <label htmlFor={name}>{label}</label>
+                <p id={`${name}-help`} className="text-xs text-muted-foreground">
+                  {unavailable ? "Only for the examples, whose summary is ready." : help}
+                </p>
+              </div>
+              <Switch
+                id={name}
+                aria-describedby={`${name}-help`}
+                checked={toggles[name] && !unavailable}
+                disabled={unavailable}
+                onCheckedChange={(on) => onChange({ ...toggles, [name]: on })}
+              />
             </div>
-            <Switch
-              id={name}
-              aria-describedby={`${name}-help`}
-              checked={toggles[name] && !unavailable}
-              disabled={unavailable}
-              onCheckedChange={(on) => onChange({ ...toggles, [name]: on })}
-            />
-          </div>
-        );
-      })}
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor="ordering">Order</label>
-        <Select
-          value={toggles.ordering}
-          onValueChange={(value) =>
-            onChange({
-              ...toggles,
-              ordering: value === "relevance" ? "relevance" : "cache_friendly",
-            })
-          }
-        >
-          <SelectTrigger id="ordering" size="sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="cache_friendly">Good for caching</SelectItem>
-            <SelectItem value="relevance">Best first</SelectItem>
-          </SelectContent>
-        </Select>
+          );
+        })}
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+          <label htmlFor="ordering">Order</label>
+          <Select
+            value={toggles.ordering}
+            onValueChange={(value) =>
+              onChange({
+                ...toggles,
+                ordering: value === "relevance" ? "relevance" : "cache_friendly",
+              })
+            }
+          >
+            <SelectTrigger id="ordering" size="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="cache_friendly">Good for caching</SelectItem>
+              <SelectItem value="relevance">Best first</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
     </fieldset>
   );

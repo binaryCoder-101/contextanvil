@@ -53,9 +53,11 @@ interface Props {
   onSubmit: (input: PromptInput) => void;
   /** The content of the chosen example, as a start for the JSON editor. */
   example: PromptInput | undefined;
+  /** Whether an own prompt is shown at the moment. */
+  chosen: boolean;
 }
 
-export function CustomInput({ onSubmit, example }: Props) {
+export function CustomInput({ onSubmit, example, chosen }: Props) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState("form");
   const [fields, setFields] = useState<FormFields>({ query: "", docs: "", chat: "", system: "" });
@@ -80,9 +82,15 @@ export function CustomInput({ onSubmit, example }: Props) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" className="w-full">
-          <PencilLine /> Paste your own
-        </Button>
+        <button
+          type="button"
+          data-chosen={chosen || undefined}
+          className="chosen-edge flex w-full cursor-pointer items-center gap-2 px-4 py-2.5 text-left transition-colors duration-300 outline-none hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-chosen:bg-secondary/70"
+        >
+          <PencilLine className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          Paste your own
+          {chosen && <span className="ml-auto text-xs text-muted-foreground">is shown</span>}
+        </button>
       </SheetTrigger>
       <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
         <SheetHeader>

@@ -79,7 +79,7 @@ test("everything follows the slider while the mouse is still down", async ({ pag
       const text = (selector: string) => document.querySelector(selector)?.textContent ?? "";
       const lists = ["kept", "compressed", "dropped"];
       return {
-        budget: Number(document.querySelector<HTMLInputElement>("#budget")?.value),
+        budget: Number(document.querySelector<HTMLInputElement>("#budget")?.value.replace(",", "")),
         after: Number(text("[data-testid=totals]").split("to").at(-1)?.replace(",", "")),
         bar: document.querySelector("[role=img][aria-label*=' of ']")?.ariaLabel,
         counts: lists.map((name) => Number(text(`[data-column=${name}] h3 span`))),
@@ -145,6 +145,27 @@ test("the slider and the context window use the whole width above the prompts an
   const [slider, bar] = [await place("[data-slot=slider]"), await place("[role=img]")];
   expect([bar.left, bar.right]).toEqual([slider.left, slider.right]);
   expect(bar.top).toBeGreaterThan(slider.bottom);
+
+  // The logo stands over the left edge of the content, and the last button over the right one.
+  const logo = await place("header a");
+  const link = await place("header a[href*=github]");
+  expect(Math.abs(logo.left - panel.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(link.right - answers.right)).toBeLessThanOrEqual(1);
+  // The two large numbers stand on one line.
+  expect((await place("#budget")).top).toBe((await place("[data-testid=totals]")).top);
+
+  // Pointing at a part marks it, in the legend and in the bar.
+  const strength = () =>
+    page.evaluate(() =>
+      ["tools", "docs"].map((name) => {
+        const part = document.querySelector(`[data-testid=bar-${name}]`);
+        return part && getComputedStyle(part).opacity;
+      }),
+    );
+  await page.locator(".budget-panel dt", { hasText: "Tools" }).hover();
+  await expect.poll(strength).toEqual(["1", "0.3"]);
+  await page.mouse.move(0, 0);
+  await expect.poll(strength).toEqual(["1", "1"]);
 
   // They stay below the header, and no card comes out between the two.
   await page.evaluate(() => scrollTo({ top: 500, behavior: "instant" }));

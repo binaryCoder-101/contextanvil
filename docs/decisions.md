@@ -778,7 +778,7 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      right below the slider, with the same width, and both stay below the header while the page is scrolled. The input
      and the answers scroll until their end is in view, so no part of the page has a scroll bar of its own. Cards go
      under the panel and stay hidden in the gap between it and the header. On a phone the panel has only the slider,
-     the bar and the total; the numbers of the sections stand above the cards. *The price:* the panel takes 250 pixels
+     the bar and the total; the numbers of the sections stand above the cards. *The price:* the panel takes 213 pixels
      of the window.
 185. **The playground loads the reports for all 101 positions of the slider at once.** Before, it asked the API for
      one budget after the slider had rested for 120 ms, so nothing changed while it moved. `POST /assemble/sweep`
@@ -796,6 +796,16 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      lists, without them 36 and 29. On a normal one it is 60 and 69. *Rejected:* React's `useDeferredValue` for the
      cards: every step of the slider started their drawing again before it was finished, so on the slow computer they
      changed once in 3 seconds.
+187. **The playground looks like a measuring instrument: thin lines, flat panels, one accent color.** The first
+     version of decision 184 had a bar 40 pixels high and a slider handle of 28, which looked heavy. Now the bar has
+     12 pixels and the handle 14, with a larger invisible area to grab. Small labels and numbers use the monospaced
+     font, so that digits stand below each other. The score of a card is a line on its lower edge. The examples and
+     the options are lists in one frame. Only the slider, the switches and the chosen example have the orange of the
+     brand. On this page the header and the footer are as wide as the content, so that all edges meet. The budget is a
+     text field with the role of a number field, because a number field cannot show "2,000"; the arrow keys and wrong
+     input are handled by the page. *Rejected:* the glossy light on top of the panels, which the other pages keep: it
+     is good for a few large panels, but not for thirty small ones. A new font as on the page that served as a model:
+     the website already has three.
 
 ### Known limitations
 

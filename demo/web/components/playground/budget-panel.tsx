@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { To } from "@/components/to";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Report } from "@/lib/api";
@@ -16,14 +17,24 @@ interface Props {
  * stays in view while the page is scrolled, so that you see the cards while the slider moves.
  */
 export function BudgetPanel({ budget, onChange, report }: Props) {
+  // The part under the mouse, in the bar or in the legend. The others step back.
+  const [part, setPart] = useState<string | null>(null);
   return (
-    <section aria-label="Budget and context window" className="surface p-4 xl:px-6 xl:py-5">
+    <section
+      aria-label="Budget and context window"
+      className="surface px-4 pt-3.5 pb-4 xl:px-6 xl:pt-4.5"
+    >
       <BudgetSlider budget={budget} onChange={onChange}>
-        {report ? <Totals report={report} /> : <Skeleton className="h-7 w-36 sm:h-9 sm:w-72" />}
+        {report ? <Totals report={report} /> : <Skeleton className="h-10 w-36 sm:h-12 sm:w-72" />}
       </BudgetSlider>
-      <BudgetBar report={report} />
+      <BudgetBar report={report} part={part} onPart={setPart} />
       {/* On a small window the numbers would hide the cards; there they stand above them. */}
-      <BudgetLegend report={report} className="mt-3.5 hidden xl:grid" />
+      <BudgetLegend
+        report={report}
+        part={part}
+        onPart={setPart}
+        className="mt-3.5 hidden xl:grid"
+      />
     </section>
   );
 }
@@ -32,17 +43,23 @@ function Totals({ report }: { report: Report }) {
   const { tokens_before: before, tokens_after: after, timings } = report;
   const ms = timings.reduce((sum, t) => sum + t.ms, 0);
   return (
-    <p className="flex flex-wrap items-baseline justify-end gap-x-3 tabular-nums">
-      <span className="display text-xl sm:text-3xl" data-testid="totals">
-        <span className="font-normal text-muted-foreground">
-          {formatTokens(before)}
-          <To />
+    <div className="text-right">
+      <p className="caps">
+        <span className="max-sm:hidden">Finished </span>prompt
+      </p>
+      <p className="mt-1.5 flex items-baseline justify-end gap-x-3">
+        {/* First the small print, so that the two large numbers stand at the two ends. */}
+        <span className="font-mono text-xs text-muted-foreground tabular-nums max-sm:sr-only">
+          {formatSaving(before, after)}, built in {formatMs(ms)}
         </span>
-        {formatTokens(after)}
-      </span>
-      <span className="text-muted-foreground max-sm:sr-only">
-        tokens ({formatSaving(before, after)}), assembled in {formatMs(ms)}
-      </span>
-    </p>
+        <span className="readout" data-testid="totals">
+          <span className="text-muted-foreground">
+            {formatTokens(before)}
+            <To />
+          </span>
+          {formatTokens(after)}
+        </span>
+      </p>
+    </div>
   );
 }

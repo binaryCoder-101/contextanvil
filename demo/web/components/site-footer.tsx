@@ -40,7 +40,7 @@ export function SiteFooter() {
         aria-hidden="true"
         className="absolute inset-x-0 -top-px mx-auto h-px max-w-3xl bg-linear-to-r from-transparent via-hot/60 to-transparent"
       />
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 pt-14 pb-10 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="page-wide mx-auto grid max-w-6xl gap-10 px-6 pt-14 pb-10 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="max-w-xs">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
             <Logo className="h-4 w-6" /> ContextAnvil
@@ -79,7 +79,7 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t px-6 py-6 font-mono text-xs text-muted-foreground/80">
+      <div className="page-wide mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 border-t px-6 py-6 font-mono text-xs text-muted-foreground/80">
         <p>ContextAnvil is open source under the MIT License.</p>
         <p>Python 3.11 or newer</p>
       </div>

@@ -1,17 +1,21 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
-import { Input } from "@/components/ui/input";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { budgetAt, BUDGETS, clampBudget, MAX_BUDGET, MIN_BUDGET, positionOf } from "@/lib/budget";
 import { formatTokens } from "@/lib/format";
 
 const MARKS = [1_000, 2_000, 4_000, 8_000, 16_000, 32_000];
+/** How far an arrow key changes the number in the field. */
+const KEY_STEP = 50;
+
+/** "4,000" and "4 000" are numbers too. */
+const parse = (text: string) => Number(text.replace(/[,\s]/g, "") || NaN);
 
 interface Props {
   budget: number;
   onChange: (budget: number) => void;
-  /** What the budget leads to. It stands in the same line as the number. */
+  /** What the budget leads to. It stands across from the number. */
   children: ReactNode;
 }
 
@@ -21,40 +25,55 @@ export function BudgetSlider({ budget, onChange, children }: Props) {
 
   function type(text: string) {
     setDraft(text);
-    const value = Number(text);
-    if (text !== "" && value === clampBudget(value)) onChange(value);
+    const value = parse(text);
+    if (value === clampBudget(value)) onChange(value);
   }
 
   function finish() {
-    if (draft !== null && draft !== "" && Number.isFinite(Number(draft))) {
-      onChange(clampBudget(Number(draft)));
-    }
+    const value = parse(draft ?? "");
+    if (Number.isFinite(value)) onChange(clampBudget(value));
     setDraft(null);
+  }
+
+  function press(event: KeyboardEvent) {
+    if (event.key === "Enter") finish();
+    const step = { ArrowUp: KEY_STEP, ArrowDown: -KEY_STEP }[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    setDraft(null);
+    onChange(clampBudget(budget + step));
   }
 
   return (
     <div>
-      <div className="flex min-h-9 items-center gap-3">
-        <label htmlFor="budget" className="font-medium xl:text-base">
-          Token budget
-        </label>
-        <Input
-          id="budget"
-          type="number"
-          inputMode="numeric"
-          min={MIN_BUDGET}
-          max={MAX_BUDGET}
-          step={50}
-          value={draft ?? budget}
-          onChange={(event) => type(event.target.value)}
-          onBlur={finish}
-          onKeyDown={(event) => event.key === "Enter" && finish()}
-          className="w-20 text-right tabular-nums sm:w-24"
-        />
-        <div className="ml-auto min-w-0">{children}</div>
+      <div className="flex items-start justify-between gap-6">
+        <div>
+          <label htmlFor="budget" className="caps block">
+            Token budget
+          </label>
+          {/* A text field, because a number field cannot show "2,000". */}
+          <input
+            id="budget"
+            type="text"
+            role="spinbutton"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-valuemin={MIN_BUDGET}
+            aria-valuemax={MAX_BUDGET}
+            aria-valuenow={budget}
+            aria-valuetext={`${formatTokens(budget)} tokens`}
+            value={draft ?? formatTokens(budget)}
+            onChange={(event) => type(event.target.value)}
+            onFocus={(event) => event.target.select()}
+            onBlur={finish}
+            onKeyDown={press}
+            className="mt-1.5 box-content block h-[1em] w-[5.4ch] readout border-b border-dashed border-foreground/25 bg-transparent pb-1 transition-colors outline-none hover:border-foreground/60 focus:border-solid focus:border-brand"
+          />
+        </div>
+        {children}
       </div>
       <Slider
-        className="mt-3 h-6 xl:mt-4 xl:h-7 xl:**:data-[slot=slider-thumb]:size-7 xl:**:data-[slot=slider-thumb]:border-[3px] **:data-[slot=slider-thumb]:size-5 **:data-[slot=slider-track]:h-2 xl:**:data-[slot=slider-track]:h-2.5"
+        className="mt-2.5 h-5 sm:mt-3"
         min={0}
         max={BUDGETS.length - 1}
         value={[positionOf(budget)]}
@@ -67,11 +86,14 @@ export function BudgetSlider({ budget, onChange, children }: Props) {
       />
       {/* The thumb's middle never reaches the ends, so the marks begin half a thumb further in. */}
       <div
-        className="mt-1 flex justify-between px-2.5 text-xs text-muted-foreground xl:px-3.5"
+        className="flex justify-between px-2.5 font-mono text-[0.65rem] leading-4"
         aria-hidden="true"
       >
         {MARKS.map((mark) => (
-          <span key={mark} className="flex w-0 justify-center">
+          <span
+            key={mark}
+            className={`flex w-0 justify-center transition-colors duration-200 ${mark <= budget ? "text-foreground" : "text-muted-foreground"}`}
+          >
             {mark / 1000}k
           </span>
         ))}

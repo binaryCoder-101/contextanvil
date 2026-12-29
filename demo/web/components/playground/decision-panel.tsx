@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Layers, Minimize2, X } from "lucide-react";
+import { Check, ChevronDown, Layers, Minimize2, X } from "lucide-react";
 import { memo, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -74,14 +74,13 @@ export const DecisionPanel = memo(function DecisionPanel(props: Props) {
             return (
               <Button
                 key={s ?? "all"}
-                variant={chosen ? "default" : "outline"}
+                variant="outline"
                 size="sm"
-                className="m-0.75 gap-1.5 rounded-full pr-3 pl-2.5 align-top"
+                className="m-0.75 gap-1.5 rounded-full bg-transparent! pr-3 pl-2.5 align-top text-xs font-normal text-muted-foreground aria-pressed:border-foreground/45! aria-pressed:bg-secondary! aria-pressed:text-foreground"
                 aria-pressed={chosen}
                 onClick={() => setSection(s)}
               >
-                {/* On the filled button the section colors would be hard to see. */}
-                <Icon style={{ color: chosen ? undefined : color }} aria-hidden="true" />
+                <Icon style={{ color }} aria-hidden="true" />
                 {label}
               </Button>
             );
@@ -154,14 +153,16 @@ function CardList({ column, cards, calm, onOpen }: CardListProps) {
   };
   return (
     <section ref={section} aria-label={label} data-column={column}>
-      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-        <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+      <h3 className="mb-2.5 flex items-center gap-2 font-medium ruled">
+        <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
         {label}
-        <span className="font-normal text-muted-foreground tabular-nums">{cards.length}</span>
+        <span className="mr-1 font-mono text-xs font-normal text-muted-foreground tabular-nums">
+          {cards.length}
+        </span>
       </h3>
       {cards.length === 0 ? (
         // As high as one row of cards, so that nothing jumps when the first card arrives.
-        <p className="flex h-11.5 items-center rounded-lg border border-dashed px-3 text-xs text-muted-foreground">
+        <p className="flex h-10 items-center rounded-[0.6rem] border border-dashed px-3 text-xs text-muted-foreground">
           {empty}
         </p>
       ) : (
@@ -175,11 +176,12 @@ function CardList({ column, cards, calm, onOpen }: CardListProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="mt-2 w-full aria-expanded:not-hover:bg-transparent"
+          className="mt-1.5 w-full text-xs font-normal text-muted-foreground aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
           aria-expanded={showAll}
           onClick={toggle}
         >
           {showAll ? "Show fewer" : `Show ${more} more`}
+          <ChevronDown className={showAll ? "rotate-180" : ""} aria-hidden="true" />
         </Button>
       )}
     </section>

@@ -39,11 +39,12 @@ function Slider({
     >
       <SliderPrimitive.Track
         data-slot="slider-track"
-        className="relative grow overflow-hidden rounded-full bg-muted data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1"
+        className="relative grow overflow-hidden rounded-full bg-foreground/10 data-horizontal:h-1 data-horizontal:w-full data-vertical:h-full data-vertical:w-1"
       >
         <SliderPrimitive.Range
           data-slot="slider-range"
-          className="absolute bg-brand select-none data-horizontal:h-full data-vertical:w-full"
+          // It heats up towards the thumb.
+          className="absolute bg-linear-to-r from-brand/30 to-brand select-none data-horizontal:h-full data-vertical:w-full"
         />
       </SliderPrimitive.Track>
       {Array.from({ length: _values.length }, (_, index) => (
@@ -52,7 +53,8 @@ function Slider({
           key={index}
           aria-label={thumbLabel}
           aria-valuetext={thumbValueText}
-          className="relative block size-4 shrink-0 rounded-full border-2 border-brand bg-background ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+          // The border has the color of the panel, so the thumb seems to be cut out of the track.
+          className="relative block size-5 shrink-0 cursor-grab rounded-full border-[3px] border-card bg-brand ring-brand/25 transition-shadow duration-200 select-none after:absolute after:-inset-3 hover:ring-4 focus-visible:ring-4 focus-visible:ring-brand/60 focus-visible:outline-hidden active:cursor-grabbing active:ring-6 disabled:pointer-events-none disabled:opacity-50"
         />
       ))}
     </SliderPrimitive.Root>

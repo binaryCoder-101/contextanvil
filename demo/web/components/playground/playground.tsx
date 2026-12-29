@@ -94,7 +94,12 @@ export function Playground() {
   return (
     <Guide size="wide">
       <div className="mx-auto max-w-screen-2xl px-4 pt-10 pb-6 sm:px-6">
-        <PageIntro eyebrow="Try it" title="Playground">
+        <PageIntro
+          compact
+          eyebrow="Try it"
+          title="Playground"
+          after="Every token has to earn its place."
+        >
           <p>
             Move the budget and see which parts of the prompt stay, and whether the model still
             answers correctly.
@@ -117,7 +122,7 @@ export function Playground() {
         <Tabs
           value={tab}
           onValueChange={setTab}
-          className="mt-8 gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-8"
+          className="instrument mt-8 gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-8"
         >
           <div className="contents xl:block">
             {/* Outside the tabs, so that it stays while you switch between them. */}

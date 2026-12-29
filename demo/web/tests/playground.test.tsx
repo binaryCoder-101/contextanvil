@@ -105,8 +105,17 @@ describe("playground", () => {
     expect(slider).toHaveAttribute("aria-valuetext", "3,210 tokens");
     await userEvent.clear(field);
     await userEvent.type(field, "99999{Enter}");
-    expect(field).toHaveValue(32_000);
+    expect(field).toHaveValue("32,000");
     expect(slider).toHaveAttribute("aria-valuetext", "32,000 tokens");
+
+    // It is a text field, so everything a number field does by itself has to be checked.
+    await userEvent.clear(field);
+    await userEvent.type(field, "4,000{ArrowUp}{ArrowUp}{ArrowDown}");
+    expect(field).toHaveValue("4,050");
+    expect(field).toHaveAttribute("aria-valuenow", "4050");
+    await userEvent.clear(field);
+    await userEvent.type(field, "many{Enter}");
+    expect(field).toHaveValue("4,050");
   });
 
   it("filters by section and sends the options", async () => {
