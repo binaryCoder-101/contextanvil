@@ -1,4 +1,4 @@
-// Copies the committed benchmark results and the playground's examples next to the site, before
+// Copies the committed benchmark results, the playground's examples and the link picture next to the site, before
 // every build. The site shows these files and nothing typed in by hand, so it cannot disagree with them.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,12 @@ for (const [from, to] of [
   copyFileSync(new URL(from, results), new URL(to, target));
 }
 console.log(`Benchmark results copied to ${fileURLToPath(target)}`);
+
+// The picture that other sites show for a link to this one.
+copyFileSync(
+  new URL("../../../docs/assets/social.png", import.meta.url),
+  new URL("social.png", target),
+);
 
 // One compressed file per example (made by demo/api/export_examples.py) becomes many small ones, so
 // that a visitor only loads what is on the screen.

@@ -560,6 +560,23 @@ test("without JavaScript the whole page can still be read", async ({ browser }) 
   await context.close();
 });
 
+test("a shared link shows a card with a picture and the page's own title", async ({ page }) => {
+  for (const [path, title] of [
+    ["/", "ContextAnvil"],
+    ["/playground", "Playground · ContextAnvil"],
+  ] as const) {
+    await page.goto(path);
+    const tag = (name: string) =>
+      page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute("content");
+    expect(await tag("og:title")).toBe(title);
+    expect(await tag("twitter:card")).toBe("summary_large_image");
+    const picture = new URL((await tag("twitter:image")) ?? "");
+    expect(picture.protocol, "other sites need the full address").toBe("https:");
+    const answer = await page.request.get(picture.pathname);
+    expect(answer.headers()["content-type"]).toBe("image/png");
+  }
+});
+
 test("the site is dark, and a chosen theme stays", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");

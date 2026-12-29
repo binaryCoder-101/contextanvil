@@ -17,9 +17,24 @@ const newsreader = Newsreader({
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], preload: false });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://contextanvil.vercel.app"), // previews need full addresses
   title: { default: "ContextAnvil", template: "%s · ContextAnvil" },
   description:
     "An open-source Python library that fits chat history, documents and tools into a strict token budget, and tells you what it kept and why.",
+  // The card that X, Slack and others show for a link. Each page adds its own title and description.
+  openGraph: {
+    type: "website",
+    siteName: "ContextAnvil",
+    images: [
+      {
+        url: "/data/social.png", // copied from docs/assets by scripts/copy-data.mjs
+        width: 1280,
+        height: 640,
+        alt: "ContextAnvil: your context, hammered to fit",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
