@@ -1,3 +1,5 @@
+import { heatColor, isDark } from "@/lib/forge";
+
 /** Where a block should be. Moving there is the canvas's job. */
 export interface Place {
   x: number;
@@ -15,15 +17,14 @@ export interface Block extends Place {
 
 /**
  * Many blocks that glide to new places. It is a canvas because more than a hundred moving page
- * elements would make a phone stutter, and it only runs while something moves. The two pictures
- * of the start page, the press and the six steps, say where the blocks go and add their own marks.
+ * elements would make a phone stutter, and it only runs while something moves. `ForgeCanvas` says
+ * where the blocks go and adds its own marks.
  */
 export abstract class BlockCanvas {
   protected readonly blocks: Block[];
   protected readonly context: CanvasRenderingContext2D | null;
   protected width = 0;
   protected height = 0;
-  protected hovered = -1;
   private targets: Place[] = [];
   private readonly colors = new Map<string, string>();
   private readonly watchers: { disconnect(): void }[];
@@ -53,10 +54,8 @@ export abstract class BlockCanvas {
 
   /** The place of every block, in the order of the colors. */
   protected abstract layout(): Place[];
-  /** Moves what the subclass adds. True as long as something still moves. */
-  protected abstract step(seconds: number): boolean;
-  /** Draws what the subclass adds, over the blocks. */
-  protected abstract decorate(context: CanvasRenderingContext2D): void;
+  /** Draws what the subclass adds, over the blocks. Says whether that is still moving. */
+  protected abstract decorate(context: CanvasRenderingContext2D, seconds: number): boolean;
 
   protected color(name: string): string {
     let color = this.colors.get(name);
@@ -72,18 +71,6 @@ export abstract class BlockCanvas {
     this.targets = this.layout();
     if (this.calm) this.arrive();
     this.start();
-  }
-
-  /** The block at this point, or -1. It is drawn brighter. */
-  itemAt(x: number, y: number): number {
-    const found = this.blocks.findIndex(
-      (b) => x >= b.x - 1 && x <= b.x + b.width + 1 && y >= b.y && y <= b.y + b.height,
-    );
-    if (found !== this.hovered) {
-      this.hovered = found;
-      this.start();
-    }
-    return found;
   }
 
   destroy() {
@@ -118,8 +105,7 @@ export abstract class BlockCanvas {
     const seconds = Math.min((now - this.last) / 1000, 0.05);
     this.last = now;
     const moving = this.glide(seconds);
-    const more = this.step(seconds);
-    this.draw();
+    const more = this.draw(seconds);
     this.frame = moving || more ? requestAnimationFrame(this.tick) : 0;
   };
 
@@ -154,27 +140,43 @@ export abstract class BlockCanvas {
     return moving;
   }
 
-  private draw() {
+  private draw(seconds: number): boolean {
     const c = this.context;
-    if (!c) return;
+    if (!c) return false;
+    const dark = isDark();
     c.clearRect(0, 0, this.width, this.height);
-    this.blocks.forEach((block, i) => {
-      if (block.alpha < 0.01) return;
-      const radius = Math.min(3, block.width / 3);
-      const lit = i === this.hovered;
-      c.beginPath();
-      c.roundRect(block.x, block.y, Math.max(block.width, 0.75), block.height, radius);
-      c.globalAlpha = lit ? 1 : block.alpha;
-      c.fillStyle = this.color(lit ? "foreground" : block.color);
-      c.fill();
-      if (block.heat > 0) {
-        c.globalAlpha = block.heat;
-        c.fillStyle = this.color("spark");
+    this.blocks.forEach(({ x, y, width, height, alpha, color, heat }) => {
+      if (alpha < 0.01) return;
+      // Narrow ones are pills, wide ones have soft corners.
+      const round = Math.min(Math.min(width, height) / 2, 5);
+      if (heat > 0.05) {
+        c.globalAlpha = alpha * heat * 0.3;
+        c.fillStyle = heatColor(0.3 + heat * 0.4, dark);
+        c.beginPath();
+        c.roundRect(x - 4, y - 4, width + 8, height + 8, round + 4);
         c.fill();
       }
+      c.beginPath();
+      c.roundRect(x, y, width, height, round);
+      c.globalAlpha = alpha;
+      c.fillStyle = this.color(color);
+      c.fill();
+      if (heat > 0) {
+        c.globalAlpha = alpha * Math.min(heat * 1.2, 1);
+        c.fillStyle = heatColor(0.25 + heat * 0.75, dark);
+        c.fill();
+      }
+      // The light falls from above and catches the upper edge of each piece.
+      const edge = Math.min(height * 0.2, 2);
+      c.globalAlpha = alpha * 0.4;
+      c.fillStyle = "#fff";
+      c.beginPath();
+      c.roundRect(x + round * 0.6, y, Math.max(width - round * 1.2, 0), edge, edge / 2);
+      c.fill();
     });
     c.globalAlpha = 1;
-    this.decorate(c);
+    const more = this.decorate(c, seconds);
     c.globalAlpha = 1;
+    return more;
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useCallback, useEffect, useState } from "react";
+import { isQuiet } from "./forge";
 
 /**
  * Whether something may move by itself: it is on the screen, the visitor has not taken over or
@@ -14,10 +15,11 @@ export function useAutoplay(ref: RefObject<HTMLElement | null>, threshold: numbe
   useEffect(() => {
     if (!ref.current) return;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let first = !calm;
+    let first = !calm && !isQuiet();
     const seen = new IntersectionObserver(
-      ([entry]) => {
-        const now = entry?.isIntersecting ?? false;
+      (entries) => {
+        // On a busy computer several reports come at once. Only the last one is still true.
+        const now = entries.at(-1)?.isIntersecting ?? false;
         setVisible(now);
         if (now && first) {
           first = false;
@@ -31,5 +33,5 @@ export function useAutoplay(ref: RefObject<HTMLElement | null>, threshold: numbe
   }, [ref, threshold]);
 
   const pause = useCallback(() => setPlaying(false), []);
-  return { playing, running: playing && visible, setPlaying, pause };
+  return { playing, visible, running: playing && visible, setPlaying, pause };
 }

@@ -54,8 +54,8 @@ interface Props {
 
 export function Options({ toggles, onChange, isCustom }: Props) {
   return (
-    <fieldset className="space-y-4">
-      <legend className="mb-3 font-medium">Options</legend>
+    <fieldset className="space-y-4 xl:space-y-3">
+      <legend className="mb-3 font-medium xl:mb-2">Options</legend>
       {SWITCHES.map(({ name, label, help }) => {
         // For a visitor's own chat a model would have to write one again at every change.
         const unavailable = isCustom && name === "history_summary";

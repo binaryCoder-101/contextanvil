@@ -39,7 +39,7 @@ const STEPS: { step: StepName; value: string; text: ReactNode }[] = [
   {
     step: "allocate",
     value: `${after} tokens`,
-    text: `The most valuable mix for ${formatTokens(hero.budget)} tokens: ${kept} items make it in, ${ITEMS.length - kept} stay out.`,
+    text: `The most valuable mix for ${formatTokens(hero.budget)} tokens: ${kept} items make it in, ${ITEMS.length - kept} stay out. The taller, the more tokens.`,
   },
   {
     step: "order",

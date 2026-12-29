@@ -26,7 +26,7 @@ test("changing the budget moves cards and changes the answers", async ({ page })
     while (performance.now() < end) {
       await new Promise(requestAnimationFrame);
       const box = document.querySelector('[data-item="docs-2"]')?.getBoundingClientRect();
-      if (box) seen.push(Math.round(box.x));
+      if (box) seen.push(Math.round(box.y));
     }
     return seen;
   });
@@ -34,9 +34,9 @@ test("changing the budget moves cards and changes the answers", async ({ page })
   await expect(column(page, "kept").locator(card)).toBeVisible();
   const places = await path;
   const [from, to] = [places[0] ?? 0, places.at(-1) ?? 0];
-  expect(from).toBeGreaterThan(to);
-  const between = places.filter((x) => x < from - 20 && x > to + 20);
-  expect(between.length, "frames in which the card is between two columns").toBeGreaterThan(2);
+  expect(from, "kept is above dropped").toBeGreaterThan(to);
+  const between = places.filter((y) => y < from - 20 && y > to + 20);
+  expect(between.length, "frames in which the card is between two lists").toBeGreaterThan(2);
 
   await expect(answer).toContainText("Correct");
 });
@@ -53,6 +53,68 @@ test("the slider works with the keyboard and answers snap to a stored budget", a
   await expect(slider).toHaveAttribute("aria-valuetext", "1,000 tokens");
   await expect(page.getByText(/answer computed at/)).toBeHidden();
 });
+
+for (const [width, height] of [
+  [1280, 720],
+  [1440, 900],
+  [1720, 1080],
+] as const) {
+  test(`the playground has no holes beside long lists, at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/playground");
+    await page.waitForLoadState("networkidle");
+    const more = page.getByRole("button", { name: /^Show \d+ more$/ });
+    await expect(more).toHaveCount(2);
+
+    for (const state of ["closed", "expanded"]) {
+      if (state === "expanded") while (await more.count()) await more.first().click();
+      const found = await page.evaluate(async () => {
+        const all = (selector: string) => [...document.querySelectorAll(selector)];
+        const box = (selector: string) => {
+          const { top, bottom } = all(selector)[0]?.getBoundingClientRect() ?? new DOMRect();
+          return { top, bottom };
+        };
+        // In each list, all rows but the last one must be full.
+        const gaps = all("[data-column] ul").filter((list) => {
+          const tops = [...list.children].map((card) => card.getBoundingClientRect().top);
+          const rows = [...Map.groupBy(tops, (top) => top).values()].map((row) => row.length);
+          return (rows[0] ?? 0) < 2 || rows.slice(0, -1).some((row) => row !== rows[0]);
+        }).length;
+        // While the page is scrolled: how much of the cards' height has something beside it.
+        let [left, right, overlap, steps] = [1, 1, 0, 0];
+        for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 100) {
+          scrollTo({ top: y, behavior: "instant" });
+          await new Promise(requestAnimationFrame);
+          const [budget, input] = [box(".budget-panel"), box(".input-panel")];
+          const [cards, answers] = [
+            box("[role=tabpanel]:has([data-column])"),
+            box(".answers-panel"),
+          ];
+          const [from, to] = [Math.max(cards.top, 76), Math.min(cards.bottom, innerHeight)];
+          if (to - from < 200) continue;
+          const beside = (top: number, bottom: number) =>
+            (Math.min(bottom, to) - Math.max(top, from)) / (to - from);
+          left = Math.min(left, beside(budget.top, input.bottom));
+          right = Math.min(right, beside(answers.top, answers.bottom));
+          overlap = Math.max(overlap, budget.bottom - input.top);
+          steps++;
+        }
+        return { gaps, left, right, overlap, steps };
+      });
+      expect(found.steps, "places on the page that were checked").toBeGreaterThan(3);
+      expect(found.gaps, `${state}: lists with a gap`).toBe(0);
+      expect(found.left, `${state}: left side filled`).toBeGreaterThan(0.75);
+      expect(found.right, `${state}: right side filled`).toBeGreaterThan(0.75);
+      expect(found.overlap, `${state}: slider on the input`).toBeLessThanOrEqual(0);
+    }
+
+    // After closing a long list, you are at its beginning and not somewhere below it.
+    await page.getByRole("button", { name: "Show fewer" }).first().click();
+    await expect(column(page, "kept").getByRole("listitem")).toHaveCount(12);
+    await expect(page.getByRole("heading", { name: /^Kept/ })).toBeInViewport();
+  });
+}
 
 test("a shortened tool shows what was removed", async ({ page }) => {
   await page.goto("/playground");
@@ -82,7 +144,14 @@ test("your own prompt is built", { tag: "@phone" }, async ({ page, isMobile }) =
 });
 
 test("the numbers on the start page are what the API really returns", async ({ request }) => {
-  type Decision = { decision: string; tokens_full: number; tokens_final: number; score: number };
+  type Decision = {
+    section: string;
+    decision: string;
+    reason: string;
+    tokens_full: number;
+    tokens_final: number;
+    score: number;
+  };
   for (const run of hero.runs) {
     const response = await request.post(`${API}/assemble`, {
       data: { scenario_id: hero.scenario, budget: run.budget },
@@ -103,6 +172,12 @@ test("the numbers on the start page are what the API really returns", async ({ r
     expect(decisions.map((d) => Number(d.score.toFixed(2)))).toEqual(
       hero.items.map((i) => i.score),
     );
+    if (run.budget === hero.budget) {
+      const log = decisions.flatMap((d, i) =>
+        ["docs", "tools"].includes(d.section) ? [[i, d.decision, d.reason]] : [],
+      );
+      expect(log).toEqual(hero.log);
+    }
   }
   const stored = [
     ...Object.entries(hero.answers).map(([budget, answers]) => ({
@@ -155,13 +230,18 @@ test("the press on the start page follows the handle and the keyboard", async ({
 test("the press glides by itself until the visitor takes over", async ({ page }) => {
   await page.goto("/");
   const total = page.getByTestId("press-total");
-  await expect(total).toContainText("1,998");
+  // First the opening has to be over. On its way down, it passes all numbers of the tour, too.
+  await expect(total).toContainText("6,866of");
+  await expect(total).toContainText("1,998of");
   await total.scrollIntoViewIfNeeded();
-  // Follow the press on its way from 2,000 to 4,000: it must glide, not jump.
+  // It leaves 2,000 after six seconds, on its way to 4,000. It must glide, not jump.
   const places = await page.evaluate(async () => {
     const seen = new Set<number>();
-    const end = performance.now() + 5000;
-    while (performance.now() < end) {
+    const total = document.querySelector("[data-testid=press-total]");
+    const end = performance.now() + 15_000;
+    // Watch until it is there, not for a fixed time: it stays only a while before it goes on.
+    while (!total?.textContent?.includes("3,978")) {
+      if (performance.now() > end) throw new Error("The press never came to 4,000");
       await new Promise(requestAnimationFrame);
       const line = document.querySelector<HTMLElement>(".press-line");
       seen.add(Number(line?.style.getPropertyValue("--place")));
@@ -170,12 +250,11 @@ test("the press glides by itself until the visitor takes over", async ({ page })
   });
   // A jump would be 2 places. How many more there are depends on how busy the computer is.
   expect(places.length, "different places of the press").toBeGreaterThan(8);
-  await expect(total).toContainText("3,978");
 
   await page.getByRole("slider", { name: "Token budget" }).focus();
   await page.keyboard.press("Home");
   await expect(page.getByRole("button", { name: "Play the moving budget" })).toBeVisible();
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(6500); // longer than any stop of the tour
   await expect(total).toContainText("1,000");
 });
 
@@ -190,30 +269,120 @@ test("the six steps play by themselves until one is chosen", async ({ page }) =>
   await expect(step("variants")).toHaveAttribute("aria-current", "step");
 });
 
-test("everything shows up on the way down", { tag: "@phone" }, async ({ page }) => {
+test("the pieces in the diagram move until they are paused", async ({ page }) => {
   await page.goto("/");
-  const hidden = page.locator("[data-reveal]:not([data-shown])");
-  expect(await hidden.count()).toBeGreaterThan(5);
-  for (let i = 0; i < 60 && (await hidden.count()) > 0; i++) {
-    await page.evaluate(() => scrollBy(0, innerHeight * 0.6));
-    await page.waitForTimeout(80);
+  await page.getByRole("heading", { name: /Everything goes in/ }).scrollIntoViewIfNeeded();
+  await page.getByRole("link", { name: "Any model through LiteLLM" }).scrollIntoViewIfNeeded();
+  const states = () =>
+    page
+      .locator(".flow-piece:visible")
+      .evaluateAll((all) => [
+        ...new Set(all.flatMap((e) => e.getAnimations().map((a) => a.playState))),
+      ]);
+  await expect.poll(states).toEqual(["running"]);
+  await page.getByRole("button", { name: "Pause the moving pieces" }).click();
+  await expect.poll(states).toEqual(["paused"]);
+});
+
+test("the handle stays under the pointer while it is dragged", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pause the moving budget" }).click();
+  // The window tilts into its place when the page opens. Wait until it stands still.
+  await page
+    .locator(".tilt-load")
+    .evaluate((window) => Promise.all(window.getAnimations().map((tilt) => tilt.finished)));
+  const handle = page.locator(".press-handle");
+  const middle = async () => {
+    const box = await handle.boundingBox();
+    if (!box) throw new Error("The handle is not on the page");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const { x, y } = await middle();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // Not multiples of a step: between two budgets the handle must not jump to one of them.
+  for (const way of [37, 104, 251, 163, -41]) {
+    await page.mouse.move(x + way, y);
+    expect(Math.abs((await middle()).x - (x + way)), `${way} pixels away`).toBeLessThan(1.5);
   }
-  await expect(hidden).toHaveCount(0);
-  await expect(page.getByText("93%").first()).toBeVisible(); // the numbers have counted up
+  await page.mouse.up();
+});
+
+/** How many of the parts that come in while scrolling cannot be seen (yet). Gray lines are 0.8. */
+const hidden = (page: Page) =>
+  page
+    .locator("main .reveal, main .word, main .slide, main .print")
+    .evaluateAll((all) => all.filter((e) => Number(getComputedStyle(e).opacity) < 0.75).length);
+
+test(
+  "each part comes in when it is scrolled to, and stays",
+  { tag: "@phone" },
+  async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /hammered to fit/ })).toBeVisible();
+    expect(await hidden(page), "parts that wait further down").toBeGreaterThan(10);
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise((done) => setTimeout(done, 60));
+      }
+    });
+    await expect.poll(() => hidden(page)).toBe(0);
+  },
+);
+
+test("a jump to the end leaves nothing hidden above", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("End");
+  await expect.poll(() => hidden(page)).toBe(0);
+});
+
+test("with less motion the page is complete at once", { tag: "@phone" }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByText("93%").first()).toBeVisible();
+  await expect(page.getByTestId("press-total")).toContainText("1,998");
+  expect(await hidden(page)).toBe(0);
+  await page.waitForTimeout(1500); // otherwise two rows of hexagons would be lit by now
+  await expect(page.locator(".run")).toHaveCount(0);
+});
+
+test("the page opens with the whole prompt and presses it down to the budget", async ({ page }) => {
+  await page.goto("/");
+  const total = page.getByTestId("press-total");
+  await expect(total).toContainText("6,866of"); // all tokens, before the press comes down
+  await expect(total).toContainText("1,998of");
+  await expect(total).toBeInViewport(); // it is worth nothing if it plays below the first screen
+});
+
+test("the start page rests when nothing happens", async ({ page }) => {
+  await page.goto("/");
+  // The pause button is for the light in the bar and the background, too.
+  await page.getByRole("button", { name: "Pause the moving budget" }).click();
+  await page.waitForTimeout(1500);
+  // Whatever asks for a frame now would cost battery, and make a slow computer stutter.
+  const asked = await page.evaluate(async () => {
+    const original = window.requestAnimationFrame;
+    let count = 0;
+    window.requestAnimationFrame = (callback) => {
+      count++;
+      return original(callback);
+    };
+    await new Promise((done) => setTimeout(done, 1000));
+    window.requestAnimationFrame = original;
+    return count;
+  });
+  expect(asked).toBe(0);
 });
 
 test("without JavaScript the whole page can still be read", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Put it on the anvil." })).toHaveCSS(
-    "opacity",
-    "1",
-  );
-  const faded = await page
-    .locator("[data-reveal]")
-    .evaluateAll((all) => all.filter((e) => getComputedStyle(e).opacity !== "1").length);
-  expect(faded).toBe(0);
+  await expect(page.getByRole("heading", { name: "Put it on the anvil." })).toBeVisible();
+  await expect(page.getByTestId("press-total")).toContainText("1,998");
+  expect(await hidden(page)).toBe(0);
   await context.close();
 });
 
@@ -234,3 +403,173 @@ for (const path of ["/", "/playground", "/benchmarks", "/how-it-works"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 }
+
+/** How much behind the first section is hot now, and from where to where on the window. */
+const hot = (page: Page) =>
+  page
+    .locator(".honeycomb canvas")
+    .first()
+    .evaluate((element) => {
+      const canvas = element as HTMLCanvasElement;
+      const { width, height } = canvas;
+      let [pixels, left, right] = [0, Infinity, -Infinity];
+      if (canvas.hidden) return { pixels, left, right };
+      const box = canvas.getBoundingClientRect(); // the canvas lies only around what is lit
+      const { data } = canvas.getContext("2d")?.getImageData(0, 0, width, height) ?? { data: [] };
+      for (let i = 0; i < data.length; i += 4) {
+        const [red, blue, solid] = [data[i] ?? 0, data[i + 2] ?? 0, data[i + 3] ?? 0];
+        if (solid < 8 || red - blue < 40) continue;
+        pixels++;
+        const x = box.left + (((i / 4) % width) * box.width) / width;
+        [left, right] = [Math.min(left, x), Math.max(right, x)];
+      }
+      return { pixels, left, right };
+    });
+/** Waits until the headline has landed, and what it heated is cold again. */
+const cooled = async (page: Page) => {
+  await expect.poll(async () => (await hot(page)).pixels).toBeGreaterThan(0);
+  await expect.poll(async () => (await hot(page)).pixels, { timeout: 10_000 }).toBe(0);
+};
+
+test("a click heats the hexagons around it, and all of them cool down", async ({ page }) => {
+  await page.goto("/");
+  await cooled(page);
+  await page.mouse.click(310, 420); // left of the text, at 640 is the middle
+  expect(await page.locator(".spark").count()).toBeGreaterThan(5);
+  let [most, right] = [0, 0];
+  await expect(async () => {
+    const now = await hot(page);
+    most = Math.max(most, now.pixels);
+    right = Math.max(right, now.right);
+    expect(now.pixels).toBe(0);
+  }).toPass({ intervals: [50] });
+  expect(most, "hot pixels").toBeGreaterThan(10_000);
+  expect(right, "the ring also goes through behind the text").toBeGreaterThan(520);
+  await expect(page.locator(".spark")).toHaveCount(0);
+});
+
+test("the pointer leaves a hot trail everywhere, also behind the headline", async ({ page }) => {
+  await page.goto("/");
+  await cooled(page);
+  await page.mouse.move(60, 300);
+  for (let x = 80; x < 1240; x += 60) {
+    await page.mouse.move(x, 300, { steps: 3 });
+    // The next picture is drawn a moment later, so the end of the trail can lag behind a little.
+    await expect
+      .poll(async () => Math.abs((await hot(page)).right - x), { message: `at ${x}` })
+      .toBeLessThan(24);
+  }
+});
+
+test("what lights up lies exactly on the hexagons at rest", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pause the moving budget" }).click();
+  for (const [x, y] of [
+    [131, 333],
+    [1150, 217],
+  ] as const) {
+    await page.mouse.move(x, y, { steps: 3 });
+    const clip = { x: x - 50, y: y - 50, width: 100, height: 100 };
+    const lit = (await page.screenshot({ clip })).toString("base64");
+    const without = await page.addStyleTag({ content: ".honeycomb canvas { opacity: 0; }" });
+    const rest = (await page.screenshot({ clip })).toString("base64");
+    await without.evaluate((style) => (style as Element).remove());
+    const changed = await page.evaluate(
+      async (pictures) => {
+        const [lit, rest] = await Promise.all(
+          pictures.map(async (picture) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${picture}`;
+            await image.decode();
+            const pen = new OffscreenCanvas(image.width, image.height).getContext("2d");
+            pen?.drawImage(image, 0, 0);
+            return pen?.getImageData(0, 0, image.width, image.height).data ?? [];
+          }),
+        );
+        let [cells, gaps] = [0, 0];
+        for (let i = 1; i < (lit?.length ?? 0); i += 4) {
+          // The green part of the ground #08090b is 9. A cell at rest is brighter.
+          if ((lit?.[i] ?? 0) - (rest?.[i] ?? 0) < 4) continue;
+          if ((rest?.[i] ?? 0) > 9) cells++;
+          else gaps++;
+        }
+        return { cells, gaps };
+      },
+      [lit, rest],
+    );
+    expect(changed.cells, "lit pixels on cells").toBeGreaterThan(300);
+    expect(changed.gaps, "lit pixels in the gaps between them").toBeLessThan(changed.cells * 0.03);
+  }
+});
+
+test("rows of hexagons light up by themselves, until the page is paused", async ({ page }) => {
+  await page.goto("/");
+  const runs = page.locator(".run");
+  await expect.poll(() => runs.count()).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Pause the moving budget" }).click();
+  await expect(runs.first()).toHaveCSS("animation-play-state", "paused");
+  const before = await runs.count();
+  await page.waitForTimeout(2200);
+  await expect(runs, "none begins, and none ends").toHaveCount(before);
+});
+
+/** How the guide line looks now: where the spark and the end of the hot line are on the window. */
+const guide = (page: Page) =>
+  page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+    const spark = box(".guide-spark");
+    const y = (spark?.top ?? 0) + (spark?.height ?? 0) / 2;
+    const marks = [...document.querySelectorAll(".guide-mark")].map((mark) => ({
+      above: mark.getBoundingClientRect().top < y,
+      lit: mark.hasAttribute("data-lit"),
+    }));
+    return {
+      spark: y,
+      line: box(".guide-done")?.bottom ?? 0,
+      above: marks.filter(({ above }) => above).length,
+      wrong: marks.filter(({ above, lit }) => above !== lit).length,
+    };
+  });
+
+test("the spark follows the page and lights up what it has passed", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  for (const [to, above] of [
+    [3400, 3],
+    [6600, 6],
+    [2400, 2],
+  ] as const) {
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), to);
+    await expect.poll(async () => Math.abs((await guide(page)).spark - 495)).toBeLessThan(2);
+    const now = await guide(page);
+    expect(now, `at ${to}`).toMatchObject({ above, wrong: 0 });
+    expect(Math.abs(now.line - now.spark), "the hot line ends at the spark").toBeLessThan(3);
+  }
+});
+
+test("at the end, the spark hits the last panel once", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const sparks = page.locator("[data-guide-end] .spark");
+  await page.keyboard.press("End");
+  await expect.poll(() => sparks.count(), { intervals: [50] }).toBeGreaterThan(3);
+  await expect(sparks).toHaveCount(0);
+  await page.evaluate(() => scrollBy({ top: -900, behavior: "instant" }));
+  await page.waitForTimeout(800);
+  await page.keyboard.press("End");
+  await page.waitForTimeout(1200);
+  await expect(sparks).toHaveCount(0);
+  // It stops at the upper edge of the panel, not somewhere beside it.
+  const panel = await page.locator("[data-guide-end]").boundingBox();
+  expect(Math.abs((await guide(page)).spark - (panel?.y ?? 0))).toBeLessThan(3);
+});
+
+test("without room for the lines there is no spark either", { tag: "@phone" }, async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto("/");
+  await page.keyboard.press("End");
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".guide-lines")).toBeHidden();
+  await expect(page.locator(".guide-spark")).not.toHaveAttribute("data-on");
+  await expect(page.locator("[data-guide-end] .spark")).toHaveCount(0);
+});

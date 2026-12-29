@@ -100,6 +100,10 @@ const hero = {
     score: Number(d.score.toFixed(2)),
   })),
   order: finalOrder(),
+  // Why each document and tool is in or out, in the words of the report: [place, decision, reason].
+  log: main.decisions.flatMap((d, i) =>
+    d.section === "docs" || d.section === "tools" ? [[i, d.decision, d.reason]] : [],
+  ),
   // One run per budget. `kept` has one digit per item; `short` has the new size of shortened ones.
   runs: reports.map((report, i) => ({
     budget: BUDGETS[i],

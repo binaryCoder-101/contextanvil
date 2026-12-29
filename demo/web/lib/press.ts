@@ -1,5 +1,6 @@
 import type { Section, Strategy } from "./api";
 import hero from "./hero.json";
+import { SECTIONS } from "./sections";
 
 /** The real runs behind the start page, made by scripts/make-hero.mjs. */
 export interface PressItem {
@@ -32,6 +33,8 @@ export const EXAMPLES = hero.examples as {
   question: string;
   answers: StoredAnswer[];
 }[];
+/** Why each document and tool is in the prompt or not: its place in ITEMS, and the report's words. */
+export const LOG = hero.log as [index: number, decision: string, reason: string][];
 const ANSWERS = Object.entries(hero.answers).map(([budget, answers]) => ({
   budget: Number(budget),
   answers: answers as StoredAnswer[],
@@ -60,4 +63,34 @@ export function sizeIn(run: PressRun, index: number): number {
 export function answersAt(budget: number) {
   const distance = (b: number) => Math.abs(Math.log(budget / b));
   return ANSWERS.reduce((best, a) => (distance(a.budget) < distance(best.budget) ? a : best));
+}
+
+export interface Part {
+  section: Section;
+  tokens: number;
+}
+
+/** What each section has in the prompt of this run, or what of it was left out. */
+export function partsOf(run: PressRun, kept: boolean): Part[] {
+  const parts = SECTIONS.map((section) => ({ section, tokens: 0 }));
+  ITEMS.forEach((item, i) => {
+    const part = parts[SECTIONS.indexOf(item.section)];
+    const inside = sizeIn(run, i);
+    if (part) part.tokens += kept ? inside : item.tokens - inside;
+  });
+  return parts.filter((part) => part.tokens > 0);
+}
+
+/** Shares `count` sticks between the parts by their tokens. Even the smallest part gets one. */
+export function toSticks(parts: Part[], count: number): Section[] {
+  const total = parts.reduce((sum, part) => sum + part.tokens, 0);
+  const sticks: Section[] = [];
+  let tokens = 0;
+  parts.forEach((part, i) => {
+    tokens += part.tokens;
+    const fair = Math.max(Math.round((tokens / total) * count), sticks.length + 1);
+    const end = Math.min(fair, count - (parts.length - 1 - i));
+    while (sticks.length < end) sticks.push(part.section);
+  });
+  return sticks;
 }

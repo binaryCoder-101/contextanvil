@@ -5,16 +5,15 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Runs before the first paint (see app/layout.tsx), so the page never flashes in the wrong colors.
- * The site is dark unless the visitor has chosen light before. The class "motion" says that
- * things may wait, hidden, until they scroll into view.
+ * The site is dark unless the visitor has chosen light before. The class "js" allows what is
+ * scrolled to later to hide until then (components/reveal.tsx).
  */
 export const THEME_SCRIPT = `(() => {
   let light = false;
   try { light = localStorage.getItem("theme") === "light"; } catch {}
   document.documentElement.classList.toggle("dark", !light);
+  document.documentElement.classList.add("js");
   document.documentElement.style.colorScheme = light ? "light" : "dark";
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.documentElement.classList.toggle("motion", !calm);
 })()`;
 
 function toggleTheme() {

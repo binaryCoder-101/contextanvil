@@ -7,6 +7,8 @@ const SITE = "http://localhost:3000";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
+  // Several tests watch how smoothly something moves. Too many browsers at once make that unfair.
+  workers: process.env.CI ? undefined : "25%",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",

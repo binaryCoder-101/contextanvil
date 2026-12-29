@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { Guide, GuideMark } from "@/components/guide";
+import { Honeycomb } from "@/components/honeycomb";
+import { Reveal } from "@/components/reveal";
+import { PageIntro } from "@/components/page-intro";
 import { Pipeline, type Step } from "@/components/pipeline";
+import { Frame } from "@/components/window-bar";
 import { formatTokens } from "@/lib/format";
 import hero from "@/lib/hero.json";
 import { docUrl } from "@/lib/links";
@@ -101,44 +107,73 @@ const STEPS: Step[] = [
 ];
 
 const DOCS = [
-  { path: "README.md", label: "Getting started" },
-  { path: "docs/integrations.md", label: "Use it with LiteLLM or LangGraph" },
-  { path: "docs/decisions.md", label: "Why it was built this way" },
+  { path: "README.md", label: "Getting started", text: "Install it and build a first prompt." },
+  {
+    path: "docs/integrations.md",
+    label: "Use it with LiteLLM or LangGraph",
+    text: "Send the result to any model, or add a node to an agent.",
+  },
+  {
+    path: "docs/decisions.md",
+    label: "Why it was built this way",
+    text: "Every design choice, with what else was tried.",
+  },
 ];
+
+const CARD = "surface raise group flex h-full flex-col gap-1.5 p-5 text-sm";
 
 export default function HowItWorksPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
-      <h1 className="display text-4xl sm:text-6xl">How it works</h1>
-      <p className="mt-5 max-w-prose text-lg text-pretty text-muted-foreground">
-        Each prompt goes through six steps, in well under a tenth of a second for all the examples
-        here. Open a step to read more.
-      </p>
-      <section aria-labelledby="steps" className="surface mt-10 px-5 py-3 sm:px-7 sm:py-4">
-        <h2 id="steps" className="sr-only">
-          The six steps
-        </h2>
-        <Pipeline steps={STEPS} />
-      </section>
-      <section aria-labelledby="more" data-reveal="" className="mt-16">
-        <h2 id="more" className="display text-2xl sm:text-3xl">
-          Read on
-        </h2>
-        <ul className="mt-4 space-y-2">
-          {DOCS.map(({ path, label }) => (
-            <li key={path}>
-              <a href={docUrl(path)} className="underline underline-offset-4 hover:text-brand">
-                {label}
-              </a>
-            </li>
-          ))}
-          <li>
-            <Link href="/playground" className="underline underline-offset-4 hover:text-brand">
-              See the steps at work in the playground
-            </Link>
-          </li>
-        </ul>
-      </section>
-    </div>
+    <Guide size="narrow">
+      <div className="mx-auto max-w-3xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20">
+        <PageIntro eyebrow="Under the hood" title="How it works" after="Six steps, one budget.">
+          <p>
+            Each prompt goes through six steps, in well under a tenth of a second for all the
+            examples here. Open a step to read more.
+          </p>
+        </PageIntro>
+        <section aria-labelledby="steps" className="mt-12">
+          <h2 id="steps" className="sr-only">
+            The six steps
+          </h2>
+          <Frame tilt="load" title="assembler.build()" note="open a step">
+            <div className="surface px-5 py-3 sm:px-7 sm:py-4">
+              <Pipeline steps={STEPS} />
+            </div>
+          </Frame>
+        </section>
+        <section aria-labelledby="more" className="relative mt-24">
+          <GuideMark className="-top-12" />
+          <Honeycomb side="left" className="-top-40!" />
+          <h2 id="more" className="display text-2xl sm:text-3xl">
+            Read on
+          </h2>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {DOCS.map(({ path, label, text }, i) => (
+              <Reveal as="li" key={path} delay={(i % 2) * 110}>
+                <a href={docUrl(path)} className={CARD}>
+                  <span className="flex items-center justify-between gap-3 font-medium">
+                    {label}
+                    <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
+                  <span className="text-muted-foreground">{text}</span>
+                </a>
+              </Reveal>
+            ))}
+            <Reveal as="li" delay={(DOCS.length % 2) * 110}>
+              <Link href="/playground" className={CARD}>
+                <span className="flex items-center justify-between gap-3 font-medium">
+                  See the steps at work
+                  <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+                <span className="text-muted-foreground">
+                  Move the budget in the playground and watch items move.
+                </span>
+              </Link>
+            </Reveal>
+          </ul>
+        </section>
+      </div>
+    </Guide>
   );
 }

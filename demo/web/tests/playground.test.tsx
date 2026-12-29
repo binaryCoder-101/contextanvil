@@ -70,6 +70,8 @@ describe("playground", () => {
     const api = fakeApi();
     await open();
     await screen.findByTestId("totals");
+    const filter = within(screen.getByRole("group", { name: "Show only" })).getAllByRole("button");
+    for (const button of filter) expect(button.querySelector("svg")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Documents" }));
     expect(within(column("Kept")).queryAllByRole("listitem")).toHaveLength(0);
     expect(within(column("Dropped")).getAllByRole("listitem")).toHaveLength(1);
@@ -79,6 +81,23 @@ describe("playground", () => {
     );
     // The answers were computed with the default options, and must not seem to follow a change.
     expect(screen.getByText("computed with the default options")).toBeVisible();
+  });
+
+  it("shows the first twelve cards of a long list, all of them, and twelve again", async () => {
+    const answer = assembled();
+    const kept = answer.report.decisions.find((d) => d.decision === "full");
+    for (let i = 0; i < 20 && kept; i++)
+      answer.report.decisions.push({ ...kept, item_id: `doc-${i}`, section: "docs" });
+    fakeApi({ "/assemble": () => json(answer) });
+    await open();
+    await screen.findByTestId("totals");
+    const cards = () => within(column("Kept")).getAllByRole("listitem").length;
+    expect(cards()).toBe(12);
+    await userEvent.click(screen.getByRole("button", { name: "Show 11 more" }));
+    expect(cards()).toBe(23);
+    await userEvent.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(cards()).toBe(12);
+    expect(within(column("Dropped")).queryByRole("button", { name: /^Show/ })).toBeNull();
   });
 
   it("shows what was cut from a document", async () => {

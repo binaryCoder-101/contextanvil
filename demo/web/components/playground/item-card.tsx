@@ -12,7 +12,7 @@ interface Props {
 }
 
 /**
- * One item. All columns give its card the same `layoutId`, so when it is decided differently,
+ * One item. All lists give its card the same `layoutId`, so when it is decided differently,
  * Motion moves the card from its old place to the new one instead of just redrawing it.
  */
 export const ItemCard = memo(function ItemCard({ item, onOpen }: Props) {
@@ -27,6 +27,7 @@ export const ItemCard = memo(function ItemCard({ item, onOpen }: Props) {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35, ease: "easeInOut" }}
       data-item={item.key}
+      className="min-w-0"
     >
       <Tooltip>
         <TooltipTrigger asChild>

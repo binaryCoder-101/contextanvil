@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GITHUB_URL } from "@/lib/links";
+import { GitHubMark } from "./github-mark";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
@@ -26,8 +27,9 @@ export function SiteHeader() {
           <ThemeToggle />
           <a
             href={GITHUB_URL}
-            className="rounded-full bg-foreground px-3.5 py-1.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
+            className="group flex items-center gap-2 rounded-full bg-foreground px-3.5 py-1.5 text-sm font-medium text-background shadow-[0_0_0_1px_var(--border)] transition-opacity duration-300 hover:opacity-90"
           >
+            <GitHubMark className="size-4 transition-transform duration-500 ease-out group-hover:-rotate-12" />
             GitHub
           </a>
         </div>

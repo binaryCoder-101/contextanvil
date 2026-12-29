@@ -31,18 +31,18 @@ function contents({ history, docs, tools }: ScenarioSummary["counts"]): string {
 export function InputPanel(props: Props) {
   const { scenarios, source, onSource, input, toggles, onToggles } = props;
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 xl:space-y-5">
       <div>
         <fieldset>
           <legend className="mb-3 font-medium">Prompt</legend>
           {scenarios.isError ? (
             <RequestError error={scenarios.error} onRetry={() => void scenarios.refetch()} />
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2 xl:space-y-1.5">
               {scenarios.data?.map((s) => (
                 <label
                   key={s.id}
-                  className="block cursor-pointer rounded-xl border bg-card p-3.5 transition-colors duration-300 hover:border-foreground/25 has-checked:border-brand/60 has-checked:bg-brand/7 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+                  className="group block cursor-pointer rounded-xl border bg-card p-3.5 xl:py-2.5 transition-colors duration-300 hover:border-foreground/25 has-checked:border-brand/60 has-checked:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                 >
                   <input
                     type="radio"
@@ -57,14 +57,17 @@ export function InputPanel(props: Props) {
                       {formatTokens(s.tokens_full)} tokens
                     </span>
                   </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{s.description}</span>
+                  {/* Beside the cards there is only room for the text of the chosen one. */}
+                  <span className="mt-1 block text-xs text-muted-foreground xl:hidden xl:group-has-checked:block">
+                    {s.description}
+                  </span>
                   <span className="mt-1 block text-xs">{contents(s.counts)}</span>
                 </label>
               )) ?? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24" />)}
             </div>
           )}
         </fieldset>
-        <div className="mt-3">
+        <div className="mt-3 xl:mt-2">
           <CustomInput
             example={input}
             onSubmit={(own) => onSource({ kind: "custom", id: crypto.randomUUID(), input: own })}

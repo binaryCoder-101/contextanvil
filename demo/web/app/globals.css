@@ -10,9 +10,9 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-sans);
+  --font-accent: var(--font-newsreader);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --color-hot: var(--hot);
-  --color-spark: var(--spark);
   --color-brand: var(--brand);
   --color-good: var(--good);
   --color-critical: var(--critical);
@@ -63,28 +63,35 @@
   --radius: 0.625rem;
   /* The ember of the anvil. Dark enough for text on white. */
   --brand: #c2410c;
-  /* The press and its sparks: metal just out of the fire. */
+  /* Metal just out of the fire: the budget line, and what is chosen. */
   --hot: #ff8a3d;
-  --spark: #ea580c;
-  --molten-1: #f0802f;
-  --molten-2: #dd5a14;
-  --molten-3: #b93c0b;
-  --molten-4: #f0a04a;
+  --ember-1: #e8732c;
+  --ember-mid: #c2410c;
+  --ember-2: #9a3412;
   --sheen: rgb(255 255 255 / 60%);
   --lift: 0 1px 2px rgb(20 23 27 / 4%), 0 18px 40px -28px rgb(20 23 27 / 18%);
+  /* The light that catches the top edge of a panel. */
+  --rim: rgb(255 255 255 / 80%);
+  --shine: rgb(255 190 130 / 95%);
+  /* The hexagons at rest: behind the first section of the start page, and as patches at the sides. */
+  --comb: rgb(20 23 27 / 4.5%);
+  --comb-patch: rgb(20 23 27 / 6%);
+  /* The guide lines beside the content, and the small hexagons on them. */
+  --line: rgb(20 23 27 / 9%);
+  --knot: rgb(20 23 27 / 32%);
   /* Right and wrong, always next to an icon and a word. */
   --good: #15803d;
   --critical: #b91c1c;
   /* The five parts of a prompt. Checked for color blindness in this order, side by side. */
-  --section-system: #257de0;
-  --section-history: #f47230;
-  --section-docs: #00b894;
-  --section-tools: #f2a600;
-  --section-query: #ee7fac;
+  --section-system: #3f7fcb;
+  --section-history: #dd7346;
+  --section-docs: #2a9d85;
+  --section-tools: #c99a35;
+  --section-query: #cf7fa3;
   /* The lines of the charts. */
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
+  --series-1: #3f7fcb;
+  --series-2: #dd7346;
+  --series-3: #2a9d85;
 }
 
 .dark {
@@ -109,23 +116,29 @@
   --ring: #7d8996;
   --brand: #ff8a3d;
   --hot: #ff9d52;
-  --spark: #ffc48a;
-  --molten-1: #ffe9cf;
-  --molten-2: #ffb877;
-  --molten-3: #ff8436;
-  --molten-4: #fff8ee;
+  /* Metal cooling down: white-hot, orange, then red. */
+  --ember-1: #ffe2bd;
+  --ember-mid: #ff9a4d;
+  --ember-2: #f2603f;
   --sheen: rgb(255 255 255 / 3.5%);
-  --lift: 0 30px 60px -40px rgb(0 0 0 / 80%);
+  /* No shadow: on a page this dark, all it does is dim the pattern around the panels. */
+  --lift: 0 0 transparent;
+  --rim: rgb(255 255 255 / 6%);
+  --shine: rgb(255 255 255 / 95%);
+  --comb: rgb(226 236 250 / 4%);
+  --comb-patch: rgb(226 236 250 / 6%);
+  --line: rgb(214 228 245 / 9%);
+  --knot: rgb(214 228 245 / 34%);
   --good: #4ade80;
   --critical: #f87171;
-  --section-system: #338ced;
-  --section-history: #e76624;
-  --section-docs: #00a888;
-  --section-tools: #d28e05;
-  --section-query: #e24d8b;
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
+  --section-system: #4a90ff;
+  --section-history: #f4682f;
+  --section-docs: #17b088;
+  --section-tools: #c98f14;
+  --section-query: #e35fa6;
+  --series-1: #4a90ff;
+  --series-2: #f4682f;
+  --series-3: #17b088;
 }
 
 @layer base {
@@ -140,34 +153,82 @@
   }
 }
 
-/* Headlines: calm and tight. */
+/* Headlines and large numbers: large, calm and tight. */
 @utility display {
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.06;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
 }
 
-/* Words like metal out of the fire: white-hot when the page opens, then cooling to ember. */
-@utility molten {
-  background: linear-gradient(
-      100deg,
-      var(--molten-1) 0%,
-      var(--molten-2) 22%,
-      var(--molten-3) 48%,
-      var(--molten-4) 66%,
-      var(--molten-1) 100%
-    )
-    0% 0% / 260% 100%;
+/* The second half of a headline: a fine italic that glows like cooling metal. */
+@utility accent-line {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  /* Room for the tails of the slanted letters, which the background would cut off. */
+  padding-inline: 0.08em;
+  margin-inline: -0.08em;
+  /* The second layer is a light that runs over the metal now and then. */
+  background:
+    linear-gradient(105deg, transparent 42%, var(--shine) 50%, transparent 58%) 130% 0 / 260% 100%
+      no-repeat,
+    linear-gradient(95deg, var(--ember-1), var(--ember-mid) 55%, var(--ember-2));
   background-clip: text;
   color: transparent;
-  animation: cool 2.6s var(--ease-out) both;
 }
-@keyframes cool {
+
+/* The opening of a page. The lines come in one by one, then the second half of the headline comes
+   down like a hammer (components/slam.tsx) and the metal swings back. */
+@utility enter {
+  animation: enter 0.9s var(--ease-out) var(--delay, 0ms) both;
+}
+@keyframes enter {
   from {
-    background-position: 100% 0;
+    opacity: 0;
+    transform: translateY(22px);
+    filter: blur(10px);
   }
+}
+.slam {
+  display: block;
+  transform-origin: 50% 80%;
+  animation:
+    slam 0.42s cubic-bezier(0.7, 0, 1, 0.7) 0.38s both,
+    recoil 0.7s var(--ease-out) 0.8s;
+}
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: translateY(-46px) scale(1.5);
+    filter: blur(14px);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes recoil {
+  from {
+    transform: translateY(5px) scale(1.035, 0.93);
+  }
+  38% {
+    transform: translateY(-3px) scale(0.996, 1.02);
+  }
+}
+.slam .accent-line {
+  animation: shine 7s linear 1.1s infinite;
+}
+@keyframes shine {
+  from {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  16%,
   to {
-    background-position: 18% 0;
+    background-position:
+      -40% 0,
+      0 0;
   }
 }
 
@@ -177,59 +238,667 @@
   border: 1px solid var(--border);
   border-radius: 1.125rem;
   background: linear-gradient(180deg, var(--sheen), transparent 45%), var(--card);
-  box-shadow: var(--lift);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    var(--lift);
 }
 
-/* A panel that the pointer lights up. PageEffects sets --mx and --my. */
-.spotlight::before,
-.spotlight::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.5s var(--ease-out);
-}
-.spotlight::before {
-  padding: 1px;
-  background: radial-gradient(
-    18rem circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in oklab, var(--hot) 75%, transparent),
-    transparent 75%
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-}
-.spotlight::after {
-  background: radial-gradient(
-    26rem circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in oklab, var(--hot) 7%, transparent),
-    transparent 60%
-  );
-}
-@media (hover: hover) {
-  .spotlight:hover::before,
-  .spotlight:hover::after {
-    opacity: 1;
+/* A panel that lifts under the pointer, and whose edge warms up. No light falls behind its text. */
+@utility raise {
+  transition:
+    transform 0.5s var(--ease-out),
+    border-color 0.4s var(--ease-out);
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      border-color: color-mix(in oklab, var(--hot) 55%, var(--border));
+    }
   }
 }
 
-/* The page header: nothing but text at the top of the page, a floating bar once you scroll. */
+/* Where the sparks fly, behind every page (components/backdrop.tsx). */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Small hexagons behind the first section of the start page, and as patches at the sides of the
+   window (components/honeycomb.tsx). They fade out to all sides in a soft oval. In the first section
+   it lies around the headline, and the hexagons are gone before the section ends. */
+.honeycomb {
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  overflow: clip;
+  pointer-events: none;
+  mask-image: radial-gradient(75% 60% at 50% 28%, #000 35%, transparent 80%);
+}
+/* A patch has its own ground. So a line of the guide does not lie over the hexagons: it fades out
+   exactly where they come in. */
+.honeycomb[data-side] {
+  --comb: var(--comb-patch);
+  inset: 1.5rem auto auto;
+  z-index: -15;
+  width: min(36rem, 92vw);
+  height: 35rem;
+  background: var(--background);
+}
+.honeycomb[data-side="right"] {
+  right: calc(50% - 50vw);
+  mask-image: radial-gradient(100% 50% at 100% 50%, #000 15%, transparent);
+}
+/* On the left the spark runs down the line, so there the hexagons stay beside it, and fade out before
+   they reach it. */
+.honeycomb[data-side="left"] {
+  left: calc(50% - 50vw);
+  max-width: var(--guide-margin, none);
+  mask-image:
+    radial-gradient(36rem 50% at 0 50%, #000 15%, transparent),
+    linear-gradient(90deg, #000 25%, transparent 96%);
+  mask-composite: intersect;
+}
+/* All places are counted from here. Half a pixel to the right, because a cell is 17 pixels wide:
+   then its edges lie between two pixels of the screen, and are sharp. */
+.honeycomb-middle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(0.5px);
+}
+.cell {
+  position: absolute;
+  width: 17px;
+  height: 20px;
+  margin: -10px 0 0 -8.5px;
+  fill: var(--tone);
+}
+/* A row of cells lights up, one after the other, stays for a while, and goes out as a whole. */
+.run {
+  animation: run-out 0.7s ease-in calc(var(--count) * 90ms + var(--hold)) both;
+}
+.run > .cell {
+  animation: cell-in 0.45s ease-out calc(var(--i) * 90ms) both;
+}
+@keyframes run-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes cell-in {
+  from {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0.24;
+  }
+}
+
+/* The playground on a wide window: what stands beside the cards stays in view while a long list of
+   them is scrolled. The input stands below the slider (7rem high) and scrolls by itself if the
+   window is too low for it. The answers stop when their end is in view, so all of them can be read.
+   Where the cards end, the slider has to stop together with the input, or it would lie on it. */
+@media (width >= 80rem) {
+  .budget-panel {
+    grid-row: 1;
+    align-self: start;
+    height: 7rem;
+    margin-bottom: calc(var(--input-tall, 0px) + 1.5rem);
+  }
+  .input-panel {
+    position: sticky;
+    top: 13.25rem;
+    align-self: start;
+    max-height: calc(100dvh - 13.25rem);
+    margin: 8.5rem -0.5rem 0;
+    padding: 0.25rem 0.5rem 1.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
+  }
+  .answers-panel {
+    position: sticky;
+    top: min(4.75rem, 100dvh - var(--answers-tall, 0px) - 1.5rem);
+    align-self: start;
+  }
+}
+
+/* Two thin lines beside the content, a spark that runs down the left one, and a mark where each
+   section begins (components/guide.tsx). They are only there if the window has room for them. */
+.guide {
+  --shown: none;
+  --guide: 72rem;
+  position: relative;
+}
+.guide[data-size="narrow"] {
+  --guide: 48rem;
+}
+.guide[data-size="wide"] {
+  --guide: 96rem;
+}
+@media (width >= 52rem) {
+  .guide[data-size="narrow"] {
+    --shown: block;
+    --guide-margin: calc(50vw - var(--guide) / 2 - 0.75rem);
+  }
+}
+@media (width >= 76rem) {
+  .guide[data-size="normal"] {
+    --shown: block;
+    --guide-margin: calc(50vw - var(--guide) / 2 - 0.75rem);
+  }
+}
+@media (width >= 100rem) {
+  .guide[data-size="wide"] {
+    --shown: block;
+    --guide-margin: calc(50vw - var(--guide) / 2 - 0.75rem);
+  }
+}
+.guide-lines {
+  display: var(--shown);
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - var(--guide) / 2);
+  z-index: -20;
+  width: var(--guide);
+  border-inline: 1px solid var(--line);
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 10rem, #000 calc(100% - 10rem), transparent);
+}
+/* With an end, the lines begin at the first mark and end behind the last panel. */
+.guide:has([data-guide-end]) .guide-lines {
+  bottom: 14rem;
+  mask-image: none;
+}
+/* The way that the spark has come. */
+.guide-done {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 1px;
+  height: 100%;
+  background: color-mix(in oklab, var(--hot) 45%, transparent);
+  transform: scaleY(0);
+  transform-origin: top;
+}
+.guide-spark {
+  display: var(--shown);
+  position: absolute;
+  top: -2px;
+  left: calc(50% - var(--guide) / 2 - 2px);
+  z-index: -8;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ember-1);
+  box-shadow: 0 0 10px 1px color-mix(in oklab, var(--hot) 70%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.guide-spark[data-on] {
+  opacity: 1;
+}
+.guide-spark > i {
+  position: absolute;
+  bottom: 2.5px;
+  left: 1.5px;
+  width: 2px;
+  height: 220px;
+  background: linear-gradient(transparent, var(--ember-mid) 60%, var(--ember-1));
+  transform-origin: bottom;
+}
+.guide-mark {
+  display: var(--shown);
+  position: absolute;
+  left: calc(50% - 50vw);
+  z-index: -10;
+  width: 100vw;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+.guide-knot {
+  position: absolute;
+  top: -10.5px;
+  left: calc(50% - var(--guide) / 2 - 9.5px);
+  width: 20px;
+  height: 22px;
+}
+.guide-knot[data-side="right"] {
+  left: calc(50% + var(--guide) / 2 - 10.5px);
+}
+.guide-knot > path {
+  fill: var(--background);
+  stroke: var(--knot);
+  transition: 0.4s;
+}
+.guide-knot > path + path {
+  fill: var(--knot);
+  stroke: none;
+}
+.guide-mark[data-lit] .guide-knot > path {
+  stroke: var(--hot);
+}
+.guide-mark[data-lit] .guide-knot > path + path {
+  fill: var(--hot);
+}
+.guide-mark[data-lit] .guide-knot[data-side="right"] > path {
+  transition-delay: 0.65s;
+}
+/* A light that runs from the left hexagon to the right one. */
+.guide-run {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--guide) / 2);
+  width: var(--guide);
+  height: 1px;
+  overflow: hidden;
+}
+.guide-run > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 70%, var(--hot) 96%, var(--ember-1));
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-mark[data-lit] .guide-run > i {
+    animation: guide-run 1.1s var(--ease-out);
+  }
+}
+@keyframes guide-run {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Sparks fly off a blow (lib/burst.ts). Each is a tiny element that the browser moves. */
+.spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  width: 13px;
+  height: 1.75px;
+  background: linear-gradient(90deg, transparent, var(--ember-mid) 45%, var(--ember-1));
+  box-shadow: 0 0 7px color-mix(in oklab, var(--ember-2) 60%, transparent);
+}
+
+/* What is scrolled to rises into its place (components/reveal.tsx). Without JavaScript the class
+   "js" is missing, and with less motion this block is, so then everything is simply there. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .js .reveal {
+    opacity: 0;
+    transform: translateY(34px);
+    filter: blur(8px);
+  }
+  .js .reveal[data-shown] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition:
+      opacity 0.9s var(--ease-out) var(--delay, 0ms),
+      transform 1.1s var(--ease-out) var(--delay, 0ms),
+      filter 0.8s var(--ease-out) var(--delay, 0ms);
+  }
+  /* The words of a headline, one by one. */
+  .js .word {
+    display: inline-block;
+    transition:
+      opacity 0.8s var(--ease-out) calc(var(--delay, 0ms) + var(--i, 0) * 55ms),
+      transform 0.9s var(--ease-out) calc(var(--delay, 0ms) + var(--i, 0) * 55ms),
+      filter 0.7s var(--ease-out) calc(var(--delay, 0ms) + var(--i, 0) * 55ms);
+  }
+  .js .stage:not([data-shown]) .word {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(1.5deg);
+    filter: blur(8px);
+  }
+  /* The second half: it glows up from the left, like metal pushed into the fire. */
+  .js .stage .accent-line {
+    transition: clip-path 1.2s var(--ease-out) calc(var(--delay, 0ms) + var(--i, 0) * 55ms);
+    clip-path: inset(-10% -4% -10% -4%);
+  }
+  .js .stage:not([data-shown]) .accent-line {
+    clip-path: inset(-10% 104% -10% -4%);
+  }
+  .js .stage[data-shown] .accent-line {
+    animation: shine 7s linear 0.7s 1 both;
+  }
+  /* Bars that fill up, sticks that shoot up, and rows that slide in, one after the other. */
+  .js .fill-in {
+    transition: transform 1.5s var(--ease-out) calc(0.25s + var(--i, 0) * 130ms);
+  }
+  .js :is(.reveal, .stage):not([data-shown]) .fill-in {
+    transform: translateX(-100%);
+  }
+  .js .pop {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transition: transform 0.7s cubic-bezier(0.3, 1.7, 0.5, 1) calc(0.2s + var(--i, 0) * 16ms);
+  }
+  .js :is(.reveal, .stage):not([data-shown]) .pop {
+    transform: scaleY(0);
+  }
+  .js .slide {
+    transition:
+      opacity 0.7s var(--ease-out) calc(0.2s + var(--i, 0) * 110ms),
+      transform 0.9s var(--ease-out) calc(0.2s + var(--i, 0) * 110ms);
+  }
+  .js :is(.reveal, .stage):not([data-shown]) .slide {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  /* The lines of an output, printed one by one. */
+  .js .print {
+    transition: opacity 0.12s linear calc(0.35s + var(--i, 0) * 34ms);
+  }
+  .js :is(.reveal, .stage):not([data-shown]) .print {
+    opacity: 0;
+  }
+}
+
+/* The filling of a bar: brighter towards its end, with a hot tip. Set its color with --tone. */
+.meter {
+  position: relative;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--tone) 42%, transparent),
+    var(--tone)
+  );
+}
+.meter::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 0.55rem;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--tone) 35%, white);
+  box-shadow: 0 0 14px 2px color-mix(in oklab, var(--tone) 75%, transparent);
+}
+
+/* The line of the press: white-hot in the middle, with a light around it. */
+.press-beam {
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--hot) 14%,
+    #fff2df 50%,
+    var(--hot) 86%,
+    transparent
+  );
+  box-shadow: 0 0 22px 3px color-mix(in oklab, var(--hot) 55%, transparent);
+}
+.press-handle {
+  background: linear-gradient(180deg, #ffd9ae, var(--hot) 45%, #f2703a);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    0 0 26px color-mix(in oklab, var(--hot) 70%, transparent);
+}
+.press-handle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid var(--hot);
+  animation: ring 2.6s var(--ease-out) infinite;
+}
+@keyframes ring {
+  from {
+    opacity: 0.9;
+    transform: none;
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.5, 1.55);
+  }
+}
+
+/* What moves around the press all the time. These are elements and no part of the canvas, so that
+   the browser moves them on its own while the page sleeps. */
+.press-glow {
+  position: absolute;
+  left: -130px;
+  width: 260px;
+  /* Flat, so that it stays behind the sticks and does not reach the words above them. */
+  height: 104px;
+  margin-top: -52px;
+  background: radial-gradient(
+    closest-side,
+    var(--hot),
+    color-mix(in oklab, var(--hot) 32%, transparent) 35%,
+    transparent
+  );
+  opacity: 0.2;
+}
+.press-embers > i {
+  position: absolute;
+  left: 0;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 9px;
+  background: var(--ember-1);
+  box-shadow: 0 0 6px 1px var(--hot);
+  opacity: 0;
+  animation: ember 2.7s ease-out calc(var(--i) * 0.45s + 2.6s) infinite;
+}
+.press-embers > i:nth-child(3n) {
+  --way: 34px;
+}
+.press-embers > i:nth-child(3n + 1) {
+  --way: -26px;
+}
+.press-embers > i:nth-child(4n) {
+  --way: -48px;
+}
+/* They are cold before they reach the numbers. */
+@keyframes ember {
+  from {
+    opacity: 0;
+    transform: none;
+  }
+  12% {
+    opacity: 1;
+  }
+  45%,
+  to {
+    opacity: 0;
+    transform: translate(var(--way, 12px), -26px) scale(0.4);
+  }
+}
+/* Both boxes are as wide as the bar. The outer one is pushed to the left until it ends with the
+   sticks and cuts off what is beyond them, the inner one is pushed back into its place. */
+.press-shine {
+  --pitch: 10.5px;
+  --end: 28;
+  position: absolute;
+  inset-inline: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateX(calc((var(--end) - 100) * 1%));
+}
+.press-shine > div {
+  height: 100%;
+  transform: translateX(calc((100 - var(--end)) * 1%));
+  mask-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(var(--pitch) * 0.21),
+    #000 calc(var(--pitch) * 0.21) calc(var(--pitch) * 0.79),
+    transparent calc(var(--pitch) * 0.79) var(--pitch)
+  );
+}
+.press-shine span {
+  display: block;
+  width: 11%;
+  height: 100%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 85%), transparent);
+  animation: run 4.8s linear 2.8s infinite both;
+}
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+  72%,
+  to {
+    transform: translateX(910%);
+  }
+}
+
+/* A dot that is on air. */
+.ping {
+  position: relative;
+}
+.ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: ping-out 2s var(--ease-out) infinite;
+}
+@keyframes ping-out {
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.7);
+  }
+}
+
+/* The diagram: what leaves the assembler flows. */
+.dash {
+  animation: dash 0.9s linear infinite;
+}
+@keyframes dash {
+  to {
+    stroke-dashoffset: -9;
+  }
+}
+
+/* Two halves that are the same: one light runs over both of them. */
+.sweep {
+  position: absolute;
+  inset: -4px 0;
+  width: 30%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent);
+  mix-blend-mode: overlay;
+  animation: sweep 4.2s ease-in-out infinite;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  55%,
+  to {
+    transform: translateX(440%);
+  }
+}
+
+/* The pause button at the top stops everything that would go on forever. */
+[data-quiet] :is(.slam .accent-line, .sweep, .dash, .press-shine span),
+[data-quiet] .press-embers > i,
+[data-quiet] :is(.run, .run > .cell),
+[data-quiet] .ping::after,
+[data-quiet] .press-handle::before,
+[data-quiet] .frame-light::before {
+  animation-play-state: paused;
+}
+
+/* A demo in a window: a bar with three lights on top, the panel right under it. */
+.frame > .surface {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top: 0;
+}
+.frame > .window-bar + .surface {
+  box-shadow: var(--lift);
+}
+.frame {
+  position: relative;
+}
+/* A light that runs along the upper edge. */
+.frame-light {
+  position: absolute;
+  inset: 0 1.125rem auto;
+  z-index: 1;
+  height: 1px;
+  overflow: hidden;
+}
+.frame-light::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  background: linear-gradient(90deg, transparent, var(--hot), transparent);
+  animation: sweep-edge 6s ease-in-out infinite;
+}
+@keyframes sweep-edge {
+  from {
+    transform: translateX(-100%);
+  }
+  60%,
+  to {
+    transform: translateX(300%);
+  }
+}
+/* It lies on its back and stands up: with the page, or as far as it is scrolled to. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .tilt-load {
+    transform-origin: 50% 0;
+    animation: tilt-in 1.3s var(--ease-out) 0.72s both;
+  }
+  @supports (animation-timeline: view()) {
+    .tilt-scroll {
+      transform-origin: 50% 100%;
+      animation: tilt-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 32%;
+    }
+  }
+}
+@keyframes tilt-in {
+  from {
+    opacity: 0;
+    transform: perspective(1400px) translateY(60px) rotateX(20deg) scale(0.93);
+  }
+}
+@keyframes tilt-up {
+  from {
+    transform: perspective(1400px) rotateX(13deg) scale(0.92);
+  }
+}
+
+/* The page header: nothing but text at the top of the page, a floating bar once you scroll. Its
+   background is a layer of its own that only fades, so scrolling repaints nothing. */
 .floating-bar {
+  isolation: isolate;
+}
+.floating-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border: 1px solid var(--border);
-  background: color-mix(in oklab, var(--background) 72%, transparent);
-  backdrop-filter: blur(20px) saturate(1.4);
-  box-shadow: 0 12px 32px -16px rgb(0 0 0 / 35%);
+  border-radius: inherit;
+  /* Solid, so that nothing that scrolls under it shines through its text. */
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    0 12px 40px -18px rgb(0 0 0 / 45%);
 }
 .scroll-progress {
   display: none;
 }
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .floating-bar {
-      animation: float-in linear both;
+    .floating-bar::before {
+      animation: fade-in linear both;
       animation-timeline: scroll(root);
       animation-range: 0 140px;
     }
@@ -241,61 +910,10 @@
     }
   }
 }
-@keyframes float-in {
+@keyframes fade-in {
   from {
-    border-color: transparent;
-    background: transparent;
-    backdrop-filter: blur(0);
-    box-shadow: 0 12px 32px -16px transparent;
+    opacity: 0;
   }
-}
-
-/* Large panels lean back a little and straighten up as they scroll in. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
-    .tilt-in {
-      transform-origin: 50% 100%;
-      animation: tilt-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 34%;
-    }
-  }
-}
-@keyframes tilt-in {
-  from {
-    transform: perspective(1400px) rotateX(12deg) scale(0.95);
-  }
-}
-
-/* What scrolls into view rises softly. PageEffects marks it with data-shown. Without JavaScript,
-   or when the visitor asks for less motion, everything is simply there. */
-.motion [data-reveal] {
-  opacity: 0;
-  transform: translateY(22px);
-}
-.motion [data-reveal][data-shown] {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.9s var(--ease-out) var(--delay, 0ms),
-    transform 0.9s var(--ease-out) var(--delay, 0ms);
-}
-.motion [data-reveal] .grow {
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.motion [data-reveal][data-shown] .grow {
-  transform: none;
-  transition: transform 1.1s var(--ease-out) calc(var(--delay, 0ms) + var(--late, 150ms));
-}
-.motion [data-reveal] .rise {
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transform-box: fill-box;
-}
-.motion [data-reveal][data-shown] .rise {
-  transform: none;
-  transition: transform 0.8s var(--ease-out) calc(var(--delay, 0ms) + var(--late, 150ms));
 }
 
 @keyframes fill {
@@ -312,13 +930,6 @@
 @utility appear {
   animation: appear 0.6s var(--ease-out) both;
 }
-@keyframes ping-soft {
-  to {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-
 /* The mark behind the chosen link or tab, which glides to the next one. */
 .glide-pill {
   position: absolute;
@@ -335,15 +946,6 @@
     opacity 0.3s;
 }
 
-/* Fades the drifting tokens out towards the edges and behind the headline. */
-.token-field {
-  mask-image:
-    radial-gradient(ellipse 34rem 17rem at 50% 19rem, rgb(0 0 0 / 30%) 40%, #000),
-    linear-gradient(#000 45%, transparent 96%),
-    linear-gradient(90deg, transparent, #000 18% 82%, transparent);
-  mask-composite: intersect;
-}
-
 /* The invisible slider over the bar. Only its handle takes the pointer; the rest shows names. */
 .press-input {
   appearance: none;
@@ -355,13 +957,13 @@
 .press-input::-webkit-slider-thumb {
   appearance: none;
   width: 28px;
-  height: 116px;
+  height: 92px;
   cursor: ew-resize;
   pointer-events: auto;
 }
 .press-input::-moz-range-thumb {
   width: 28px;
-  height: 116px;
+  height: 92px;
   border: 0;
   background: none;
   cursor: ew-resize;

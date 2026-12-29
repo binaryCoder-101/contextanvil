@@ -43,7 +43,7 @@ export function Examples() {
               return (
                 <li
                   key={strategy}
-                  className={`appear surface spotlight flex flex-col p-5 sm:p-6 ${own ? "border-brand/45" : ""}`}
+                  className={`appear surface flex flex-col p-5 sm:p-6 ${own ? "border-brand/45" : ""}`}
                   style={{ animationDelay: `${60 + i * 70}ms` }}
                 >
                   <div className="flex items-start justify-between gap-4">

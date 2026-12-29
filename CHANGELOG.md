@@ -89,9 +89,22 @@ All notable changes to this project are documented here. The format follows
   stored answers come from `gpt-4o-mini`.
 - Milestone 9: the website of the demo ([demo/web](demo/web/README.md)), built with Next.js: a start page
   with a token budget to drag, a playground where cards move between "Kept", "Compressed" and "Dropped",
-  the benchmark charts, and an explanation of the six steps.
+  the benchmark charts, and an explanation of the six steps. The start page also has a moving diagram of
+  what goes in and what comes out, the report with a reason for each item, and a list of known limits.
 
 ### Changed
+- The demo website is in motion. The start page opens with a whole prompt that a press brings down to its
+  budget, with the left-out parts falling out of it. Behind its first section lie small hexagons that
+  fade out around the headline. Rows of them light up in the colors of the parts of a prompt, a hot
+  trail follows the pointer, and a click sends out a ring and sparks. On all pages, patches of the same
+  hexagons lie at the sides, and a spark runs down a thin line beside the content while you scroll and
+  lights up each section it reaches. Sections come in when they are scrolled to, bars fill, numbers
+  count up and demos tilt into place. One button pauses what moves around the budget, and visitors who
+  ask for less motion get the finished page at once. Also new: brighter section colors, numbered section labels, demos in window
+  frames and a footer with links to the docs.
+- The playground of the demo website uses its space better: the kept, compressed and dropped items stand below
+  each other in full rows, long lists can be closed again, and the budget, the input and the answers stay in
+  view while you scroll. The buttons that filter the cards have the icon and color of their section.
 - Loaded models are shared by all assemblers of a program.
 - Faster: a repeated default build (14.7 to 8.4 ms), LLMLingua (41 documents in 4.1 s instead of
   19.4 s, same texts) and the ONNX reranker (50 documents in 445 ms instead of 900 ms).

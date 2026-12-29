@@ -1,3 +1,4 @@
+import { isDark, Sparks } from "@/lib/forge";
 import hero from "@/lib/hero.json";
 import { ITEMS, runAt, sizeIn } from "@/lib/press";
 import { BlockCanvas, type Place } from "./block-canvas";
@@ -17,6 +18,7 @@ const LARGEST = Math.max(...ITEMS.map((item) => item.tokens));
 /** All items of the example, placed by what each of the six steps knows about them. */
 export class ForgeCanvas extends BlockCanvas {
   private stage: StepName = "normalize";
+  private readonly sparks = new Sparks();
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -34,12 +36,22 @@ export class ForgeCanvas extends BlockCanvas {
   show(stage: StepName) {
     if (stage === this.stage) return;
     this.stage = stage;
-    if (!this.calm && stage === "allocate") {
-      this.blocks.forEach((block, i) => {
-        if (RUN.kept[i] === "1") block.heat = 0.6;
-      });
-    }
+    if (!this.calm) this.hammer(stage);
     this.aim();
+  }
+
+  /** Each step is a blow: the metal glows, most of all near the followed item. */
+  private hammer(stage: StepName) {
+    const followed = this.blocks[HERO_ITEM];
+    if (!followed) return;
+    const x = followed.x + followed.width / 2;
+    const y = followed.y + followed.height / 2;
+    this.blocks.forEach((block, i) => {
+      const away = Math.hypot(block.x - x, block.y - y) / Math.max(this.width, 1);
+      const stays = stage !== "allocate" || RUN.kept[i] === "1" || i === GHOST;
+      block.heat = stays ? Math.max(1 - away * 1.1, 0.35) : 0;
+    });
+    this.sparks.throw(x, y, 26, 420);
   }
 
   protected layout(): Place[] {
@@ -63,12 +75,12 @@ export class ForgeCanvas extends BlockCanvas {
       case "variants":
         return this.variants();
       case "allocate":
-        return this.bars(
+        return this.sticks(
           ITEMS.map((_, i) => i),
           0.34,
         );
       case "order":
-        return this.bars(hero.order, 0);
+        return this.sticks(hero.order, 0);
     }
   }
 
@@ -80,7 +92,7 @@ export class ForgeCanvas extends BlockCanvas {
     const cell = this.width / columns;
     return ITEMS.map((_, i) => {
       const { share, alpha } = look(i);
-      const size = (cell - Math.min(6, cell * 0.2)) * share;
+      const size = (cell - Math.min(8, cell * 0.26)) * share;
       return {
         x: (i % columns) * cell + (cell - size) / 2,
         y: top + Math.floor(i / columns) * cell + (cell - size) / 2,
@@ -103,50 +115,38 @@ export class ForgeCanvas extends BlockCanvas {
     return places;
   }
 
-  /** What is kept fills the width, which is the budget. The rest lies below in rows. */
-  private bars(order: readonly number[], restAlpha: number): Place[] {
-    const scale = this.width / hero.budget;
-    const bar = { y: this.height * 0.14, height: this.height * (restAlpha ? 0.36 : 0.62) };
+  /** One stick per item, as tall as it has tokens: a row of what is kept, and below it the rest. */
+  private sticks(order: readonly number[], restAlpha: number): Place[] {
+    const kept = order.filter((i) => RUN.kept[i] === "1");
+    const rest = ITEMS.flatMap((_, i) => (RUN.kept[i] === "1" ? [] : [i]));
+    const pitch = (this.width - 2 * EDGE) / kept.length;
+    const width = pitch * 0.58;
     const places: Place[] = [];
-    let x = 0;
-    for (const i of order) {
-      if (RUN.kept[i] !== "1") continue;
-      const width = sizeIn(RUN, i) * scale;
-      places[i] = { x, ...bar, width: Math.max(width - 1, 0.5), alpha: 1 };
-      x += width;
-    }
-    const row = this.height * 0.1;
-    let [left, top] = [0, this.height * 0.66];
-    ITEMS.forEach((item, i) => {
-      if (RUN.kept[i] === "1") return;
-      const width = item.tokens * scale;
-      if (left + width > this.width) [left, top] = [0, top + row + 4];
-      const sunk = restAlpha ? 0 : this.height * 0.12;
-      places[i] = {
-        x: left,
-        y: top + sunk,
-        width: Math.max(width - 1, 0.5),
-        height: row,
-        alpha: restAlpha,
-      };
-      left += width;
-    });
+    const row = (items: number[], middle: number, tallest: number, alpha: number) =>
+      items.forEach((i, at) => {
+        const tokens = sizeIn(RUN, i) || (ITEMS[i]?.tokens ?? 0);
+        const height = Math.max((tokens / LARGEST) * tallest * this.height, width);
+        const x = EDGE + at * pitch + (pitch - width) / 2;
+        places[i] = { x, y: middle * this.height - height / 2, width, height, alpha };
+      });
+    row(kept, restAlpha ? 0.3 : 0.45, 0.5, 1);
+    row(rest.slice(0, kept.length), 0.72, 0.2, restAlpha);
+    row(rest.slice(kept.length), 0.92, 0.2, restAlpha);
     return places;
   }
 
-  protected step(): boolean {
-    return false;
-  }
-
-  protected decorate(c: CanvasRenderingContext2D) {
+  protected decorate(c: CanvasRenderingContext2D, seconds: number): boolean {
     const block = this.blocks[HERO_ITEM];
-    if (!block) return;
+    if (!block) return false;
     this.onMove(block, this.width);
     c.strokeStyle = this.color("foreground");
     c.lineWidth = 1.5;
     c.beginPath();
-    c.roundRect(block.x - 2.5, block.y - 2.5, block.width + 5, block.height + 5, 5);
+    c.roundRect(block.x - 3, block.y - 3, block.width + 6, block.height + 6, 9);
     c.stroke();
+    const flying = this.sparks.move(seconds);
+    this.sparks.draw(c, isDark());
+    return flying;
   }
 }
 

@@ -1,8 +1,8 @@
 "use client";
 
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Check, Minimize2, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, Layers, Minimize2, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { To } from "@/components/to";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,8 +21,14 @@ const COLUMN_INFO = {
   dropped: { label: "Dropped", icon: X, empty: "Nothing had to go." },
 } satisfies Record<Column, unknown>;
 
-/** So many cards are shown at first; moving hundreds at once would make the page slow. */
-const FIRST_CARDS = 24;
+/** The first choice of the filter. The others look like the cards they show. */
+const ALL = { label: "All", icon: Layers, color: undefined };
+
+/**
+ * So many cards of each list are shown at first. That fills whole rows of 2, 3 or 4, and the page
+ * ends about where the panels beside it end. Moving hundreds at once would also make it slow.
+ */
+const FIRST_CARDS = 12;
 
 interface Props {
   result: UseQueryResult<AssembleResponse>;
@@ -32,7 +38,6 @@ interface Props {
 export function DecisionPanel({ result, input }: Props) {
   const [section, setSection] = useState<Section | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState<ReadonlySet<Column>>(new Set());
   const output = result.data;
   const items = useMemo(() => toItems(output?.report.decisions ?? []), [output]);
 
@@ -59,56 +64,97 @@ export function DecisionPanel({ result, input }: Props) {
           ))}
         </ul>
       )}
-      <div role="group" aria-label="Show only" className="flex flex-wrap gap-1.5">
-        {[null, ...sections].map((s) => (
-          <Button
-            key={s ?? "all"}
-            variant={shown === s ? "default" : "outline"}
-            size="sm"
-            className="rounded-full px-3"
-            aria-pressed={shown === s}
-            onClick={() => setSection(s)}
-          >
-            {s === null ? "All" : SECTION_INFO[s].label}
-          </Button>
-        ))}
-      </div>
-      <div className="grid gap-x-4 gap-y-8 sm:grid-cols-3">
-        {COLUMNS.map((column) => {
-          const { label, icon: Icon, empty } = COLUMN_INFO[column];
-          const cards = inColumn(items, column, shown);
-          const visible = showAll.has(column) ? cards : cards.slice(0, FIRST_CARDS);
-          return (
-            <section key={column} aria-label={label} data-column={column} className="min-w-0">
-              <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
-                <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+      <div role="group" aria-label="Show only">
+        {/* As inline content, because only that can be balanced: two rows of 3, not 5 and 1. */}
+        <div className="-m-0.75 leading-none text-balance">
+          {[null, ...sections].map((s) => {
+            const { label, icon: Icon, color } = s === null ? ALL : SECTION_INFO[s];
+            const chosen = shown === s;
+            return (
+              <Button
+                key={s ?? "all"}
+                variant={chosen ? "default" : "outline"}
+                size="sm"
+                className="m-0.75 gap-1.5 rounded-full pr-3 pl-2.5 align-top"
+                aria-pressed={chosen}
+                onClick={() => setSection(s)}
+              >
+                {/* On the filled button the section colors would be hard to see. */}
+                <Icon style={{ color: chosen ? undefined : color }} aria-hidden="true" />
                 {label}
-                <span className="font-normal text-muted-foreground tabular-nums">
-                  {cards.length}
-                </span>
-              </h3>
-              <ul className="space-y-1.5">
-                {visible.map((item) => (
-                  <ItemCard key={item.key} item={item} onOpen={setOpenKey} />
-                ))}
-              </ul>
-              {cards.length === 0 && <p className="text-xs text-muted-foreground">{empty}</p>}
-              {cards.length > visible.length && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="mt-2 w-full"
-                  onClick={() => setShowAll(new Set([...showAll, column]))}
-                >
-                  Show {cards.length - visible.length} more
-                </Button>
-              )}
-            </section>
-          );
-        })}
+              </Button>
+            );
+          })}
+        </div>
       </div>
+      {COLUMNS.map((column) => (
+        <CardList
+          key={column}
+          column={column}
+          cards={inColumn(items, column, shown)}
+          onOpen={setOpenKey}
+        />
+      ))}
       <DiffSheet item={opened} input={input} output={output} onClose={() => setOpenKey(null)} />
     </div>
+  );
+}
+
+interface CardListProps {
+  column: Column;
+  cards: Item[];
+  onOpen: (key: string) => void;
+}
+
+/**
+ * All items that were decided in the same way. The lists stand below each other and use the whole
+ * width. Side by side, the short ones would leave a hole beside the long one: often a hundred items
+ * are kept and none is dropped, or the other way round.
+ */
+function CardList({ column, cards, onOpen }: CardListProps) {
+  const [showAll, setShowAll] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const { label, icon: Icon, empty } = COLUMN_INFO[column];
+  const more = cards.length - FIRST_CARDS;
+
+  const toggle = () => {
+    setShowAll(!showAll);
+    // The button moves up by the height of all cards that go. Without this, the page would then
+    // show something far below the list.
+    if (showAll && (section.current?.getBoundingClientRect().top ?? 0) < 0)
+      section.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  };
+  return (
+    <section ref={section} aria-label={label} data-column={column} className="scroll-mt-24">
+      <h3 className="mb-2 flex items-center gap-1.5 text-sm font-medium">
+        <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+        {label}
+        <span className="font-normal text-muted-foreground tabular-nums">{cards.length}</span>
+      </h3>
+      {cards.length === 0 ? (
+        // As high as one row of cards, so that nothing jumps when the first card arrives.
+        <p className="flex h-11.5 items-center rounded-lg border border-dashed px-3 text-xs text-muted-foreground">
+          {empty}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-1.5 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
+          {(showAll ? cards : cards.slice(0, FIRST_CARDS)).map((item) => (
+            <ItemCard key={item.key} item={item} onOpen={onOpen} />
+          ))}
+        </ul>
+      )}
+      {more > 0 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-2 w-full aria-expanded:not-hover:bg-transparent"
+          aria-expanded={showAll}
+          onClick={toggle}
+        >
+          {showAll ? "Show fewer" : `Show ${more} more`}
+        </Button>
+      )}
+    </section>
   );
 }
 
@@ -143,11 +189,9 @@ function Loading() {
     <div className="space-y-6" aria-busy="true">
       <Skeleton className="h-9 w-72" />
       <Skeleton className="h-28" />
-      <div className="grid gap-4 sm:grid-cols-3">
-        {COLUMNS.map((column) => (
-          <Skeleton key={column} className="h-72" />
-        ))}
-      </div>
+      <Skeleton className="h-60" />
+      <Skeleton className="h-20" />
+      <Skeleton className="h-60" />
     </div>
   );
 }

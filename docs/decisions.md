@@ -672,17 +672,107 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 165. **On the start page, the prompt is a bar and the budget a press to drag.** Its first version, a grid of small
      squares, showed one result and not what the budget does. The runs are part of the page, so it works while the
      API is asleep. Below 2,000 tokens our own answer is wrong, and the page shows that as well.
-166. **The press is drawn on a canvas.** 134 page elements that move at once are slow on a phone and count as layout
-     shifts. Because a canvas can't be read aloud, the slider on top of it is a real one, with the numbers as text.
+166. **The press is drawn on a canvas.** A hundred page elements that move at once are slow on a phone and count as
+     layout shifts. Because a canvas can't be read aloud, the slider on top of it is a real one, with the numbers as
+     text. The slider only knows steps of 100 tokens, so while it is dragged, the press follows the pointer itself.
 167. **The site is dark until a visitor chooses light.** Before, it followed the system.
 168. **What moves by itself can be stopped.** The press and the six steps play on their own, but only while they are
      on the screen. They stop for good when a visitor touches them, have a pause button, and never start for people
      who asked their system for less motion.
-169. **The effects of all pages are one small component and CSS.** `PageEffects` marks what scrolls into view and
-     tells panels where the pointer is; the rest is in `globals.css`. So most panels stay plain HTML. Hiding starts
-     only once JavaScript runs, so without it the whole page can still be read.
-170. **One engine moves the pieces of both pictures.** `BlockCanvas` lets blocks glide to new places; the press and
-     the six steps only say where the places are. All pieces, sizes, scores and their order come from a real run.
+169. **Nothing fades in while scrolling.** Panels that rise into view looked nice, but fading large panels was most of
+     the work of scrolling, and the wait felt like a slow page. Now the whole page is there at once, and works the
+     same without JavaScript. *Reversed by 178.*
+170. **The pictures of the start page show a real run.** All pieces, sizes, scores and their order come from it.
+     `BlockCanvas` moves the pieces of the six steps; `PressCanvas` draws the bar.
+171. **Half of each headline is a fine italic (Newsreader), and the colors are muted.** The first try, heavy narrow
+     letters and bright colors, looked cheap. The five section colors still pass the check for color blindness.
+172. **The start page has a section with the limits.** It says that sizes are estimates for models without a public
+     tokenizer, so the budget can be exceeded there, and that the default scoring can't read Chinese. The headline
+     no longer says "never". Its numbers come from the result files, but the texts must change once this is fixed.
+173. **The report on the start page has the library's own words.** `make-hero.mjs` stores the decision and reason of
+     each document and tool, and the end-to-end test compares them with the API.
+174. **What moves on the start page moves only finished layers** (`transform` and `opacity`), or draws a small canvas.
+     On a simulated slow computer (6 times slower, sharp screen) the page went from 10 to 60 frames per second at
+     rest and from 17 to 59 while scrolling. So the background was an image file (until 177), the pieces of the
+     diagram know their way in advance, and blur, tilt, sparks and a light at the pointer are gone (*they are back,
+     see 177 to 179; the rule about layers stays*). One test checks
+     that the page asks for no frames when nothing happens, another that the handle stays under the pointer.
+175. **A prompt is drawn as separate round sticks of equal width.** In the bar, each stick stands for the same number
+     of tokens (about 70, on a phone 156), rounded down so that none passes the budget; every section gets at least
+     one. One piece per item, as wide as its tokens, looked like a barcode, and one block per section looked dull.
+     The price: pointing at the bar shows a section, no longer a single item. The playground shows the items.
+176. **The look borrows the devices of developer-tool sites, not their colors.** Numbered mono labels over the
+     sections, demos in window frames and a framed install section make the site look finished. The ember and steel
+     colors stay, because they are the project's own. On dark, the five section colors are brighter than in 171;
+     they still pass the check for color blindness, by a larger margin than before. The window titles name real
+     things (`assembler.build()`, `report.summary()`, `ablations.json`) or plain words, and the line at the top
+     takes its count of questions and its model from the result file.
+177. **The background was a wall of tokens that stood beside the content, never behind it** (*replaced by 181*). First
+     it filled the whole page, and its flashes fought with the text. Light with floating embers, and light alone,
+     were tried instead and turned down. Then the wall left the content free, with covers where the content is wider.
+     What stays from it: sparks fly away from the headline, not through it (`lib/burst.ts`), the blows of the tour do
+     not shake the background, and a test looks behind every line of text.
+178. **Sections come in while scrolling** (reverses 169). The page looked dead without it. Each part rises and gets
+     sharp once, within about a second (`reveal.tsx`). Nothing waits for a visitor without JavaScript or with
+     reduced motion, and a jump to the end leaves nothing hidden above. Tests check all three.
+179. **The budget bar opens with its own story.** The whole prompt of 6,866 tokens stands there, the press comes down
+     to 2,000, and what no longer fits falls out. The big number shows the real run at each place of the press. The
+     bar has to be on the first screen at 1440×900 for this, so the headline is smaller, and the customer's question
+     stands with the answers. A test checks that the number is on the first screen.
+180. **What goes on forever is never drawn by the page.** Rows of cells, embers, the light on the sticks and the glow are
+     small elements that the browser fades and moves on its own (`opacity`, `transform`). An earlier background was
+     drawn on canvases and reached 16 frames per second at rest on the simulated slow computer (6 times slower, sharp
+     screen, no graphics card). With the hexagons of 181 it is 55 there. What answers to the pointer and to a click is
+     drawn on a canvas, but only while something is hot, and the canvas is only as big as what is lit. A first version
+     was as big as the section, and cost half of the frames even when it was empty. While something is drawn, the slow
+     computer reaches 16 to 23 frames per second (30 to 50 without hexagons), and a normal one 60. The pause button of
+     the budget also stops the background and all other endless motion except the diagram and the six steps, which have
+     their own buttons.
+181. **Small hexagons behind the first section of the start page, and no light behind text** (replaces 177; for the
+     other sections see 182). The structure follows the page that was given as a model (pageserve-phi.vercel.app),
+     with hexagons instead of its squares: 17 pixels wide, 5 pixels of ground between them, hardly brighter than the
+     ground, and fading out to all sides in a soft oval around the headline, so that nothing is left before the
+     section ends. Three things light up (`components/honeycomb.tsx`): rows of 3 to 9 cells by themselves, in the
+     colors of the five parts of a prompt; a hot trail behind the pointer; and a ring around a blow. They do so
+     everywhere, also behind the headline. At first a zone around the text stayed dark, and that looked like an
+     invisible box. So the rule about light behind text is about light that stays, not about what lights up for a
+     moment. Versions that came before: a honeycomb of lines, which had a plain patch behind the text that looked like
+     a shadow, and then larger lines that ended where a grid of dots began. The dots are gone from all pages. The
+     orange lights are gone, too: behind the headlines, behind the demo, in the last panel, under the pointer on
+     cards, around the assembler in the diagram and behind the chosen card of the playground. On dark, panels cast no
+     shadow, because it only dimmed the pattern around them. Tests make all letters invisible and read every pixel
+     behind them (none may be warm or much brighter than the ground while the page is at rest), and check that the
+     hexagons fade without an edge and that nothing is left where the section ends (`e2e/background.spec.ts`). Another
+     test moves the pointer across the headline and fails if any place stays dark. The rule is about light, not about
+     small labels with a background of their own.
+182. **Guide lines with a spark, and patches of hexagons at the sides, behind the rest of the website.** Plain ground
+     looked unfinished next to the first section. Four ideas were laid over the real page and shown as pictures: guide
+     lines, patches of hexagons, large rings, and a cool light at the sides. The first two were chosen together. Two
+     thin lines stand beside the content of every page (`components/guide.tsx`). While the page is scrolled, a spark
+     runs down the left one, each section begins with a line across that lights up when the spark passes it, and on
+     the start page the spark hits the last panel like a hammer. The patches are the component of the first section
+     with another mask, on the right and on the left in turn. So that the two patterns do not lie over each other, a
+     patch on the right has its own ground and the line fades out where the hexagons come in, and a patch on the left
+     ends before the line on which the spark runs. The spark is moved by our code, because it follows the scrolling,
+     but only until it has caught up; then nothing asks for frames (180). Below 76rem (narrow pages 52rem, the
+     playground 100rem) there is no room beside the content, so there are only patches. With reduced motion the lines
+     are there, but nothing lights up. Tests check that no line runs through text or a panel, that patches have no
+     hard edge, that they stay clear of the spark, and that the hot line ends at the spark. On the simulated slow
+     computer, scrolling reaches 24 to 27 frames per second (31 to 34 without both), and the pointer over a patch 25
+     to 27, as in the first section; a normal one stays at 60. *Rejected:* a scroll-driven CSS animation for the
+     spark: not all browsers have it, and it could not light up the marks or strike the panel.
+183. **In the playground, "Kept", "Compressed" and "Dropped" stand below each other, and what is beside them stays in
+     view.** They were three columns side by side. But the three are almost never alike: in the four examples,
+     "Compressed" is empty at most budgets, and there are cases such as 102 kept and 0 dropped, or 5 and 109. So one
+     column always ended early, and with all cards shown the page had about 3,000 empty pixels at the sides. Now each
+     list uses the whole width, with 2 to 4 cards in a row, and shows 12 cards at first instead of 24, so that the
+     page ends about where the panels beside it end. An empty list is a dashed box as high as one row, so nothing
+     jumps when the first card arrives. On wide windows the slider, the input and the answers stay in view while a
+     long list is scrolled, so the budget can be moved while you look at any card. The input scrolls by itself if the
+     window is too low for it, and shows the description of the chosen example only. *Rejected:* columns that scroll
+     by themselves: they would cut off the cards on their way from one list to another, which is the point of the
+     page. The price: "Dropped" is further down, so on a low window you scroll a little to see all three lists at
+     once.
 
 ### Known limitations
 
