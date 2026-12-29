@@ -813,3 +813,17 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 - With your own prompt, each change of an option loads all positions of the slider again. After 5 times in a
   minute, or with the reranker on, the page asks for single budgets when the slider rests, at most 20 a minute.
 - The charts can be read with a mouse only. The same numbers are in a table under each chart.
+
+## README and launch pictures
+
+191. **The demo in the README is a WebP, not a GIF.** The plan said GIF. The same recording is 1.9 MB as a WebP with
+     1,600 pixels, 25 pictures a second and all colors. As a GIF it is 2.0 MB with 1,040 pixels, 12.5 pictures a second
+     and 200 colors. *Rejected:* a video, because GitHub only plays videos that were uploaded through its website; a
+     second recording for the light theme, because the website itself starts dark.
+192. **Scripts make the pictures.** `readme-images.mjs` draws the header, the steps, the chart and the card for social
+     media. The chart reads its numbers from `benchmarks/results/latest.json`, so nobody types them in.
+     `record-demo.mjs` plays the start page with a clock that it moves by hand, one picture at a time, so the
+     recording is smooth even on a slow computer. The website will keep changing, and a picture made by hand
+     would soon be out of date.
+193. **The README's code is tested.** `tests/unit/test_readme.py` runs the quickstart, checks that the lines of the
+     report shown there are really printed, loads the example config, and follows every link to a file or heading.

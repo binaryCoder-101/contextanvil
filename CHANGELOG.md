@@ -91,6 +91,8 @@ All notable changes to this project are documented here. The format follows
   with a token budget to drag, a playground where cards move between "Kept", "Compressed" and "Dropped",
   the benchmark charts, and an explanation of the six steps. The start page also has a moving diagram of
   what goes in and what comes out, the report with a reason for each item, and a list of known limits.
+- A new README with a moving demo, a tested quickstart, charts, integrations, design decisions and limits.
+  Two scripts in `demo/web/scripts/` draw its pictures again when the website or the results change.
 
 ### Changed
 - The demo website is in motion. The start page opens with a whole prompt that a press brings down to its

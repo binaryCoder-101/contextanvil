@@ -1,52 +1,237 @@
-# ContextAnvil ⚒️
+<h1 align="center"><img src="docs/assets/banner.png" alt="ContextAnvil: your context, hammered to fit" width="100%"></h1>
 
-**Hammer your LLM context down to size, without losing what matters.**
+<p align="center">
+  <b>A Python library that fits chat history, documents and tools into a strict token budget,<br>and keeps what the question needs.</b>
+</p>
 
-LLM apps usually have more to send than fits: long chat histories, dozens of retrieved documents and hundreds of tool schemas. Most apps either send everything (slow, expensive and distracting for the model) or cut off whatever overflows (and lose the important parts).
+<p align="center">
+  <a href="https://github.com/binaryCoder-101/contextanvil/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/binaryCoder-101/contextanvil/ci.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-ff8a3d?style=flat-square" alt="Python 3.11 or newer">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff8a3d?style=flat-square" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/status-alpha-9aa5b1?style=flat-square" alt="Status: alpha">
+</p>
 
-ContextAnvil sits between your app and the model. For every request it scores each piece of context for relevance, keeps the important parts whole, compresses the middling ones, drops the rest, and guarantees the result never exceeds your token budget. Every decision is recorded in a report, so you can see exactly what the model was given and why.
+<p align="center">
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#benchmarks">Benchmarks</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#integrations">Integrations</a> ·
+  <a href="#playground">Playground</a>
+</p>
 
-- **Hard budget guarantee:** the assembled prompt never exceeds your limit.
-- **Smart selection:** scores documents, tools and chat history against the question, and shortens what doesn't fit whole.
-- **Optional models:** rank by meaning with embeddings or a reranker, compress documents with LLMLingua, or summarize old chat turns with an LLM. All are off by default, have a time limit, and fall back to the simple method if they fail.
-- **Routing:** small questions can get a small prompt (optional, off by default).
-- **Fast:** the default setup needs no model and adds 9 to 19 ms for 50 documents, 80 tools and 40 messages ([time per feature](docs/benchmarks.md)). Slow results can be kept in memory, on disk or in Redis.
-- **Explainable:** a per-item report shows what was kept, compressed or dropped. With [tracing](docs/tracing.md) on, every build also shows up in your monitoring tool.
-- **Works with what you have:** call any model through LiteLLM, add a node to a LangGraph agent ([integrations](docs/integrations.md)), or put the OpenAI-compatible [proxy](docs/proxy.md) in front of an existing app.
+<p><img src="docs/assets/demo.webp" alt="A prompt of 6,866 tokens is pressed to a budget of 2,000, then 4,000, then 1,000 tokens. Below, the model's answers with ContextAnvil, top-k search and cutting off." width="100%"></p>
 
-The library is in early development and not on PyPI yet.
+<p align="center"><sub>One support request with 60 messages, 12 documents and 60 tools: 6,866 tokens. With 2,000 tokens, only ContextAnvil's prompt got the right refund call out of gpt-4o-mini. With 4,000 all three methods did, with 1,000 none. The answers were recorded from the real model.</sub></p>
 
-## Benchmark results
+## Why
 
-Accuracy at a 2,000-token prompt budget, with the mean prompt size in brackets. Model `gpt-4o-mini`, one run (seed 0, temperature 0). `full` sends everything with no budget; `truncate` keeps context in its original order until the budget is full; `topk` keeps the documents with the best BM25 scores. Bold marks the best of the strategies that keep to the budget.
+LLM apps have more to send than they should: long chats, retrieved documents, hundreds of tool schemas. The usual ways out both hurt.
 
-| Suite | ContextAnvil | `full` | `truncate` | `topk` |
-|---|---|---|---|---|
-| Tool selection: pick the right tool and arguments from 10–200 tools (BFCL, 400) | **93%** (1,418) | 94% (6,721)* | 38% (1,817) | 38% (1,817) |
-| Document QA: two-hop questions among 20–100 paragraphs (HotpotQA, 300) | **64%** (1,888) | 53% (8,046) | 38% (1,906) | 63% (1,902) |
-| Long conversation: recall a fact from early in 20–60 turns (generated, 300) | **100%** (1,872) | 100% (3,135) | 33% (1,856) | 33% (1,856) |
-| Mixed intent: tools, documents, history or small talk (generated, 80) | **88%** (1,753) | 84% (10,128) | 60% (1,907) | 66% (1,919) |
+- **Send everything**, and you pay for every token while the model misses the line that matters. In the document benchmark, all paragraphs together gave 53% right answers. Less than a quarter of the tokens, well chosen, gave 64%.
+- **Cut off what doesn't fit**, and you may cut the one thing the model needed. In the tool benchmark, that gave 38% right answers. Choosing the tools by the question gave 93%, with fewer tokens.
 
-\* `full` failed on all 100 questions with 200 tools, because OpenAI accepts at most 128 tools per request; its figure covers the other 300. On those same 300, ContextAnvil scores 95% with 1,267 tokens on average.
+ContextAnvil sits between your app and the model. For every request it scores each message, document and tool against the question. It keeps the important ones whole, shortens others, drops the rest, and tells you why.
 
-What this shows, and what it doesn't:
-
-- At 2,000 tokens ContextAnvil matches or beats sending everything on all four suites, with 40–83% fewer prompt tokens.
-- On document QA ContextAnvil and `topk` are level: the one-point difference is noise. ContextAnvil used to score 61% there; putting the best documents first, now the default, made the difference ([details](docs/decisions.md#L340)). Those answers were reused from the earlier run that tested this order, so they are not a second, independent confirmation.
-- Routing (optional) saved 6–10% of tokens on the mixed suite with no change in accuracy, but its embedding router was rarely confident: every document and history question fell back to the default profile.
-- The optional models did not beat the BM25 default. In a separate run (100 questions per suite, the largest sizes, budgets of 1,000 to 4,000), embeddings, the reranker, LLMLingua and chat summaries were level with it or worse, so they stay off by default ([results](benchmarks/results/ablations/REPORT.md)).
-- These are one run of one small model. Sample sizes are 80–400 questions per suite, so differences of 1–3 points are within noise.
-
-Full tables for budgets 2,000–32,000, charts, ablations and routing are in [benchmarks/results/REPORT.md](benchmarks/results/REPORT.md); how to rerun them is in [benchmarks/README.md](benchmarks/README.md).
-
-## Demo
-
-A playground shows the library at work: pick an example or paste your own input, move the token budget, and watch which messages, documents and tools are kept, shortened or dropped, and whether the model still answers correctly. It is not online yet; to run it on your computer (Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node 22+):
+## Install
 
 ```bash
-make demo-api                     # the backend, on port 8000
-cd demo/web && npm ci && cd ../..
-make demo-web                     # the website, in a second terminal, on http://localhost:3000
+pip install "git+https://github.com/binaryCoder-101/contextanvil"
 ```
 
-More about the [backend](demo/api/README.md) and the [website](demo/web/README.md).
+Python 3.11 or newer. No GPU, no API key and no model needed. A release on PyPI is on its way.
+
+## Quickstart
+
+```python
+from contextanvil import Assembler, Budget
+
+# 230 tokens in total, 100 of them kept free for the answer
+assembler = Assembler(model="gpt-4o-mini", budget=Budget(total=230, reserve_output=100))
+
+result = assembler.build(
+    query="My order never arrived. Can I get a refund?",
+    system="You are a support agent for an online shop.",
+    history=[
+        {"role": "user", "content": "Hi, I ordered a lamp two weeks ago."},
+        {"role": "assistant", "content": "Thanks for reaching out. How can I help?"},
+    ],
+    docs=[
+        {"id": "refunds", "text": "If an order never arrives, you get a full refund in 5 days."},
+        {"id": "gift-cards", "text": "Gift cards never expire. You can use them in any shop."},
+    ],
+    tools=[
+        {"type": "function", "function": {"name": "issue_refund", "description": "Refund an order."}},
+        {"type": "function", "function": {"name": "play_music", "description": "Play a song."}},
+    ],
+)
+
+print(result.report.summary())
+```
+
+The report says what happened to every item (shortened here):
+
+```text
+Budget: 130 tokens available of 230
+Tokens: 169 -> 118 (saved 51, 30.2%)
+
+Item                         Section  Decision   Score        Tokens  Reason
+refunds                      docs     full        1.00        26->26  relevant (1.00)
+gift-cards                   docs     dropped     0.12         24->0  budget exhausted
+issue_refund                 tools    full        1.00        28->28  relevant (1.00)
+play_music                   tools    dropped     0.00         27->0  low relevance (0.00)
+```
+
+Then send it with the client you already use. `result.messages` and `result.tools` are in OpenAI's chat format:
+
+```python
+client.chat.completions.create(model="gpt-4o-mini", messages=result.messages, tools=result.tools)
+```
+
+More in [examples/](examples): a [support bot](examples/02_support_bot.py), an [agent with 120 tools](examples/03_many_tools_agent.py), [routing](examples/05_routing.py). They all run offline.
+
+## What you get
+
+- **A budget that holds.** The finished prompt is counted as a whole. It stays within your number, or you get a clear error. (For Claude and GPT-6 the count is an estimate, see [limits](#limits).)
+- **A reason for every item.** Kept, shortened or dropped, with its score, its size and why.
+- **Same input, same prompt.** Identical to the last byte, so tests stay stable.
+- **Fast without a model.** The default setup adds [9 to 19 ms](docs/benchmarks.md) for 50 documents, 80 tools and 40 messages.
+- **Kind to prompt caches.** Parts that rarely change come first, so providers can reuse them.
+- **Upgrades when you want them.** Embeddings, a reranker, LLMLingua and chat summaries are off by default, have a time limit, and fall back to the simple method if they fail. Optional [routing](examples/05_routing.py) gives small questions a small prompt.
+
+## How it works
+
+<p><img src="docs/assets/how-it-works.png" alt="Six steps. Count: the tokens of every item. Score: 0 to 1, how much it helps with this question. Shorten: smaller versions of long documents and tools. Choose: the most useful mix that fits the budget. Order: parts that rarely change first. Report: every decision with its score and reason." width="100%"></p>
+
+The heart is step 4, a version of the [knapsack problem](https://en.wikipedia.org/wiki/Knapsack_problem): every item has a size and a value, some come in several sizes, and the best mix has to fit. The system prompt and the question are always in.
+
+## Benchmarks
+
+<p><img src="docs/assets/benchmarks.png" alt="Right answers with at most 2,000 tokens per prompt, for four kinds of tasks. The same numbers are in the table below." width="100%"></p>
+
+With 2,000 tokens, ContextAnvil matched or beat sending everything on all four tasks, with 40 to 83% fewer tokens. (On the 300 tool questions where sending everything worked at all, it scored 95% against 94%.)
+
+What to keep in mind:
+
+- It is one run of one small model, with 80 to 400 questions per task. Differences of 1 to 3 points are noise.
+- On document questions, plain top-k search is just as good. The gain is in tools, long chats and mixed prompts.
+- Two of the four tasks, long conversation and mixed questions, use generated data. The other two use the public datasets BFCL and HotpotQA.
+
+<details>
+<summary><b>The numbers as a table</b></summary>
+<br>
+
+Right answers, with the average prompt size in tokens in brackets.
+
+| Task | ContextAnvil | Send everything | Top-k search | Cut off |
+|---|---|---|---|---|
+| Tool selection (BFCL, 400 questions, 10–200 tools) | **93%** (1,418) | 94% (6,721)* | 38% (1,817) | 38% (1,817) |
+| Document questions (HotpotQA, 300, 20–100 paragraphs) | **64%** (1,888) | 53% (8,046) | 63% (1,902) | 38% (1,906) |
+| Long conversation (generated, 300, 20–60 turns) | **100%** (1,872) | 100% (3,135) | 33% (1,856) | 33% (1,856) |
+| Mixed questions (generated, 80) | **88%** (1,753) | 84% (10,128) | 66% (1,919) | 60% (1,907) |
+
+\* Failed on all 100 questions with 200 tools, because OpenAI accepts at most 128 per request. The figure covers the other 300.
+
+*Send everything* has no budget. *Top-k search* takes the newest messages, then the documents that match best, until the budget is full. *Cut off* takes the newest messages, then the rest in its given order.
+
+</details>
+
+The [full report](benchmarks/results/REPORT.md) covers budgets from 2,000 to 32,000 tokens, and every single answer is stored [next to it](benchmarks/results). You can [run it all yourself](benchmarks/README.md).
+
+## Integrations
+
+**Any model, through [LiteLLM](https://docs.litellm.ai)** (extra `llm`):
+
+```python
+from contextanvil.integrations.litellm import completion
+from contextanvil.integrations.messages import from_messages
+
+response, report = completion("gpt-4o-mini", **from_messages(chat), tools=tools, assembler=assembler)
+```
+
+**A [LangGraph](https://langchain-ai.github.io/langgraph/) agent** (extra `langgraph`), as a node in front of the model:
+
+```python
+from contextanvil.integrations.langgraph import context_node
+
+graph.add_node("context", context_node(assembler, system="You are ...", tools=tools))
+```
+
+**An app you don't want to change** (extra `proxy`). Start the proxy and point your OpenAI client at it:
+
+```bash
+python -m contextanvil.proxy --config contextanvil.yaml --port 8787
+```
+
+**Your monitoring** (extra `otel`): every build as an [OpenTelemetry trace](docs/tracing.md), for example in Langfuse.
+
+Extras go in square brackets: `pip install "contextanvil[llm] @ git+https://github.com/binaryCoder-101/contextanvil"`. The details are in [integrations](docs/integrations.md) and [proxy](docs/proxy.md).
+
+## Configuration
+
+Everything can be set in Python or in a YAML file, read with `Assembler.from_config("contextanvil.yaml")`:
+
+```yaml
+model: gpt-4o-mini
+budget:
+  total: 8000
+  reserve_output: 1000              # room for the answer
+  sections:
+    tools: {max: 2000}              # never more than this
+    docs: {min: 1000, max: 5000}    # at least 1,000 set aside, if there is that much
+history:
+  keep_recent_turns: 4              # the newest turns count as important
+scoring:
+  docs: lexical                     # or embedding, reranker (extras: embed, rerank)
+  tools_always_include: [search_help]
+```
+
+## Playground
+
+Pick a prompt or paste your own, move the budget, and watch what stays and whether the model still answers correctly. It isn't online yet. To run it on your computer you need [uv](https://docs.astral.sh/uv/) and Node 22 or newer:
+
+```bash
+git clone https://github.com/binaryCoder-101/contextanvil && cd contextanvil
+(cd demo/web && npm ci)    # once: installs the website's packages
+make demo-api              # the backend, on port 8000
+
+# in a second terminal, in the same folder:
+make demo-web              # the website, on http://localhost:3000
+```
+
+It works without an API key, because the answers to the built-in prompts are stored. More about the [website](demo/web/README.md) and its [backend](demo/api/README.md).
+
+## Design decisions, measured
+
+- **A fast method instead of a perfect one.** Finding the very best mix gets slow for large prompts, so ContextAnvil is greedy: best value per token first, plus three corrections. Compared with an exact solver on about 8,800 random small prompts, it reached 99.9% of the best value on average and never less than 87%. A targeted search for bad cases did find rare ones at 75%.
+- **Word matching holds up.** In these benchmarks, embeddings, a reranker, LLMLingua and chat summaries were all [level with plain BM25 or worse](benchmarks/results/ablations/REPORT.md), and slower. That is why they are off by default.
+- **Scoring the tools is what counts.** With 2,000 tokens it is the difference between 94% and 29% right answers.
+- **The best document goes first.** An earlier version put the best ones at the start and the end. Best-first got 64% instead of 59%, with the same documents and 4,000 tokens.
+- **Free space stays free.** An item with a score of 0 is dropped even if there is room for it.
+
+All decisions, with the alternatives that lost, are in [docs/decisions.md](docs/decisions.md).
+
+## Limits
+
+- **Alpha.** Names and defaults can still change.
+- **Exact counts only where the tokenizer is public**: OpenAI's models up to GPT-5, and Hugging Face models (`hf:<name>`, extra `hf`). For Claude, GPT-6 and others the size is estimated from the length of the text. The estimate can be too low, above all for Chinese or long numbers, so leave some room. The report warns you.
+- **The default scoring compares words.** It doesn't work for languages without spaces, such as Chinese. Use embeddings with a model for that language there.
+- **Tool results are kept whole or dropped**, never shortened.
+- **A very small budget is still too small**, as the 1,000-token round in the demo shows.
+
+Next up: a release on PyPI, the playground online, and a documentation site.
+
+## Development
+
+```bash
+uv sync --all-extras --group bench --group demo
+make lint          # ruff and pyright
+make test          # all tests, offline and free
+make bench-fake    # the whole benchmark with a stand-in model, free
+make bench         # the real one: calls a paid model, shows the price and asks first
+```
+
+Issues and PRs welcome.
+
+## License
+
+[MIT](LICENSE)
