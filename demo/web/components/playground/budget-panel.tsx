@@ -22,44 +22,47 @@ export function BudgetPanel({ budget, onChange, report }: Props) {
   return (
     <section
       aria-label="Budget and context window"
-      className="surface px-4 pt-3.5 pb-4 xl:px-6 xl:pt-4.5"
+      className="surface px-4 pt-3.5 pb-4 xl:px-6 xl:pt-5 xl:pb-5"
     >
       <BudgetSlider budget={budget} onChange={onChange}>
-        {report ? <Totals report={report} /> : <Skeleton className="h-10 w-36 sm:h-12 sm:w-72" />}
+        {report ? <Totals report={report} /> : <Skeleton className="h-15 w-44 sm:h-16.5 sm:w-80" />}
       </BudgetSlider>
       <BudgetBar report={report} part={part} onPart={setPart} />
       {/* On a small window the numbers would hide the cards; there they stand above them. */}
-      <BudgetLegend
-        report={report}
-        part={part}
-        onPart={setPart}
-        className="mt-3.5 hidden xl:grid"
-      />
+      <BudgetLegend report={report} part={part} onPart={setPart} className="mt-4 hidden xl:grid" />
     </section>
   );
 }
 
+/** Two sizes only: large for what counts, and small for what goes with it. */
 function Totals({ report }: { report: Report }) {
   const { tokens_before: before, tokens_after: after, timings } = report;
   const ms = timings.reduce((sum, t) => sum + t.ms, 0);
   return (
-    <div className="text-right">
-      <p className="caps">
-        <span className="max-sm:hidden">Finished </span>prompt
-      </p>
-      <p className="mt-1.5 flex items-baseline justify-end gap-x-3">
-        {/* First the small print, so that the two large numbers stand at the two ends. */}
-        <span className="font-mono text-xs text-muted-foreground tabular-nums max-sm:sr-only">
-          {formatSaving(before, after)}, built in {formatMs(ms)}
-        </span>
-        <span className="readout" data-testid="totals">
-          <span className="text-muted-foreground">
-            {formatTokens(before)}
-            <To />
+    <>
+      <div className="max-sm:text-right sm:text-center">
+        <p className="caps">
+          <span className="max-sm:hidden">Finished </span>prompt
+        </p>
+        <p className="mt-1.5 flex items-baseline py-2 gap-x-2 leading-none sm:gap-x-2.5">
+          <span className="readout" data-testid="totals">
+            <span className="readout-small">
+              {formatTokens(before)}
+              <To />
+            </span>
+            {formatTokens(after)}
           </span>
-          {formatTokens(after)}
-        </span>
-      </p>
-    </div>
+          <span className="readout-small max-sm:sr-only">tokens</span>
+          <span className="readout text-brand sm:ml-1">{formatSaving(before, after)}</span>
+        </p>
+      </div>
+      <div className="text-right max-sm:hidden">
+        <p className="caps">Built in</p>
+        {/* The line is as high as the large numbers, so that all of them stand on one line. */}
+        <p className="mt-1.5 py-2 readout">
+          <span className="readout-small">{formatMs(ms)}</span>
+        </p>
+      </div>
+    </>
   );
 }

@@ -806,6 +806,24 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      input are handled by the page. *Rejected:* the glossy light on top of the panels, which the other pages keep: it
      is good for a few large panels, but not for thirty small ones. A new font as on the page that served as a model:
      the website already has three.
+188. **The slider and the context window are as wide as the whole playground.** In decision 184 they ended where the
+     answers began. Now all three columns start below them. The answers scroll until their end is in view, like the
+     input, instead of standing beside the panel. Each list shows 18 cards at first instead of 12, so that at 1440
+     pixels the cards still end where the answers end. *The price:* on a low window the first answers go under the
+     panel while a long list is scrolled.
+189. **The context window follows the page that served as a model.** It is one flat strip of 14 pixels with real gaps
+     between the parts, and the room that is left is hatched, so that a large budget looks unused and not broken.
+     Names and numbers stand in one line below it, in columns that are wide enough for the longest numbers, so nothing
+     moves sideways while the slider moves. Documents are purple instead of green on the whole website, and the other
+     four section colors moved a little: next to each other they are easier to tell apart for color-blind visitors (the
+     smallest distance in the dark theme is 14.6 instead of 11.2). The result stands in the middle of the panel, with
+     "tokens" and the saving to its right. *Rejected:* purple in the playground only: a color has to mean the same on
+     every page.
+190. **The numbers in the panel have two sizes.** Large (28 pixels, 22 on a phone) is for what counts: the budget, the
+     tokens after and the saving. Small (16, or 14) is for what goes with it: the tokens before, the unit and the build
+     time. Before, 28, 22 and 16 pixels stood side by side, and sizes that are almost equal look like a mistake. The
+     legend has 12 pixels, and the labels and marks have 11. The budget stands in a framed field instead of over a
+     dashed line, so that it is clear that you can type there. The whole field can be clicked, also its unit.
 
 ### Known limitations
 

@@ -119,72 +119,66 @@ export function Playground() {
         <div className="relative">
           <GuideMark className="top-4" />
         </div>
-        <Tabs
-          value={tab}
-          onValueChange={setTab}
-          className="instrument mt-8 gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-8"
-        >
-          <div className="contents xl:block">
-            {/* Outside the tabs, so that it stays while you switch between them. */}
-            <div ref={budgetPanel} className="budget-panel sticky top-2 z-20 text-sm sm:top-19">
-              <BudgetPanel budget={budget} onChange={changeBudget} report={report} />
-            </div>
-            <TabsList className="h-10! w-full rounded-full p-1 xl:hidden *:rounded-full">
-              <TabsTrigger value="input">Input</TabsTrigger>
-              <TabsTrigger value="decisions">Decisions</TabsTrigger>
-              <TabsTrigger value="answers">Answers</TabsTrigger>
-            </TabsList>
-            <div className="contents xl:mt-8 xl:grid xl:grid-cols-[19rem_minmax(0,1fr)] xl:gap-8">
-              <TabsContent
-                ref={inputPanel}
-                value="input"
-                forceMount
-                className={`${PANEL} input-panel`}
-              >
-                <h2 className="sr-only">Input</h2>
-                <InputPanel
-                  scenarios={scenarios}
-                  source={source}
-                  onSource={setSource}
-                  input={input}
-                  toggles={toggles}
-                  onToggles={setToggles}
-                />
-              </TabsContent>
-              <TabsContent value="decisions" forceMount className={PANEL}>
-                <h2 className="sr-only">Decisions</h2>
-                <DecisionPanel
-                  key={source.id}
-                  report={report}
-                  calm={sliding}
-                  error={error}
-                  onRetry={onRetry}
-                  input={input}
-                  source={source}
-                  toggles={sent}
-                />
-              </TabsContent>
-            </div>
+        <Tabs value={tab} onValueChange={setTab} className="instrument mt-8 gap-6 xl:gap-8">
+          {/* Outside the tabs, so that it stays while you switch between them. */}
+          <div ref={budgetPanel} className="budget-panel sticky top-2 z-20 text-sm sm:top-19">
+            <BudgetPanel budget={budget} onChange={changeBudget} report={report} />
           </div>
-          <TabsContent
-            ref={answersPanel}
-            value="answers"
-            forceMount
-            className={`${PANEL} answers-panel`}
-          >
-            <h2 className="mb-3 text-base font-semibold">Answers</h2>
-            {source.kind === "custom" ? (
-              <LiveAnswers key={source.id} input={source.input} budget={budget} toggles={sent} />
-            ) : (
-              <StoredAnswers
-                scenarioId={source.id}
-                scenario={scenario.data}
-                budget={budget}
-                optionsChanged={!isDefault(toggles)}
-                enabled={enabled}
+          <TabsList className="h-10! w-full rounded-full p-1 xl:hidden *:rounded-full">
+            <TabsTrigger value="input">Input</TabsTrigger>
+            <TabsTrigger value="decisions">Decisions</TabsTrigger>
+            <TabsTrigger value="answers">Answers</TabsTrigger>
+          </TabsList>
+          <div className="contents xl:grid xl:grid-cols-[19rem_minmax(0,1fr)_21rem] xl:gap-8">
+            <TabsContent
+              ref={inputPanel}
+              value="input"
+              forceMount
+              className={`${PANEL} input-panel`}
+            >
+              <h2 className="sr-only">Input</h2>
+              <InputPanel
+                scenarios={scenarios}
+                source={source}
+                onSource={setSource}
+                input={input}
+                toggles={toggles}
+                onToggles={setToggles}
               />
-            )}
-          </TabsContent>
+            </TabsContent>
+            <TabsContent value="decisions" forceMount className={PANEL}>
+              <h2 className="sr-only">Decisions</h2>
+              <DecisionPanel
+                key={source.id}
+                report={report}
+                calm={sliding}
+                error={error}
+                onRetry={onRetry}
+                input={input}
+                source={source}
+                toggles={sent}
+              />
+            </TabsContent>
+            <TabsContent
+              ref={answersPanel}
+              value="answers"
+              forceMount
+              className={`${PANEL} answers-panel`}
+            >
+              <h2 className="mb-3 text-base font-semibold">Answers</h2>
+              {source.kind === "custom" ? (
+                <LiveAnswers key={source.id} input={source.input} budget={budget} toggles={sent} />
+              ) : (
+                <StoredAnswers
+                  scenarioId={source.id}
+                  scenario={scenario.data}
+                  budget={budget}
+                  optionsChanged={!isDefault(toggles)}
+                  enabled={enabled}
+                />
+              )}
+            </TabsContent>
+          </div>
         </Tabs>
       </div>
     </Guide>

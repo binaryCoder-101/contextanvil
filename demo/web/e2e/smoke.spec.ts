@@ -122,7 +122,7 @@ test("everything follows the slider while the mouse is still down", async ({ pag
     .toBe(true);
 });
 
-test("the slider and the context window use the whole width above the prompts and the cards", async ({
+test("the slider and the context window use the whole width above all three columns", async ({
   page,
 }) => {
   await page.goto("/playground");
@@ -139,8 +139,8 @@ test("the slider and the context window use the whole width above the prompts an
     await place("[role=tabpanel]:has([data-column])"),
     await place(".answers-panel"),
   ];
-  expect([panel.left, panel.right]).toEqual([input.left, cards.right]);
-  expect(answers.top).toBe(panel.top);
+  expect([panel.left, panel.right]).toEqual([input.left, answers.right]);
+  expect([cards.top, answers.top]).toEqual([input.top, input.top]);
   expect(input.top).toBeGreaterThan(panel.bottom);
   const [slider, bar] = [await place("[data-slot=slider]"), await place("[role=img]")];
   expect([bar.left, bar.right]).toEqual([slider.left, slider.right]);
@@ -152,7 +152,21 @@ test("the slider and the context window use the whole width above the prompts an
   expect(Math.abs(logo.left - panel.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(link.right - answers.right)).toBeLessThanOrEqual(1);
   // The two large numbers stand on one line.
-  expect((await place("#budget")).top).toBe((await place("[data-testid=totals]")).top);
+  const [field, totals] = [await place("#budget"), await place("[data-testid=totals]")];
+  expect((field.top + field.bottom) / 2).toBeCloseTo((totals.top + totals.bottom) / 2, 0);
+
+  // What the budget leads to stands in the middle, with its unit and the saving to its right.
+  const result = page.locator(".budget-panel p", { has: page.getByTestId("totals") });
+  await expect(result).toHaveText(/1,998\s*tokens\s*−71%$/);
+  const { x, width } = (await result.boundingBox()) ?? { x: 0, width: 0 };
+  expect(Math.abs(x + width / 2 - (panel.left + panel.right) / 2)).toBeLessThanOrEqual(1);
+  // The parts of the bar are as wide as their share, and the room that is left ends with the bar.
+  const [docs, tools] = [
+    await place("[data-testid=bar-docs]"),
+    await place("[data-testid=bar-tools]"),
+  ];
+  expect((docs.right - docs.left) / (tools.right - tools.left)).toBeCloseTo(743 / 358, 1);
+  expect((await place("[data-testid=bar-unused]")).right).toBeCloseTo(bar.right, 0);
 
   // Pointing at a part marks it, in the legend and in the bar.
   const strength = () =>
@@ -173,9 +187,9 @@ test("the slider and the context window use the whole width above the prompts an
   expect((await place(".budget-panel")).top).toBe(76);
   const between = () =>
     page.evaluate(() =>
-      [200, 500, 800].map((x) => document.elementFromPoint(x, 66)?.className.split(" ")[0]),
+      [200, 500, 800, 1300].map((x) => document.elementFromPoint(x, 66)?.className.split(" ")[0]),
     );
-  await expect.poll(between).toEqual(["budget-panel", "budget-panel", "budget-panel"]);
+  await expect.poll(between).toEqual(Array(4).fill("budget-panel"));
 });
 
 for (const [width, height] of [
@@ -236,7 +250,7 @@ for (const [width, height] of [
 
     // After closing a long list, you are at its beginning and not somewhere below it.
     await page.getByRole("button", { name: "Show fewer" }).first().click();
-    await expect(column(page, "kept").getByRole("listitem")).toHaveCount(12);
+    await expect(column(page, "kept").getByRole("listitem")).toHaveCount(18);
     await expect(page.getByRole("heading", { name: /^Kept/ })).toBeInViewport();
   });
 }

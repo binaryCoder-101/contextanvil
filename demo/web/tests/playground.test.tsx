@@ -136,7 +136,7 @@ describe("playground", () => {
     expect(screen.getByText("computed with the default options")).toBeVisible();
   });
 
-  it("shows the first twelve cards of a long list, all of them, and twelve again", async () => {
+  it("shows the first 18 cards of a long list, all of them, and 18 again", async () => {
     const answer = assembled();
     const kept = answer.report.decisions.find((d) => d.decision === "full");
     for (let i = 0; i < 20 && kept; i++)
@@ -148,11 +148,11 @@ describe("playground", () => {
     await open();
     await screen.findByTestId("totals");
     const cards = () => within(column("Kept")).getAllByRole("listitem").length;
-    expect(cards()).toBe(12);
-    await userEvent.click(screen.getByRole("button", { name: "Show 11 more" }));
+    expect(cards()).toBe(18);
+    await userEvent.click(screen.getByRole("button", { name: "Show 5 more" }));
     expect(cards()).toBe(23);
     await userEvent.click(screen.getByRole("button", { name: "Show fewer" }));
-    expect(cards()).toBe(12);
+    expect(cards()).toBe(18);
     expect(within(column("Dropped")).queryByRole("button", { name: /^Show/ })).toBeNull();
   });
 

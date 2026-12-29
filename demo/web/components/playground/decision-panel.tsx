@@ -25,10 +25,10 @@ const COLUMN_INFO = {
 const ALL = { label: "All", icon: Layers, color: undefined };
 
 /**
- * So many cards of each list are shown at first. That fills whole rows of 2, 3 or 4, and the page
+ * So many cards of each list are shown at first. That fills whole rows of 2 or 3, and the page
  * ends about where the panels beside it end. Moving hundreds at once would also make it slow.
  */
-const FIRST_CARDS = 12;
+const FIRST_CARDS = 18;
 
 interface Props {
   report: Report | undefined;

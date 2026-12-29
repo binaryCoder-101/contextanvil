@@ -1,4 +1,4 @@
-import type { ComponentProps, PointerEvent } from "react";
+import type { ComponentProps, CSSProperties, PointerEvent } from "react";
 import { To } from "@/components/to";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Report } from "@/lib/api";
@@ -6,6 +6,9 @@ import { formatTokens } from "@/lib/format";
 import { SECTION_INFO, SECTIONS } from "@/lib/sections";
 
 const FORMAT_COLOR = "color-mix(in oklch, var(--muted-foreground) 60%, transparent)";
+
+/** How much of the legend's width each section gets: enough for its name and two numbers. */
+const SHARE = { system: 1.1, history: 1.7, docs: 1.55, tools: 1.45, query: 0.9 };
 
 const statsOf = (report: Report, section: (typeof SECTIONS)[number]) =>
   report.per_section[section] ?? { before: 0, after: 0, min: 0, max: null };
@@ -31,7 +34,7 @@ interface BarProps extends PartProps {
 
 /** The context window: as wide as the budget, and filled with the parts of the finished prompt. */
 export function BudgetBar({ report, part, onPart }: BarProps) {
-  if (!report) return <Skeleton className="mt-3 h-2.5 rounded-full xl:h-3" />;
+  if (!report) return <Skeleton className="mt-3 h-3 rounded-full xl:mt-4 xl:h-3.5" />;
   const { budget_available: budget, tokens_after: after, tokens_overhead: overhead } = report;
   const parts = [
     ...SECTIONS.map((section) => ({
@@ -40,25 +43,23 @@ export function BudgetBar({ report, part, onPart }: BarProps) {
       tokens: statsOf(report, section).after,
     })),
     { name: "format", color: FORMAT_COLOR, tokens: overhead },
+    { name: "unused", color: undefined, tokens: Math.max(budget - after, 0) },
   ];
   return (
     <div
       role="img"
       aria-label={`${formatTokens(after)} of ${formatTokens(budget)} tokens are used`}
-      className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-foreground/8 xl:h-3"
+      className="mt-3 flex h-3 gap-0.5 xl:mt-4 overflow-hidden rounded-full bg-foreground/5 xl:h-3.5"
     >
       {parts.map(({ name, color, tokens }) => (
         <div
           key={name}
           data-testid={`bar-${name}`}
+          hidden={tokens === 0}
           // Short, so that the bar keeps up with the slider.
-          className={`border-card transition-[width,opacity] duration-150 ease-out not-first:border-l-2 ${fade(name, part)}`}
-          style={{
-            width: `${Math.min((tokens / budget) * 100, 100)}%`,
-            background: color,
-            minWidth: tokens ? 5 : 0,
-            borderWidth: tokens ? undefined : 0,
-          }}
+          className={`min-w-1 transition-[flex-grow,opacity] duration-200 ease-out ${color ? "" : "hatched"} ${fade(name, part)}`}
+          // The gaps need room too, so the parts share what is left instead of having a width.
+          style={{ flex: `${tokens} 1 0px`, background: color }}
           {...pointing(name, onPart)}
         />
       ))}
@@ -73,25 +74,27 @@ interface LegendProps extends PartProps {
 
 /** What the colors of the bar mean, and how many tokens each part had before and has now. */
 export function BudgetLegend({ report, part, onPart, className }: LegendProps) {
-  if (!report) return <Skeleton className={`h-9 ${className}`} />;
+  if (!report) return <Skeleton className={`h-9 xl:h-4 ${className}`} />;
   const { budget_available: budget, tokens_after: after, tokens_overhead: overhead } = report;
   const entry = (name: string, className = "") => ({
     className: `transition-opacity duration-150 ${className} ${fade(name, part)}`,
     ...pointing(name, onPart),
   });
+  const shown = SECTIONS.filter((section) => statsOf(report, section).before > 0);
+  // Shares of the width that fit the longest numbers, so nothing moves sideways while they change.
+  const columns = [...shown.map((section) => SHARE[section]), 1.2, 0.95];
   return (
-    // Columns of the same width, so that nothing moves sideways while the numbers change.
     <dl
-      className={`grid grid-cols-2 gap-x-2 gap-y-2.5 sm:grid-cols-4 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none ${className}`}
+      className={`grid grid-cols-2 gap-x-2 gap-y-2.5 sm:grid-cols-4 xl:grid-cols-(--columns) ${className}`}
+      style={{ "--columns": columns.map((share) => `${share}fr`).join(" ") } as CSSProperties}
     >
-      {SECTIONS.map((section) => {
+      {shown.map((section) => {
         const { before, after, min, max } = statsOf(report, section);
         const { label, color } = SECTION_INFO[section];
-        if (before === 0) return null;
         return (
           <Entry key={section} label={label} color={color} {...entry(section)}>
             {before !== after && (
-              <span className="text-muted-foreground">
+              <span className="font-normal text-muted-foreground">
                 {formatTokens(before)}
                 <To />
               </span>
@@ -113,22 +116,26 @@ export function BudgetLegend({ report, part, onPart, className }: LegendProps) {
 
 interface EntryProps extends ComponentProps<"div"> {
   label: string;
-  /** Without one, the sign is empty, like the part of the bar it stands for. */
+  /** Without one, the sign is hatched, like the part of the bar it stands for. */
   color?: string;
 }
 
+/** On a wide window, the name and the number stand in one line. */
 function Entry({ label, color, className = "", children, ...props }: EntryProps) {
   return (
-    <div className={`min-w-0 ${className}`} {...props}>
-      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+    <div
+      className={`min-w-0 font-mono text-xs xl:flex xl:items-center xl:gap-2 ${className}`}
+      {...props}
+    >
+      <dt className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
         <span
-          className={`size-2 shrink-0 rounded-[2.5px] ${color ? "" : "border border-foreground/30"}`}
+          className={`size-2 shrink-0 rounded-[2px] ${color ? "" : "hatched border border-foreground/20"}`}
           style={{ background: color }}
           aria-hidden="true"
         />
-        <span className="truncate">{label}</span>
+        {label}
       </dt>
-      <dd className="mt-1 font-mono text-xs whitespace-nowrap tabular-nums">{children}</dd>
+      <dd className="font-medium whitespace-nowrap tabular-nums max-xl:mt-1">{children}</dd>
     </div>
   );
 }

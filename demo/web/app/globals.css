@@ -83,11 +83,11 @@
   --good: #15803d;
   --critical: #b91c1c;
   /* The five parts of a prompt. Checked for color blindness in this order, side by side. */
-  --section-system: #3f7fcb;
-  --section-history: #dd7346;
-  --section-docs: #2a9d85;
-  --section-tools: #c99a35;
-  --section-query: #cf7fa3;
+  --section-system: #2b7bd8;
+  --section-history: #e56a30;
+  --section-docs: #6f57dc;
+  --section-tools: #cf9416;
+  --section-query: #d9689a;
   /* The lines of the charts. */
   --series-1: #3f7fcb;
   --series-2: #dd7346;
@@ -131,11 +131,11 @@
   --knot: rgb(214 228 245 / 34%);
   --good: #4ade80;
   --critical: #f87171;
-  --section-system: #4a90ff;
-  --section-history: #f4682f;
-  --section-docs: #17b088;
-  --section-tools: #c98f14;
-  --section-query: #e35fa6;
+  --section-system: #338ced;
+  --section-history: #e76624;
+  --section-docs: #9887ef;
+  --section-tools: #d28e05;
+  --section-query: #e24d8b;
   --series-1: #4a90ff;
   --series-2: #f4682f;
   --series-3: #17b088;
@@ -179,6 +179,44 @@
   font-variant-numeric: tabular-nums;
   @media (width >= 40rem) {
     font-size: 1.75rem;
+  }
+}
+
+/* A field to type in, set into its panel. The frame is a shadow, so it takes up no room. */
+@utility field {
+  height: 1em;
+  border-radius: 0.625rem;
+  background: var(--background);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--foreground) 16%, transparent),
+    inset 0 2px 4px rgb(0 0 0 / 0.08);
+  outline: none;
+  transition: box-shadow 150ms ease-out;
+  &:hover {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--foreground) 34%, transparent),
+      inset 0 2px 4px rgb(0 0 0 / 0.08);
+  }
+  &:focus {
+    box-shadow:
+      inset 0 0 0 1px var(--brand),
+      0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent);
+  }
+  /* Forced colors drop shadows. */
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+}
+
+/* What goes with a large number: its unit, or the number before. */
+@utility readout-small {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  @media (width >= 40rem) {
+    font-size: 1rem;
   }
 }
 
@@ -366,6 +404,14 @@
   --sheen: transparent;
   --rim: transparent;
 }
+/* Room that is left in the context window. */
+.hatched {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--muted-foreground) 42%, transparent) 0 1.5px,
+    transparent 1.5px 5px
+  );
+}
 /* A heading with a fine line behind it, up to the end of the row. */
 .ruled::after {
   content: "";
@@ -439,15 +485,15 @@
 /* On a wide window, what stands beside the cards stays in view while a long list of them is
    scrolled. It stops when its end is in view, so all of it can be read. */
 @media (width >= 80rem) {
-  .input-panel {
+  .input-panel,
+  .answers-panel {
+    --tall: var(--input-tall, 0px);
     position: sticky;
-    top: min(var(--budget-tall, 15rem) + 6.25rem, 100dvh - var(--input-tall, 0px) - 1.5rem);
+    top: min(var(--budget-tall, 15rem) + 6.25rem, 100dvh - var(--tall) - 1.5rem);
     align-self: start;
   }
   .answers-panel {
-    position: sticky;
-    top: min(4.75rem, 100dvh - var(--answers-tall, 0px) - 1.5rem);
-    align-self: start;
+    --tall: var(--answers-tall, 0px);
   }
 }
 

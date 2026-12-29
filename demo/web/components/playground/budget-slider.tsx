@@ -15,7 +15,7 @@ const parse = (text: string) => Number(text.replace(/[,\s]/g, "") || NaN);
 interface Props {
   budget: number;
   onChange: (budget: number) => void;
-  /** What the budget leads to. It stands across from the number. */
+  /** What the budget leads to: one block for the middle, and one for the right end. */
   children: ReactNode;
 }
 
@@ -46,29 +46,37 @@ export function BudgetSlider({ budget, onChange, children }: Props) {
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-6">
+      <div className="flex items-start justify-between gap-3 sm:grid sm:gap-6 sm:grid-cols-[1fr_auto_1fr]">
         <div>
           <label htmlFor="budget" className="caps block">
             Token budget
           </label>
           {/* A text field, because a number field cannot show "2,000". */}
-          <input
-            id="budget"
-            type="text"
-            role="spinbutton"
-            inputMode="numeric"
-            autoComplete="off"
-            aria-valuemin={MIN_BUDGET}
-            aria-valuemax={MAX_BUDGET}
-            aria-valuenow={budget}
-            aria-valuetext={`${formatTokens(budget)} tokens`}
-            value={draft ?? formatTokens(budget)}
-            onChange={(event) => type(event.target.value)}
-            onFocus={(event) => event.target.select()}
-            onBlur={finish}
-            onKeyDown={press}
-            className="mt-1.5 box-content block h-[1em] w-[5.4ch] readout border-b border-dashed border-foreground/25 bg-transparent pb-1 transition-colors outline-none hover:border-foreground/60 focus:border-solid focus:border-brand"
-          />
+          <div className="relative mt-1.5 w-fit">
+            <input
+              id="budget"
+              type="text"
+              role="spinbutton"
+              inputMode="numeric"
+              autoComplete="off"
+              aria-valuemin={MIN_BUDGET}
+              aria-valuemax={MAX_BUDGET}
+              aria-valuenow={budget}
+              aria-valuetext={`${formatTokens(budget)} tokens`}
+              value={draft ?? formatTokens(budget)}
+              onChange={(event) => type(event.target.value)}
+              onFocus={(event) => event.target.select()}
+              onBlur={finish}
+              onKeyDown={press}
+              className="field block box-content w-[5.2ch] py-2 pr-3 pl-3 readout sm:pr-[4.75rem]"
+            />
+            <span
+              className="pointer-events-none absolute top-2 right-3 readout max-sm:hidden"
+              aria-hidden="true"
+            >
+              <span className="readout-small">tokens</span>
+            </span>
+          </div>
         </div>
         {children}
       </div>
@@ -86,7 +94,7 @@ export function BudgetSlider({ budget, onChange, children }: Props) {
       />
       {/* The thumb's middle never reaches the ends, so the marks begin half a thumb further in. */}
       <div
-        className="flex justify-between px-2.5 font-mono text-[0.65rem] leading-4"
+        className="flex justify-between px-2.5 font-mono text-[0.6875rem] leading-4"
         aria-hidden="true"
       >
         {MARKS.map((mark) => (
