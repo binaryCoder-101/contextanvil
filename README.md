@@ -15,7 +15,7 @@ ContextAnvil is an open-source Python library that builds the prompt for your LL
 
 **No black box.** Every build comes with a report that lists each item, its score, and why it was kept, cut or dropped. It runs on your own computer and calls no language model by default. You send the finished prompt to any model you like.
 
-[Quickstart](#quickstart) · [Docs](docs/index.md) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Playground](#playground) · [Design decisions](docs/decisions.md)
+[Try it live](https://contextanvil.vercel.app/playground) · [Quickstart](#quickstart) · [Docs](docs/index.md) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Design decisions](docs/decisions.md)
 
 <p><img src="docs/assets/demo.webp" alt="A prompt of 6,866 tokens is pressed to a budget of 2,000, then 4,000, then 1,000 tokens. Below, the model's answers with ContextAnvil, top-k search and cutting off." width="100%"></p>
 
@@ -187,7 +187,7 @@ All settings with their defaults are in [configuration](docs/configuration.md). 
 
 ## Playground
 
-Pick a prompt, move the budget, and watch what stays and whether the model still answers correctly. It isn't online yet. To run it on your computer you need Node 22 or newer:
+**[Open the playground](https://contextanvil.vercel.app/playground)**, pick a prompt, move the budget, and watch what stays and whether the model still answers correctly. To run it on your own computer you need Node 22 or newer:
 
 ```bash
 git clone https://github.com/binaryCoder-101/contextanvil && cd contextanvil
@@ -215,7 +215,7 @@ All decisions, with the alternatives that lost, are in [docs/decisions.md](docs/
 - **Tool results are kept whole or dropped**, never shortened.
 - **A very small budget is still too small**, as the 1,000-token round in the demo shows.
 
-Next up: a release on PyPI, the playground online, and a documentation site.
+Next up: a release on PyPI and a documentation site.
 
 ## Development
 

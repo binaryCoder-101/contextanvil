@@ -30,6 +30,8 @@ everybody can read it, so it must not be a secret. The API must allow the site's
 
 ### Hosting
 
+The site is online at <https://contextanvil.vercel.app>. Vercel builds it again after every push to `main`.
+
 Any host for Next.js works. On [Vercel](https://vercel.com), import the repository and set **Root
 Directory** to `demo/web`; nothing else has to be changed. To switch on the two features above later, add
 `NEXT_PUBLIC_API_BASE_URL` to the project's environment variables and deploy again.
