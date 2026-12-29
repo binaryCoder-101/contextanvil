@@ -1,7 +1,7 @@
-<h1 align="center"><img src="docs/assets/banner.png" alt="ContextAnvil: your context, hammered to fit" width="100%"></h1>
+# ContextAnvil ⚒️ — The right context, within budget
 
 <p align="center">
-  <b>A Python library that fits chat history, documents and tools into a strict token budget,<br>and keeps what the question needs.</b>
+  <img src="docs/assets/banner.png" alt="ContextAnvil: your context, hammered to fit" width="100%">
 </p>
 
 <p align="center">
@@ -11,13 +11,11 @@
   <img src="https://img.shields.io/badge/status-alpha-9aa5b1?style=flat-square" alt="Status: alpha">
 </p>
 
-<p align="center">
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="#benchmarks">Benchmarks</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#integrations">Integrations</a> ·
-  <a href="#playground">Playground</a>
-</p>
+ContextAnvil is an open-source Python library that builds the prompt for your LLM app. You hand it everything that might help: the system prompt, the chat so far, documents and tools. It keeps what this question needs, shortens or drops the rest, and never goes over the token budget you set.
+
+**No black box.** Every build comes with a report that lists each item, its score, and why it was kept, cut or dropped. It runs on your own computer and calls no language model by default. You send the finished prompt to any model you like.
+
+[Quickstart](#quickstart) · [Docs](docs/index.md) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Playground](#playground) · [Design decisions](docs/decisions.md)
 
 <p><img src="docs/assets/demo.webp" alt="A prompt of 6,866 tokens is pressed to a budget of 2,000, then 4,000, then 1,000 tokens. Below, the model's answers with ContextAnvil, top-k search and cutting off." width="100%"></p>
 
