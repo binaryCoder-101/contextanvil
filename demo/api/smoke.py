@@ -67,6 +67,13 @@ def main(base: str) -> None:
             query = f"/answers?scenario_id={name}&budget=5000&strategy={strategy}"
             status, answer, _ = call(base, query)
             expect(status == 200 and answer["budget_step"] == 4000, query)
+        status, answers, _ = call(base, f"/scenarios/{name}/answers")
+        expect(status == 200 and len(answers) == 24, f"/scenarios/{name}/answers")
+        status, swept, ms = call(base, "/assemble/sweep", {"scenario_id": name})
+        reports = [build["report"] for build in swept.get("builds", [])]
+        fits = all(r["tokens_after"] <= r["budget_available"] for r in reports)
+        text = f"/assemble/sweep has all 101 budgets of {name} ({ms:.0f} ms)"
+        expect(status == 200 and len(reports) == 101 and fits, text)
         for switches in SWITCHES:
             for budget in BUDGETS:
                 body = {"scenario_id": name, "budget": budget, "toggles": switches}

@@ -11,7 +11,7 @@ from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from contextanvil.report import Report
+from contextanvil.report import ItemDecision, Report
 
 MAX_HISTORY = 200
 MAX_DOCS = 200
@@ -162,6 +162,23 @@ class AssembleRequest(_Strict):
         return self
 
 
+class SweepRequest(_Strict):
+    """Either ``scenario_id`` or ``custom``, to be built for every position of the slider."""
+
+    scenario_id: str | None = None
+    custom: PromptInput | None = None
+    toggles: Toggles = Toggles()
+
+    @model_validator(mode="after")
+    def _one_input(self) -> Self:
+        if (self.scenario_id is None) == (self.custom is None):
+            raise ValueError("send either 'scenario_id' or 'custom'")
+        # For a scenario the results of both are kept. Here a model would run for each budget.
+        if self.custom and (self.toggles.reranker or self.toggles.history_summary):
+            raise ValueError("with 'custom', 'reranker' and 'history_summary' must be off")
+        return self
+
+
 class PromptMessage(BaseModel):
     role: str
     content: str
@@ -171,6 +188,22 @@ class AssembleResponse(BaseModel):
     report: Report
     messages: list[PromptMessage]
     tools: list[Tool]
+
+
+class Build(BaseModel):
+    """What one budget led to. ``report.budget_available`` is that budget."""
+
+    report: Report
+    """Its ``decisions`` are empty; they are in the list next to it."""
+    decisions: list[int]
+    """The decision for each item, as its place in :attr:`SweepResponse.decisions`."""
+
+
+class SweepResponse(BaseModel):
+    decisions: list[ItemDecision]
+    """Every different decision, once."""
+    builds: list[Build]
+    """From the smallest budget to the largest, without those that are too small."""
 
 
 class Answer(BaseModel):
@@ -185,6 +218,10 @@ class Answer(BaseModel):
     model: str
     placeholder: bool
     """True if no real model was asked: the answer only shows where a real one will appear."""
+
+
+class StoredAnswer(Answer):
+    strategy: StrategyName
 
 
 class LiveEvent(BaseModel):

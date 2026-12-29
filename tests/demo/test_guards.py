@@ -82,6 +82,17 @@ async def test_custom_prompts_are_limited_but_scenarios_are_not() -> None:
         assert (await client.post("/assemble", json=ready)).status_code == 200
 
 
+async def test_sweeps_of_own_input_have_a_limit_of_their_own() -> None:
+    async with running() as client:
+        body = {"custom": custom()}
+        codes = [(await client.post("/assemble/sweep", json=body)).status_code for _ in range(6)]
+        assert codes == [200] * 5 + [429]
+        single = await client.post("/assemble", json={**body, "budget": 500})
+        assert single.status_code == 200
+        ready = await client.post("/assemble/sweep", json={"scenario_id": "long-chat"})
+        assert ready.status_code == 200
+
+
 async def test_live_answers_are_limited_even_with_an_own_key() -> None:
     async with running() as client:
         codes = [

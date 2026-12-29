@@ -23,11 +23,16 @@ command from the Makefile; the server never reads `.env` by itself.
 | GET | `/scenarios` | The four examples, with their sizes |
 | GET | `/scenarios/{id}` | Everything in one example |
 | POST | `/assemble` | Builds a prompt for an example (`scenario_id`) or your own input (`custom`) |
+| POST | `/assemble/sweep` | Builds the same prompt for all 101 positions of the website's slider, and returns the reports |
+| GET | `/scenarios/{id}/answers` | All stored answers for one example |
 | GET | `/answers` | The stored answer for an example, a strategy and the closest budget step |
 | POST | `/answers/live` | Asks a model with three prompts made from your own input, and streams the answers |
 
 `budget` is the most tokens the *prompt* may have; 256 more are reserved for the answer. Errors are
 JSON with one readable sentence in `detail`, except for a body over 1 MB (plain text, status 413).
+
+`/assemble/sweep` lists every different decision once in `decisions`. Each entry of `builds` has a report without
+its decisions, and their places in that list. A budget that is too small for the prompt is left out.
 
 `/answers/live` sends [server-sent events](https://developer.mozilla.org/docs/Web/API/Server-sent_events).
 The data of each one is JSON: `{"strategy", "delta"}` for a piece of text, then
@@ -57,6 +62,7 @@ They apply to visitors' own input.
 |---|---|
 | Size | 50,000 tokens, 200 documents, 300 tools, 200 messages, 1 MB |
 | `/assemble` with own input | 20 per minute and address |
+| `/assemble/sweep` with own input | 5 per minute and address, without the reranker and the summary |
 | `/answers/live` | 5 per hour and address |
 | Spending with the server's key | `DAILY_SPEND_CAP_USD` per day (UTC), over all visitors |
 

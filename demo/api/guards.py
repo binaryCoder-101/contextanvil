@@ -26,8 +26,10 @@ MAX_BODY_BYTES = 1_000_000
 MAX_CUSTOM_TOKENS = 50_000
 CUSTOM_PER_MINUTE = 20
 LIVE_PER_HOUR = 5
+CUSTOM_SWEEPS_PER_MINUTE = 5
+"""A sweep builds the prompt 101 times: up to 4 seconds of work for the largest input allowed."""
 SCENARIO_PER_MINUTE = 600
-"""Generous, because the budget slider sends many requests. It only stops a flood."""
+"""Generous, because a scenario is cheap. It only stops a flood."""
 MAX_TRACKED_KEYS = 10_000
 
 

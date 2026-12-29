@@ -27,6 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sse_starlette import EventSourceResponse
 from starlette.middleware.body_limit import RequestBodyLimitMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 import contextanvil
 from contextanvil import AssemblyResult
@@ -61,11 +62,15 @@ from demo.api.schemas import (
     PromptMessage,
     Scenario,
     ScenarioSummary,
+    StoredAnswer,
     StrategyName,
+    SweepRequest,
+    SweepResponse,
     Toggles,
     Tool,
 )
 from demo.api.settings import MAX_ANSWER_TOKENS, Settings
+from demo.api.sweep import sweep
 
 logger = logging.getLogger("contextanvil.demo")
 
@@ -90,6 +95,7 @@ class State:
     model: LiveModel
     spend: SpendCap
     custom_limit: RateLimiter
+    sweep_limit: RateLimiter
     live_limit: RateLimiter
     scenario_limit: RateLimiter
     workers: anyio.CapacityLimiter
@@ -100,21 +106,25 @@ class State:
         return await anyio.to_thread.run_sync(work, limiter=self.workers)
 
 
+KeptKey = tuple[str, int | None, Toggles]
+"""Scenario, budget and switches. The budget is ``None`` for a sweep, which has all of them."""
+
+
 class KeptResponses:
     """The most recently used responses for scenarios, as finished JSON."""
 
     def __init__(self, maxsize: int = MAX_KEPT_RESPONSES) -> None:
         self._maxsize = maxsize
-        self._entries: OrderedDict[tuple[str, int, Toggles], bytes] = OrderedDict()
+        self._entries: OrderedDict[KeptKey, bytes] = OrderedDict()
         self._lock = threading.Lock()
 
-    def get(self, key: tuple[str, int, Toggles]) -> bytes | None:
+    def get(self, key: KeptKey) -> bytes | None:
         with self._lock:
             if key in self._entries:
                 self._entries.move_to_end(key)
             return self._entries.get(key)
 
-    def set(self, key: tuple[str, int, Toggles], body: bytes) -> None:
+    def set(self, key: KeptKey, body: bytes) -> None:
         with self._lock:
             self._entries[key] = body
             self._entries.move_to_end(key)
@@ -164,6 +174,20 @@ def scenario_response(state: State, scenario: Scenario, budget: int, toggles: To
     if body is None:
         body = response_body(assemble_or_422(state, scenario, budget, toggles))
         state.kept.set(key, body)
+    return body
+
+
+def sweep_response(state: State, prompt: PromptInput, toggles: Toggles) -> bytes:
+    key = (prompt.id, None, toggles) if isinstance(prompt, Scenario) else None
+    body = state.kept.get(key) if key else None
+    if body is None:
+        try:
+            result = sweep(lambda budget: state.engine.assemble(prompt, budget, toggles).report)
+        except InputError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        body = result.model_dump_json().encode()
+        if key:
+            state.kept.set(key, body)
     return body
 
 
@@ -292,6 +316,7 @@ def create_app(
                 redis if redis is not None else connect_redis(config), config.daily_spend_cap_usd
             ),
             custom_limit=RateLimiter(guards.CUSTOM_PER_MINUTE, 60),
+            sweep_limit=RateLimiter(guards.CUSTOM_SWEEPS_PER_MINUTE, 60),
             live_limit=RateLimiter(guards.LIVE_PER_HOUR, 3600),
             scenario_limit=RateLimiter(guards.SCENARIO_PER_MINUTE, 60),
             workers=anyio.CapacityLimiter(WORKERS),
@@ -318,7 +343,8 @@ def create_app(
         description="Fit prompts into a token budget, and see what was kept and why.",
         lifespan=lifespan,
     )
-    # The last one added runs first: CORS, then the log, then the size limit.
+    # The last one added runs first: CORS, then the log, then the size limit, then compression.
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
     app.add_middleware(RequestBodyLimitMiddleware, max_body_size=guards.MAX_BODY_BYTES)
     app.add_middleware(RequestLog)
     app.add_middleware(
@@ -398,6 +424,30 @@ def add_endpoints(app: FastAPI) -> None:
         tokens = await state.run(lambda: guards.check_tokens(state.engine, prompt))
         result = await build_custom(state, prompt, tokens, body, payer)
         return Response(response_body(result), media_type="application/json")
+
+    @app.post(
+        "/assemble/sweep",
+        response_model=SweepResponse,
+        responses=problems(404, 413, 422, 429),
+    )
+    async def assemble_sweep(request: Request, state: Demo, body: SweepRequest) -> Response:
+        """Build a prompt for every position of the budget slider, and return all reports."""
+        address = guards.client_address(request, state.settings.trusted_proxies)
+        prompt = body.custom
+        if prompt is None:
+            state.scenario_limit.check(address)
+            prompt = find_scenario(state, str(body.scenario_id))
+        else:
+            state.sweep_limit.check(address)
+            custom = prompt
+            await state.run(lambda: guards.check_tokens(state.engine, custom))
+        content = await state.run(lambda: sweep_response(state, prompt, body.toggles))
+        return Response(content, media_type="application/json")
+
+    @app.get("/scenarios/{scenario_id}/answers", responses=problems(404))
+    async def get_scenario_answers(state: Demo, scenario_id: str) -> list[StoredAnswer]:
+        """All stored answers of a scenario: each strategy at each budget step."""
+        return state.answers.all(find_scenario(state, scenario_id).id)
 
     @app.get("/answers", responses=problems(404, 422))
     async def get_answer(

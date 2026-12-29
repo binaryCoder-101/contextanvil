@@ -194,6 +194,129 @@
         }
       }
     },
+    "/assemble/sweep": {
+      "post": {
+        "summary": "Assemble Sweep",
+        "description": "Build a prompt for every position of the budget slider, and return all reports.",
+        "operationId": "assemble_sweep_assemble_sweep_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SweepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scenarios/{scenario_id}/answers": {
+      "get": {
+        "summary": "Get Scenario Answers",
+        "description": "All stored answers of a scenario: each strategy at each budget step.",
+        "operationId": "get_scenario_answers_scenarios__scenario_id__answers_get",
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoredAnswer"
+                  },
+                  "title": "Response Get Scenario Answers Scenarios  Scenario Id  Answers Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/answers": {
       "get": {
         "summary": "Get Answer",
@@ -499,6 +622,27 @@
           "tools"
         ],
         "title": "AssembleResponse"
+      },
+      "Build": {
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          },
+          "decisions": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report",
+          "decisions"
+        ],
+        "title": "Build",
+        "description": "What one budget led to. ``report.budget_available`` is that budget."
       },
       "Counts": {
         "properties": {
@@ -1281,6 +1425,142 @@
         ],
         "title": "StageTiming",
         "description": "Wall-clock time spent in one pipeline stage."
+      },
+      "StoredAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "budget_step": {
+            "type": "integer",
+            "title": "Budget Step"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "placeholder": {
+            "type": "boolean",
+            "title": "Placeholder"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "full",
+              "truncate",
+              "topk",
+              "contextanvil"
+            ],
+            "title": "Strategy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "correct",
+          "prompt_tokens",
+          "cost_usd",
+          "latency_ms",
+          "budget_step",
+          "model",
+          "placeholder",
+          "strategy"
+        ],
+        "title": "StoredAnswer"
+      },
+      "SweepRequest": {
+        "properties": {
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
+          },
+          "custom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromptInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "toggles": {
+            "$ref": "#/components/schemas/Toggles",
+            "default": {
+              "reranker": false,
+              "tool_retrieval": true,
+              "compression": true,
+              "history_summary": false,
+              "ordering": "cache_friendly"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SweepRequest",
+        "description": "Either ``scenario_id`` or ``custom``, to be built for every position of the slider."
+      },
+      "SweepResponse": {
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ItemDecision"
+            },
+            "type": "array",
+            "title": "Decisions"
+          },
+          "builds": {
+            "items": {
+              "$ref": "#/components/schemas/Build"
+            },
+            "type": "array",
+            "title": "Builds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decisions",
+          "builds"
+        ],
+        "title": "SweepResponse"
       },
       "Toggles": {
         "properties": {

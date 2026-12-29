@@ -10,9 +10,10 @@ import pytest
 from demo.api import main
 from demo.api.export_openapi import OPENAPI_FILE, openapi_text
 from demo.api.schemas import Toggles
+from demo.api.sweep import SLIDER_BUDGETS
 
 import contextanvil
-from tests.demo.helpers import USER_KEY, custom, running
+from tests.demo.helpers import USER_KEY, FakeModel, custom, running
 
 pytestmark = pytest.mark.anyio
 
@@ -81,6 +82,73 @@ async def test_a_scenario_is_built_once_per_budget_and_switches(
         assert (first.content, len(builds)) == (again.content, 1)
         await client.post("/assemble", json={**body, "toggles": {"ordering": "relevance"}})
         assert len(builds) == 2
+
+
+@pytest.mark.parametrize("toggles", [{}, {"reranker": True, "history_summary": True}])
+@pytest.mark.parametrize("scenario", ["many-tools-agent", "support-bot"])
+async def test_a_sweep_has_the_same_reports_as_single_requests(
+    scenario: str, toggles: dict[str, Any]
+) -> None:
+    async with running() as client:
+        body = {"scenario_id": scenario, "toggles": toggles}
+        response = await client.post("/assemble/sweep", json=body)
+        swept = response.json()
+        reports = {
+            b["report"]["budget_available"]: {
+                **b["report"],
+                "decisions": [swept["decisions"][place] for place in b["decisions"]],
+            }
+            for b in swept["builds"]
+        }
+        assert tuple(reports) == SLIDER_BUDGETS
+        assert all(r["tokens_after"] <= budget for budget, r in reports.items())
+        for budget in (1000, 2300, 32_000):
+            single = (await client.post("/assemble", json={**body, "budget": budget})).json()
+            for report in (single["report"], reports[budget]):
+                report.pop("timings")
+            assert single["report"] == reports[budget]
+    assert len(response.content) < 1_000_000
+    assert response.headers["content-encoding"] == "gzip"
+
+
+async def test_the_sweep_of_a_scenario_is_built_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    async with running() as client:
+        builds: list[int] = []
+        real = main.sweep
+
+        def counting(*args: Any) -> Any:
+            builds.append(1)
+            return real(*args)
+
+        monkeypatch.setattr(main, "sweep", counting)
+        for _ in range(2):
+            await client.post("/assemble/sweep", json={"scenario_id": "long-chat"})
+        assert len(builds) == 1
+        for _ in range(2):  # nothing of a visitor's own is kept
+            await client.post("/assemble/sweep", json={"custom": custom()})
+        assert len(builds) == 3
+
+
+async def test_a_sweep_leaves_out_budgets_that_are_too_small() -> None:
+    async with running() as client:
+        body = {"custom": custom(query="word " * 1500)}
+        swept = (await client.post("/assemble/sweep", json=body)).json()
+    budgets = [b["report"]["budget_available"] for b in swept["builds"]]
+    assert 1000 < budgets[0] < 1700
+    assert budgets == [b for b in SLIDER_BUDGETS if b >= budgets[0]]
+
+
+async def test_a_sweep_never_runs_a_model_for_a_visitor() -> None:
+    model = FakeModel()
+    async with running(model=model) as client:
+        for switch in ("reranker", "history_summary"):
+            body = {"custom": custom(), "toggles": {switch: True}}
+            response = await client.post("/assemble/sweep", json=body)
+            assert response.status_code == 422
+            assert "must be off" in response.json()["detail"]
+        for body, status in (({}, 422), ({"scenario_id": "x"}, 404)):
+            assert (await client.post("/assemble/sweep", json=body)).status_code == status
+    assert model.calls == []
 
 
 def test_the_oldest_response_is_forgotten_first() -> None:
@@ -194,6 +262,21 @@ async def test_answers_snap_to_the_nearest_step() -> None:
         assert set(answer) >= {"answer", "correct", "prompt_tokens", "cost_usd", "latency_ms"}
         for wrong, status in (({"strategy": "magic"}, 422), ({"scenario_id": "x"}, 404)):
             assert (await client.get("/answers", params={**params, **wrong})).status_code == status
+
+
+async def test_all_answers_of_a_scenario() -> None:
+    async with running() as client:
+        answers = (await client.get("/scenarios/support-bot/answers")).json()
+        assert len({(a["strategy"], a["budget_step"]) for a in answers}) == len(answers) == 24
+        for answer in answers[::5]:
+            strategy = answer.pop("strategy")
+            params = {
+                "scenario_id": "support-bot",
+                "budget": answer["budget_step"],
+                "strategy": strategy,
+            }
+            assert (await client.get("/answers", params=params)).json() == answer
+        assert (await client.get("/scenarios/x/answers")).status_code == 404
 
 
 async def test_only_listed_websites_may_call_the_api() -> None:

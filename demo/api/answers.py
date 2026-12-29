@@ -13,11 +13,11 @@ from typing import Any
 
 from benchmarks.results import read_parquet
 
-from demo.api.schemas import Answer
+from demo.api.schemas import Answer, StoredAnswer, StrategyName
 
 ANSWERS_FILE = Path(__file__).parent / "answers.parquet"
 BUDGET_STEPS = (1000, 2000, 4000, 8000, 16000, 32000)
-STRATEGIES = ("full", "truncate", "topk", "contextanvil")
+STRATEGIES: tuple[StrategyName, ...] = ("full", "truncate", "topk", "contextanvil")
 
 
 def nearest_step(budget: int, steps: Iterable[int] = BUDGET_STEPS) -> int:
@@ -63,3 +63,11 @@ class Answers:
 
     def get(self, scenario_id: str, strategy: str, budget: int) -> Answer:
         return self._rows[scenario_id, strategy, nearest_step(budget)]
+
+    def all(self, scenario_id: str) -> list[StoredAnswer]:
+        """Every answer for one scenario: each strategy at each budget step."""
+        return [
+            StoredAnswer(strategy=strategy, **self._rows[scenario_id, strategy, step].model_dump())
+            for strategy in STRATEGIES
+            for step in BUDGET_STEPS
+        ]
