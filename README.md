@@ -202,7 +202,7 @@ It works without an API key, because the answers to the built-in prompts are sto
 
 ## Design decisions, measured
 
-- **A fast method instead of a perfect one.** Finding the very best mix gets slow for large prompts, so ContextAnvil is greedy: best value per token first, plus three corrections. Compared with an exact solver on about 8,800 random small prompts, it reached 99.9% of the best value on average and never less than 87%. A targeted search for bad cases did find rare ones at 75%.
+- **Greedy knapsack instead of a perfect one.** Choosing what goes into the prompt is a [knapsack problem](https://en.wikipedia.org/wiki/Knapsack_problem): get the most value into limited space. Finding the very best mix gets slow for large prompts, so ContextAnvil is greedy: best value per token first, plus three corrections. Compared with an exact solver on about 8,800 random small prompts, it reached 99.9% of the best value on average and never less than 87%. A targeted search for bad cases did find rare ones at 75%.
 - **Word matching holds up.** In these benchmarks, embeddings, a reranker, LLMLingua and chat summaries were all [level with plain BM25 or worse](benchmarks/results/ablations/REPORT.md), and slower. That is why they are off by default.
 - **Scoring the tools is what counts.** With 2,000 tokens it is the difference between 94% and 29% right answers.
 - **The best document goes first.** An earlier version put the best ones at the start and the end. Best-first got 64% instead of 59%, with the same documents and 4,000 tokens.
