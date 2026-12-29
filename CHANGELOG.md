@@ -95,6 +95,9 @@ All notable changes to this project are documented here. The format follows
   Two scripts in `demo/web/scripts/` draw its pictures again when the website or the results change.
 
 ### Changed
+- Documentation pages: [quickstart](docs/quickstart.md), [concepts](docs/concepts.md),
+  [configuration](docs/configuration.md) and [API](docs/api.md). Tests run their code and compare the tables with the
+  settings.
 - The demo website is in motion. The start page opens with a whole prompt that a press brings down to its
   budget, with the left-out parts falling out of it. Behind its first section lie small hexagons that
   fade out around the headline. Rows of them light up in the colors of the parts of a prompt, a hot

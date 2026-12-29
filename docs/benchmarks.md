@@ -1,7 +1,7 @@
 # benchmarks
 
-Accuracy results are in [benchmarks/results/REPORT.md](../benchmarks/results/REPORT.md). A guide to
-the harness follows in Milestone 11.
+Accuracy results are in [benchmarks/results/REPORT.md](../benchmarks/results/REPORT.md). How to run the
+benchmarks yourself is in the [guide to the harness](../benchmarks/README.md).
 
 ## Added latency per feature
 

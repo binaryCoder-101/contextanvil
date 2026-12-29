@@ -827,3 +827,8 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      would soon be out of date.
 193. **The README's code is tested.** `tests/unit/test_readme.py` runs the quickstart, checks that the lines of the
      report shown there are really printed, loads the example config, and follows every link to a file or heading.
+194. **The docs pages are written by hand and checked by tests.** The plan was to generate the configuration page
+     from the Pydantic models where possible, and the API page with mkdocstrings. Pages like that stay empty on GitHub, where most people
+     read them now. `tests/unit/test_docs.py` runs the code of the pages, compares every setting and default with the
+     models, and checks that each public name is on the API page. *Rejected:* generating the tables with a script,
+     because the test finds the same mistakes and the descriptions can be written for readers.

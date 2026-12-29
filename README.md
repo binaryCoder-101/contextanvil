@@ -185,6 +185,8 @@ scoring:
   tools_always_include: [search_help]
 ```
 
+All settings with their defaults are in [configuration](docs/configuration.md). The other pages, from a longer quickstart to the API, are listed in the [documentation](docs/index.md).
+
 ## Playground
 
 Pick a prompt or paste your own, move the budget, and watch what stays and whether the model still answers correctly. It isn't online yet. To run it on your computer you need [uv](https://docs.astral.sh/uv/) and Node 22 or newer:
