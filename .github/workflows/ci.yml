@@ -142,6 +142,11 @@ jobs:
           done
       - name: Check every endpoint, and that /assemble answers within 300 ms
         run: docker exec demo python -m demo.api.smoke http://localhost:8000
+      # Here, because the image has the reranker.
+      - name: Check that the website's stored examples are up to date
+        run: >-
+          docker run --rm --network none -v "$PWD/demo/web/examples:/examples:ro" contextanvil-demo
+          python -m demo.api.export_examples --check /examples
       - name: Log
         if: always()
         run: |
