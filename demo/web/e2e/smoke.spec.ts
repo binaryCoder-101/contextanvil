@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import type { Report } from "../lib/api";
 import hero from "../lib/hero.json";
 
 const API = "http://localhost:8000";
@@ -54,6 +55,108 @@ test("the slider works with the keyboard and answers snap to a stored budget", a
   await expect(page.getByText(/answer computed at/)).toBeHidden();
 });
 
+test("everything follows the slider while the mouse is still down", async ({ page }) => {
+  await page.goto("/playground");
+  await page.waitForLoadState("networkidle");
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(request.url()));
+  const slider = page.getByRole("slider", { name: "Token budget" });
+  const track = (await page.locator("[data-slot=slider]").boundingBox()) ?? {
+    x: 0,
+    y: 0,
+    width: 0,
+  };
+  const thumb = (await slider.boundingBox()) ?? { width: 0, height: 0 };
+  const y = track.y + thumb.height / 2;
+  await page.mouse.move(track.x + track.width / 5, y);
+  await page.mouse.down();
+  for (const position of [5, 78, 31, 60, 100, 0, 42]) {
+    const inner = track.width - thumb.width;
+    await page.mouse.move(track.x + thumb.width / 2 + (inner * position) / 100, y, { steps: 4 });
+    // Two frames later everything has to be there, without waiting for the server.
+    const shown = await page.evaluate(async () => {
+      for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      const text = (selector: string) => document.querySelector(selector)?.textContent ?? "";
+      const lists = ["kept", "compressed", "dropped"];
+      return {
+        budget: Number(document.querySelector<HTMLInputElement>("#budget")?.value),
+        after: Number(text("[data-testid=totals]").split("to").at(-1)?.replace(",", "")),
+        bar: document.querySelector("[role=img][aria-label*=' of ']")?.ariaLabel,
+        counts: lists.map((name) => Number(text(`[data-column=${name}] h3 span`))),
+        answer: text("[data-strategy=topk] p:last-child"),
+      };
+    });
+    const [built, stored] = await Promise.all([
+      page.request.post(`${API}/assemble`, {
+        data: { scenario_id: "support-bot", budget: shown.budget },
+      }),
+      page.request.get(
+        `${API}/answers?scenario_id=support-bot&strategy=topk&budget=${shown.budget}`,
+      ),
+    ]);
+    const { report } = (await built.json()) as { report: Report };
+    const { prompt_tokens } = (await stored.json()) as { prompt_tokens: number };
+    const count = (...kinds: string[]) =>
+      report.decisions.filter((d) => kinds.includes(d.decision)).length;
+    const [full, dropped] = [count("full"), count("dropped")];
+    const number = (n: number) => n.toLocaleString("en-US");
+    expect(shown).toEqual({
+      budget: shown.budget,
+      after: report.tokens_after,
+      bar: `${number(report.tokens_after)} of ${number(shown.budget)} tokens are used`,
+      counts: [full, report.decisions.length - full - dropped, dropped],
+      answer: expect.stringContaining(`${number(prompt_tokens)} tokens`) as unknown,
+    });
+  }
+  expect(asked, "requests of the page while the slider moves").toEqual([]);
+  await page.mouse.up();
+  // No card may be left somewhere between two places.
+  await expect
+    .poll(() =>
+      page
+        .locator("[data-item]")
+        .evaluateAll((cards) =>
+          cards.every((card) => ["none", ""].includes(getComputedStyle(card).transform)),
+        ),
+    )
+    .toBe(true);
+});
+
+test("the slider and the context window use the whole width above the prompts and the cards", async ({
+  page,
+}) => {
+  await page.goto("/playground");
+  await page.waitForLoadState("networkidle");
+  const place = (selector: string) =>
+    page.evaluate((selector) => {
+      const { left, right, top, bottom } =
+        document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+      return { left, right, top, bottom };
+    }, selector);
+  const [panel, input, cards, answers] = [
+    await place(".budget-panel"),
+    await place(".input-panel"),
+    await place("[role=tabpanel]:has([data-column])"),
+    await place(".answers-panel"),
+  ];
+  expect([panel.left, panel.right]).toEqual([input.left, cards.right]);
+  expect(answers.top).toBe(panel.top);
+  expect(input.top).toBeGreaterThan(panel.bottom);
+  const [slider, bar] = [await place("[data-slot=slider]"), await place("[role=img]")];
+  expect([bar.left, bar.right]).toEqual([slider.left, slider.right]);
+  expect(bar.top).toBeGreaterThan(slider.bottom);
+
+  // They stay below the header, and no card comes out between the two.
+  await page.evaluate(() => scrollTo({ top: 500, behavior: "instant" }));
+  await expect(page.locator(".budget-panel")).toHaveAttribute("data-stuck");
+  expect((await place(".budget-panel")).top).toBe(76);
+  const between = () =>
+    page.evaluate(() =>
+      [200, 500, 800].map((x) => document.elementFromPoint(x, 66)?.className.split(" ")[0]),
+    );
+  await expect.poll(between).toEqual(["budget-panel", "budget-panel", "budget-panel"]);
+});
+
 for (const [width, height] of [
   [1280, 720],
   [1440, 900],
@@ -82,7 +185,8 @@ for (const [width, height] of [
           return (rows[0] ?? 0) < 2 || rows.slice(0, -1).some((row) => row !== rows[0]);
         }).length;
         // While the page is scrolled: how much of the cards' height has something beside it.
-        let [left, right, overlap, steps] = [1, 1, 0, 0];
+        let [left, right, steps] = [1, 1, 0];
+        let reached = false;
         for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight; y += 100) {
           scrollTo({ top: y, behavior: "instant" });
           await new Promise(requestAnimationFrame);
@@ -97,16 +201,16 @@ for (const [width, height] of [
             (Math.min(bottom, to) - Math.max(top, from)) / (to - from);
           left = Math.min(left, beside(budget.top, input.bottom));
           right = Math.min(right, beside(answers.top, answers.bottom));
-          overlap = Math.max(overlap, budget.bottom - input.top);
+          reached ||= input.top >= budget.bottom || input.bottom <= innerHeight;
           steps++;
         }
-        return { gaps, left, right, overlap, steps };
+        return { gaps, left, right, reached, steps };
       });
       expect(found.steps, "places on the page that were checked").toBeGreaterThan(3);
       expect(found.gaps, `${state}: lists with a gap`).toBe(0);
       expect(found.left, `${state}: left side filled`).toBeGreaterThan(0.75);
       expect(found.right, `${state}: right side filled`).toBeGreaterThan(0.75);
-      expect(found.overlap, `${state}: slider on the input`).toBeLessThanOrEqual(0);
+      expect(found.reached, `${state}: the last option can be reached`).toBe(true);
     }
 
     // After closing a long list, you are at its beginning and not somewhere below it.

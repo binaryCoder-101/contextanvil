@@ -8,6 +8,8 @@ import { SECTION_INFO } from "@/lib/sections";
 
 interface Props {
   item: Item;
+  /** While the slider is dragged: change place at once. Flights would lag behind the slider. */
+  calm: boolean;
   onOpen: (key: string) => void;
 }
 
@@ -15,15 +17,15 @@ interface Props {
  * One item. All lists give its card the same `layoutId`, so when it is decided differently,
  * Motion moves the card from its old place to the new one instead of just redrawing it.
  */
-export const ItemCard = memo(function ItemCard({ item, onOpen }: Props) {
+export const ItemCard = memo(function ItemCard({ item, calm, onOpen }: Props) {
   const { decision, title, column } = item;
   const { icon: Icon, color, label } = SECTION_INFO[decision.section];
   const { tokens_full: full, tokens_final: final } = decision;
   return (
     <motion.li
-      layout="position"
-      layoutId={item.key}
-      initial={{ opacity: 0 }}
+      layout={calm ? false : "position"}
+      layoutId={calm ? undefined : item.key}
+      initial={calm ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35, ease: "easeInOut" }}
       data-item={item.key}
@@ -65,4 +67,14 @@ export const ItemCard = memo(function ItemCard({ item, onOpen }: Props) {
       </Tooltip>
     </motion.li>
   );
-});
+}, sameCard);
+
+/** The reports share their decisions, so an item that is decided as before is the same object. */
+function sameCard(a: Props, b: Props) {
+  return (
+    a.item.key === b.item.key &&
+    a.item.decision === b.item.decision &&
+    a.calm === b.calm &&
+    a.onOpen === b.onOpen
+  );
+}

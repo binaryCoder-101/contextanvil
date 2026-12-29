@@ -7,7 +7,7 @@ import { formatTokens, plural } from "@/lib/format";
 import { CustomInput } from "./custom-input";
 import { Options } from "./options";
 import { RequestError } from "./request-error";
-import type { Source } from "./playground";
+import type { Source } from "./use-report";
 
 interface Props {
   scenarios: UseQueryResult<ScenarioSummary[]>;

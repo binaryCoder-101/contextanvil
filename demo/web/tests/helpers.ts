@@ -1,5 +1,15 @@
 import { vi } from "vitest";
-import type { AssembleResponse, ItemDecision, Scenario, ScenarioSummary } from "@/lib/api";
+import type {
+  AssembleResponse,
+  ItemDecision,
+  Report,
+  Scenario,
+  ScenarioSummary,
+  StoredAnswer,
+  SweepResponse,
+} from "@/lib/api";
+import { BUDGETS } from "@/lib/budget";
+import { STRATEGIES } from "@/lib/strategies";
 
 export const scenario: Scenario = {
   id: "support-bot",
@@ -131,6 +141,39 @@ export function assembled(hours: ItemDecision["decision"] = "dropped"): Assemble
   };
 }
 
+/** What the API sends for all positions of the slider. `report` says what each budget leads to. */
+export function swept(report: (budget: number) => Report = () => assembled().report) {
+  const places = new Map<string, number>();
+  const builds = BUDGETS.map((budget) => {
+    const { decisions, ...rest } = report(budget);
+    return {
+      report: { ...rest, budget_available: budget, decisions: [] },
+      decisions: decisions.map((d) => {
+        const text = JSON.stringify(d);
+        const place = places.get(text) ?? places.size;
+        places.set(text, place);
+        return place;
+      }),
+    };
+  });
+  const decisions = [...places.keys()].map((text) => JSON.parse(text) as ItemDecision);
+  return { decisions, builds } satisfies SweepResponse;
+}
+
+const answers: StoredAnswer[] = STRATEGIES.flatMap((strategy) =>
+  [1000, 2000, 4000].map((step) => ({
+    strategy,
+    answer: `${strategy} at ${step}`,
+    correct: strategy === "contextanvil" || step === 4000,
+    prompt_tokens: 60,
+    cost_usd: 0.0003,
+    latency_ms: 1400,
+    budget_step: step,
+    model: "gpt-4o-mini",
+    placeholder: false,
+  })),
+);
+
 export const json = (body: unknown, init?: ResponseInit) =>
   new Response(JSON.stringify(body), {
     headers: { "Content-Type": "application/json" },
@@ -145,18 +188,9 @@ export function fakeApi(routes: Record<string, Handler> = {}) {
     "/health": () => json({ status: "ok", version: "0", models_loaded: true }),
     "/scenarios": () => json([summary]),
     "/scenarios/support-bot": () => json(scenario),
+    "/scenarios/support-bot/answers": () => json(answers),
     "/assemble": () => json(assembled()),
-    "/answers": (url) =>
-      json({
-        answer: `answer of ${url.searchParams.get("strategy")}`,
-        correct: url.searchParams.get("strategy") === "contextanvil",
-        prompt_tokens: 60,
-        cost_usd: 0.0003,
-        latency_ms: 1400,
-        budget_step: 2000,
-        model: "gpt-4o-mini",
-        placeholder: false,
-      }),
+    "/assemble/sweep": () => json(swept()),
   };
   const calls: { path: string; body: unknown; headers: Headers }[] = [];
   const fake = vi.fn(async (input: string, init?: RequestInit) => {

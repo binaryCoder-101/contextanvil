@@ -1,8 +1,8 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
-import { assembled, fakeApi, json } from "./helpers";
+import { assembled, fakeApi, json, swept } from "./helpers";
 
 // Providers keeps one cache for the whole browser; every test needs an empty one.
 beforeEach(() => vi.resetModules());
@@ -30,26 +30,69 @@ describe("playground", () => {
     expect(screen.getByText('issue_refund(order: "7781")')).toBeVisible();
   });
 
-  it("asks once after the slider rests, and not at all for a budget it has seen", async () => {
+  const hoursAbove = (limit: number) => (budget: number) =>
+    assembled(budget > limit ? "full" : "dropped").report;
+  const budgets = (calls: { body: unknown }[]) =>
+    calls.map((c) => (c.body as { budget: number }).budget);
+
+  it("follows every step of the slider at once, without asking again", async () => {
+    const api = fakeApi({ "/assemble/sweep": () => json(swept(hoursAbove(2100))) });
+    await open();
+    await screen.findByText(/contextanvil at 2000/);
+    await waitFor(() => expect(api.to("/assemble/sweep")).toHaveLength(1));
+    const slider = screen.getByRole("slider", { name: "Token budget" });
+    expect(slider).toHaveAttribute("aria-valuetext", "2,000 tokens");
+    const asked = api.calls.length;
+
+    // Nothing here waits: what a key changes has to be there right after it.
+    act(() => slider.focus());
+    for (const [key, budget, hours, step] of [
+      ["ArrowRight", "2,100", "Dropped", 2000],
+      ["ArrowRight", "2,200", "Kept", 2000],
+      ["End", "32,000", "Kept", 4000],
+      ["Home", "1,000", "Dropped", 1000],
+    ] as const) {
+      fireEvent.keyDown(slider, { key });
+      expect(slider).toHaveAttribute("aria-valuetext", `${budget} tokens`);
+      expect(screen.getByRole("img", { name: `60 of ${budget} tokens are used` })).toBeVisible();
+      expect(within(column(hours)).getByText("hours")).toBeInTheDocument();
+      expect(screen.getByText(`contextanvil at ${step}`)).toBeInTheDocument();
+    }
+    expect(api.calls).toHaveLength(asked);
+  });
+
+  it("asks for single budgets if it cannot have all, once after the slider rests", async () => {
     const api = fakeApi({
+      "/assemble/sweep": () => json({ detail: "Too many requests." }, { status: 429 }),
       "/assemble": (_, body) =>
         json(assembled((body as { budget: number }).budget > 2000 ? "full" : "dropped")),
     });
     await open();
     await screen.findByTestId("totals");
     const slider = screen.getByRole("slider", { name: "Token budget" });
-    expect(slider).toHaveAttribute("aria-valuetext", "2,000 tokens");
     slider.focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
     expect(slider).toHaveAttribute("aria-valuetext", "2,300 tokens");
     await waitFor(() => expect(within(column("Kept")).getByText("hours")).toBeVisible());
-    expect(api.to("/assemble").map((c) => (c.body as { budget: number }).budget)).toEqual([
-      2000, 2300,
-    ]);
+    expect(budgets(api.to("/assemble"))).toEqual([2000, 2300]);
 
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
     await waitFor(() => expect(within(column("Dropped")).getByText("hours")).toBeVisible());
     expect(api.to("/assemble")).toHaveLength(2);
+    expect(screen.queryByText("Too many requests.")).toBeNull(); // it still works, so no message
+  });
+
+  it("asks for a typed budget between two positions of the slider", async () => {
+    const api = fakeApi({
+      "/assemble": (_, body) =>
+        json(assembled((body as { budget: number }).budget === 3210 ? "full" : "dropped")),
+    });
+    await open();
+    await screen.findByTestId("totals");
+    const field = await screen.findByRole("spinbutton", { name: "Token budget" });
+    fireEvent.change(field, { target: { value: "3210" } });
+    await waitFor(() => expect(within(column("Kept")).getByText("hours")).toBeVisible());
+    expect(budgets(api.to("/assemble")).at(-1)).toBe(3210);
   });
 
   it("takes a typed budget and corrects one that is out of range", async () => {
@@ -76,9 +119,10 @@ describe("playground", () => {
     expect(within(column("Kept")).queryAllByRole("listitem")).toHaveLength(0);
     expect(within(column("Dropped")).getAllByRole("listitem")).toHaveLength(1);
     await userEvent.click(screen.getByRole("switch", { name: "Shorten items", hidden: true }));
-    await waitFor(() =>
-      expect(api.to("/assemble").at(-1)?.body).toMatchObject({ toggles: { compression: false } }),
-    );
+    await waitFor(() => {
+      for (const path of ["/assemble", "/assemble/sweep"])
+        expect(api.to(path).at(-1)?.body).toMatchObject({ toggles: { compression: false } });
+    });
     // The answers were computed with the default options, and must not seem to follow a change.
     expect(screen.getByText("computed with the default options")).toBeVisible();
   });
@@ -88,7 +132,10 @@ describe("playground", () => {
     const kept = answer.report.decisions.find((d) => d.decision === "full");
     for (let i = 0; i < 20 && kept; i++)
       answer.report.decisions.push({ ...kept, item_id: `doc-${i}`, section: "docs" });
-    fakeApi({ "/assemble": () => json(answer) });
+    fakeApi({
+      "/assemble": () => json(answer),
+      "/assemble/sweep": () => json(swept(() => answer.report)),
+    });
     await open();
     await screen.findByTestId("totals");
     const cards = () => within(column("Kept")).getAllByRole("listitem").length;
@@ -132,6 +179,7 @@ describe("playground", () => {
   it("shows an error in place and as a message, and tries again", async () => {
     let broken = true;
     fakeApi({
+      "/assemble/sweep": () => json({ decisions: [], builds: [] }), // all budgets are too small
       "/assemble": () =>
         broken ? json({ detail: "Budget too small." }, { status: 422 }) : json(assembled()),
     });

@@ -339,27 +339,40 @@
   }
 }
 
-/* The playground on a wide window: what stands beside the cards stays in view while a long list of
-   them is scrolled. The input stands below the slider (7rem high) and scrolls by itself if the
-   window is too low for it. The answers stop when their end is in view, so all of them can be read.
-   Where the cards end, the slider has to stop together with the input, or it would lie on it. */
-@media (width >= 80rem) {
-  .budget-panel {
-    grid-row: 1;
-    align-self: start;
-    height: 7rem;
-    margin-bottom: calc(var(--input-tall, 0px) + 1.5rem);
+/* The playground's slider and context window stay below the header while the page is scrolled. The
+   cards go under them, and must not come out again between the two. */
+.budget-panel::before {
+  content: "";
+  position: absolute;
+  inset: auto -1rem calc(100% - 1.5rem);
+  z-index: -1;
+  height: 6.5rem;
+  background: var(--background);
+  mask-image: linear-gradient(90deg, transparent, #000 1rem calc(100% - 1rem), transparent);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+.budget-panel[data-stuck]::before {
+  opacity: 1;
+  visibility: visible;
+}
+.budget-panel {
+  /* What scrolls into view, such as a card that gets the focus, has to stop below them. */
+  & ~ *,
+  & ~ * :is(button, section) {
+    scroll-margin-top: calc(var(--budget-tall, 12rem) + 6rem);
   }
+}
+/* On a wide window, what stands beside the cards stays in view while a long list of them is
+   scrolled. It stops when its end is in view, so all of it can be read. */
+@media (width >= 80rem) {
   .input-panel {
     position: sticky;
-    top: 13.25rem;
+    top: min(var(--budget-tall, 15rem) + 6.25rem, 100dvh - var(--input-tall, 0px) - 1.5rem);
     align-self: start;
-    max-height: calc(100dvh - 13.25rem);
-    margin: 8.5rem -0.5rem 0;
-    padding: 0.25rem 0.5rem 1.5rem;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent);
   }
   .answers-panel {
     position: sticky;

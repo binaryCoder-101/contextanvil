@@ -75,6 +75,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assemble/sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assemble Sweep
+         * @description Build a prompt for every position of the budget slider, and return all reports.
+         */
+        post: operations["assemble_sweep_assemble_sweep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scenarios/{scenario_id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scenario Answers
+         * @description All stored answers of a scenario: each strategy at each budget step.
+         */
+        get: operations["get_scenario_answers_scenarios__scenario_id__answers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/answers": {
         parameters: {
             query?: never;
@@ -169,6 +209,15 @@ export interface components {
             messages: components["schemas"]["PromptMessage"][];
             /** Tools */
             tools: components["schemas"]["Tool"][];
+        };
+        /**
+         * Build
+         * @description What one budget led to. ``report.budget_available`` is that budget.
+         */
+        Build: {
+            report: components["schemas"]["Report"];
+            /** Decisions */
+            decisions: number[];
         };
         /** Counts */
         Counts: {
@@ -513,6 +562,56 @@ export interface components {
             /** Ms */
             ms: number;
         };
+        /** StoredAnswer */
+        StoredAnswer: {
+            /** Answer */
+            answer: string;
+            /** Correct */
+            correct: boolean;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Budget Step */
+            budget_step: number;
+            /** Model */
+            model: string;
+            /** Placeholder */
+            placeholder: boolean;
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "full" | "truncate" | "topk" | "contextanvil";
+        };
+        /**
+         * SweepRequest
+         * @description Either ``scenario_id`` or ``custom``, to be built for every position of the slider.
+         */
+        SweepRequest: {
+            /** Scenario Id */
+            scenario_id?: string | null;
+            custom?: components["schemas"]["PromptInput"] | null;
+            /**
+             * @default {
+             *       "reranker": false,
+             *       "tool_retrieval": true,
+             *       "compression": true,
+             *       "history_summary": false,
+             *       "ordering": "cache_friendly"
+             *     }
+             */
+            toggles: components["schemas"]["Toggles"];
+        };
+        /** SweepResponse */
+        SweepResponse: {
+            /** Decisions */
+            decisions: components["schemas"]["ItemDecision"][];
+            /** Builds */
+            builds: components["schemas"]["Build"][];
+        };
         /**
          * Toggles
          * @description The switches of the playground. The defaults are the library's own defaults.
@@ -748,6 +847,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    assemble_sweep_assemble_sweep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SweepRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SweepResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_scenario_answers_scenarios__scenario_id__answers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredAnswer"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

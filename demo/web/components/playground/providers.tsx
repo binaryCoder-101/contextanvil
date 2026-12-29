@@ -10,7 +10,11 @@ import { showToast } from "@/lib/toast";
 
 export function createQueryClient() {
   return new QueryClient({
-    queryCache: new QueryCache({ onError: (error) => showToast(error.message) }),
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        if (!query.meta?.quiet) showToast(error.message);
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: Infinity, // the examples never change, and the same request gives the same prompt

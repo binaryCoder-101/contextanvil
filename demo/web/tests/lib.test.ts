@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, assemble, getScenarios } from "@/lib/api";
-import { budgetAt, BUDGETS, clampBudget, positionOf } from "@/lib/budget";
+import { budgetAt, BUDGETS, clampBudget, nearestStep, positionOf } from "@/lib/budget";
 import { checkForm, checkJson } from "@/lib/custom-input";
 import { inColumn, textAfter, textBefore, toItems } from "@/lib/decisions";
 import { diff } from "@/lib/diff";
 import { formatCostPer1000, formatMs, formatSaving, formatWait } from "@/lib/format";
 import { readEvents } from "@/lib/sse";
-import { assembled, json, scenario } from "./helpers";
+import { toReports } from "@/lib/sweep";
+import { assembled, json, scenario, swept } from "./helpers";
 
 describe("budget", () => {
   it("goes from 1,000 to 32,000 with the same number of steps for every doubling", () => {
@@ -21,6 +22,16 @@ describe("budget", () => {
       expect(positionOf(budget)).toBe(i);
       if (i > 0) expect(budget).toBeGreaterThan(BUDGETS[i - 1] ?? Infinity);
     });
+  });
+
+  // The same examples as for `nearest_step` in demo/api/answers.py.
+  it("finds the stored budget that is closest by ratio", () => {
+    const steps = [32_000, 1000, 2000, 4000, 8000, 16_000];
+    expect([6000, 5500, 100, 90_000].map((b) => nearestStep(b, steps))).toEqual([
+      8000, 4000, 1000, 32_000,
+    ]);
+    expect(nearestStep(4, [8, 2])).toBe(2); // a tie
+    expect(nearestStep(1000, [])).toBeUndefined();
   });
 
   it("finds the nearest step for a typed budget and keeps to the limits", () => {
@@ -254,4 +265,18 @@ describe("API client", () => {
     const request = { scenario_id: "x", budget: 1000 } as Parameters<typeof assemble>[0];
     await expect(assemble(request, abort.signal)).rejects.toThrow("stopped");
   });
+});
+
+it("gives every report of a sweep its own decisions back", () => {
+  const report = (budget: number) => ({
+    ...assembled(budget < 5000 ? "dropped" : "full").report,
+    budget_available: budget,
+  });
+  const sent = swept(report);
+  expect(sent.decisions).toHaveLength(8); // seven items, and one of them is decided in two ways
+  const reports = toReports(sent);
+  expect([...reports.keys()]).toEqual(BUDGETS);
+  for (const [budget, found] of reports) expect(found).toEqual(report(budget));
+  // The same object, so that a card that stays as it is does not have to be drawn again.
+  expect(reports.get(1000)?.decisions[0]).toBe(reports.get(32_000)?.decisions[0]);
 });

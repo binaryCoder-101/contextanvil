@@ -1,9 +1,10 @@
 "use client";
 
-import { useQueries } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getAnswer, type Scenario } from "@/lib/api";
+import { getAnswers, type Scenario } from "@/lib/api";
+import { nearestStep } from "@/lib/budget";
 import { formatTokens } from "@/lib/format";
 import { STRATEGIES } from "@/lib/strategies";
 import { AnswerCard } from "./answer-card";
@@ -18,21 +19,19 @@ interface Props {
   enabled: boolean;
 }
 
-/** The answers a real model gave to an example, computed in advance for a few budgets. */
+/**
+ * The answers a real model gave to an example, computed in advance for a few budgets. All of them
+ * are loaded at once, so that the right ones are there while the slider moves.
+ */
 export function StoredAnswers({ scenarioId, scenario, budget, optionsChanged, enabled }: Props) {
-  const answers = useQueries({
-    queries: STRATEGIES.map((strategy) => ({
-      queryKey: ["answer", scenarioId, budget, strategy],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        getAnswer(scenarioId, budget, strategy, signal),
-      enabled,
-      // While the slider moves, the last answers of the same example stay in place.
-      placeholderData: <T,>(last: T, query?: { queryKey: readonly unknown[] }) =>
-        query?.queryKey[1] === scenarioId ? last : undefined,
-    })),
+  const { data, error, refetch } = useQuery({
+    queryKey: ["answers", scenarioId],
+    queryFn: ({ signal }) => getAnswers(scenarioId, signal),
+    enabled,
   });
-  const failed = answers.filter((a) => a.isError);
-  const first = answers.find((a) => a.data)?.data;
+  const step = nearestStep(budget, data?.map((a) => a.budget_step) ?? []);
+  const answers = data?.filter((a) => a.budget_step === step);
+  const first = answers?.[0];
 
   return (
     <div className="space-y-3">
@@ -58,26 +57,20 @@ export function StoredAnswers({ scenarioId, scenario, budget, optionsChanged, en
           </span>
         </p>
       )}
-      {failed[0]?.error && (
-        <RequestError
-          error={failed[0].error}
-          onRetry={() => failed.forEach((a) => void a.refetch())}
-        />
-      )}
-      {STRATEGIES.map((strategy, i) => {
-        const { data, isError } = answers[i] ?? {};
-        if (isError) return null;
-        if (!data) return <Skeleton key={strategy} className="h-32" />;
+      {error && <RequestError error={error} onRetry={() => void refetch()} />}
+      {STRATEGIES.map((strategy) => {
+        const answer = answers?.find((a) => a.strategy === strategy);
+        if (!answer) return error ? null : <Skeleton key={strategy} className="h-32" />;
         return (
           <AnswerCard
             key={strategy}
             strategy={strategy}
-            correct={data.correct}
-            promptTokens={data.prompt_tokens}
-            costUsd={data.cost_usd}
-            latencyMs={data.latency_ms}
+            correct={answer.correct}
+            promptTokens={answer.prompt_tokens}
+            costUsd={answer.cost_usd}
+            latencyMs={answer.latency_ms}
           >
-            {data.answer}
+            {answer.answer}
           </AnswerCard>
         );
       })}

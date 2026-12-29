@@ -29,3 +29,12 @@ export function budgetAt(position: number): number {
 export function clampBudget(value: number): number {
   return Math.min(Math.max(Math.round(value), MIN_BUDGET), MAX_BUDGET);
 }
+
+/**
+ * The closest of a few budgets by ratio, because they double: 6,000 is closer to 8,000 than to
+ * 4,000. The smaller one wins a tie. The API's `nearest_step` follows the same rule.
+ */
+export function nearestStep(budget: number, steps: readonly number[]): number | undefined {
+  const distance = (step: number) => Math.abs(Math.log(budget / step));
+  return [...steps].sort((a, b) => distance(a) - distance(b) || a - b)[0];
+}

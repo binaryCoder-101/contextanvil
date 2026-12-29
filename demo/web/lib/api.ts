@@ -16,7 +16,9 @@ export type Toggles = Required<Schemas["Toggles"]>;
 export type PromptInput = Schemas["PromptInput"];
 export type Scenario = Schemas["Scenario"];
 export type ScenarioSummary = Schemas["ScenarioSummary"];
-export type Answer = Schemas["Answer"];
+export type StoredAnswer = Schemas["StoredAnswer"];
+export type SweepRequest = Schemas["SweepRequest"];
+export type SweepResponse = Schemas["SweepResponse"];
 export type LiveEvent = Schemas["LiveEvent"];
 export type LiveRequest = Schemas["LiveRequest"];
 export type Strategy = LiveEvent["strategy"];
@@ -93,15 +95,14 @@ export async function assemble(
   return (await (await send("/assemble", post(request, signal))).json()) as AssembleResponse;
 }
 
-export function getAnswer(
-  scenarioId: string,
-  budget: number,
-  strategy: Strategy,
-  signal?: AbortSignal,
-): Promise<Answer> {
-  const query = new URLSearchParams({ scenario_id: scenarioId, budget: String(budget), strategy });
-  return getJson<Answer>(`/answers?${query}`, signal);
+/** The reports for all positions of the budget slider. */
+export async function sweep(request: SweepRequest, signal?: AbortSignal): Promise<SweepResponse> {
+  return (await (await send("/assemble/sweep", post(request, signal))).json()) as SweepResponse;
 }
+
+/** All stored answers of an example: every strategy at every budget step. */
+export const getAnswers = (id: string, signal?: AbortSignal) =>
+  getJson<StoredAnswer[]>(`/scenarios/${encodeURIComponent(id)}/answers`, signal);
 
 /** Answers written by a real model right now, piece by piece. `apiKey` is sent, never stored. */
 export async function* streamAnswers(
