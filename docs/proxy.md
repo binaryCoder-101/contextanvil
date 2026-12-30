@@ -4,9 +4,9 @@ The proxy is a small server that speaks OpenAI's chat API. It makes each prompt 
 passes it on to the model. An app that already uses OpenAI only needs another base URL.
 
 ```bash
-uv sync --extra proxy
+pip install "contextanvil[proxy]"
 export OPENAI_API_KEY=...            # the proxy uses the provider keys of its own environment
-uv run python -m contextanvil.proxy --config contextanvil.yaml --port 8787
+python -m contextanvil.proxy --config contextanvil.yaml --port 8787
 ```
 
 ```python

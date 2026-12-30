@@ -31,4 +31,4 @@ a given question: search results, long chats, dozens of tools.
 **You don't need it when** your prompts are short, or when every part is needed every time. Then
 there is nothing to leave out.
 
-**It is young.** The version is 0.0.0, it is not on PyPI yet, and names may still change.
+**It is young.** The first version came out in December 2026, and names may still change.

@@ -650,9 +650,9 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 
 154. **The start page shows real runs,** not the sample figures of the plan: the support example at 56 budgets, and
      the stored answers. `scripts/make-hero.mjs` writes them, and the end-to-end test compares all of them with the API.
-155. **The install command points to GitHub** until the package is on PyPI. It is one constant in `lib/links.ts`.
+155. **The install command points to GitHub** until the package is on PyPI. (It is since version 0.1.0.) It is one constant in `lib/links.ts`.
 156. **No Cache Components.** The project template switches this Next.js mode on. It is for pages that mix fixed
-     and changing parts; every page here is fixed, and the chart library does not work with it.
+155. **The install command is one constant,** in `lib/links.ts`. It pointed to GitHub until version 0.1.0 was on PyPI.
 157. **Theme switch, toasts and diff are small files of our own,** instead of adding packages that
      the plan does not name. The toasts use Radix, which shadcn/ui already brings. shadcn/ui also brings
      `class-variance-authority`, `tw-animate-css` and `cn` (its own replacement for `clsx`).

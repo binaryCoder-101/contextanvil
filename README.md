@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/binaryCoder-101/contextanvil/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/binaryCoder-101/contextanvil/ci.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
+  <a href="https://pypi.org/project/contextanvil/"><img src="https://img.shields.io/pypi/v/contextanvil?style=flat-square&color=ff8a3d" alt="Version on PyPI"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-ff8a3d?style=flat-square" alt="Python 3.11 or newer">
   <a href="https://github.com/binaryCoder-101/contextanvil/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff8a3d?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/status-alpha-9aa5b1?style=flat-square" alt="Status: alpha">
@@ -33,10 +34,10 @@ ContextAnvil sits between your app and the model. For every request it scores ea
 ## Install
 
 ```bash
-pip install "git+https://github.com/binaryCoder-101/contextanvil"
+pip install contextanvil
 ```
 
-Python 3.11 or newer. No GPU, no API key and no model needed. A release on PyPI is on its way.
+Python 3.11 or newer. No GPU, no API key and no model needed.
 
 ## Quickstart
 
@@ -162,7 +163,7 @@ python -m contextanvil.proxy --config contextanvil.yaml --port 8787
 
 **Your monitoring** (extra `otel`): every build as an [OpenTelemetry trace](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/tracing.md), for example in Langfuse.
 
-Extras go in square brackets: `pip install "contextanvil[llm] @ git+https://github.com/binaryCoder-101/contextanvil"`. The details are in [integrations](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/integrations.md) and [proxy](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/proxy.md).
+Extras go in square brackets: `pip install "contextanvil[llm]"`. The details are in [integrations](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/integrations.md) and [proxy](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/proxy.md).
 
 ## Configuration
 
@@ -215,7 +216,7 @@ All decisions, with the alternatives that lost, are in [docs/decisions.md](https
 - **Tool results are kept whole or dropped**, never shortened.
 - **A very small budget is still too small**, as the 1,000-token round in the demo shows.
 
-Next up: a release on PyPI and a documentation site.
+Next up: a documentation site.
 
 ## Development
 

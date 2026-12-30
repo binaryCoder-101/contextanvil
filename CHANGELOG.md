@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-30
+
+The first version on PyPI.
+
 ### Added
 - Milestone 0: repository scaffold, packaging, tooling and CI.
 - Milestone 1: data model (`Item`, `Section`, `Variant`, `VariantKind`), `Budget` and

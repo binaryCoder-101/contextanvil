@@ -3,7 +3,7 @@
   "info": {
     "title": "ContextAnvil demo API",
     "description": "Fit prompts into a token budget, and see what was kept and why.",
-    "version": "0.0.0"
+    "version": "0.1.0"
   },
   "paths": {
     "/health": {

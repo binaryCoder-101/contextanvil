@@ -5,7 +5,7 @@ You need Python 3.11 or newer. No API key is needed for this page: nothing is se
 ## Install
 
 ```bash
-pip install "git+https://github.com/binaryCoder-101/contextanvil"
+pip install contextanvil
 ```
 
 The first build for an OpenAI model downloads that model's word list, which is needed to count
