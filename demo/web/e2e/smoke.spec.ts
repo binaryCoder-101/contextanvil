@@ -577,6 +577,27 @@ test("a shared link shows a card with a picture and the page's own title", async
   }
 });
 
+test("every step of how it works opens to its whole text", { tag: "@phone" }, async ({ page }) => {
+  await page.goto("/how-it-works");
+  const steps = page.locator("[data-slot=accordion-item]");
+  await expect(steps).toHaveCount(6);
+  for (const step of await steps.all()) {
+    const button = step.getByRole("button");
+    if ((await button.getAttribute("aria-expanded")) === "false") await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    // Being there is not enough: the text must not be cut off once the step has opened.
+    const cut = () =>
+      step.locator("[data-slot=accordion-content]").evaluate((content) => {
+        const text = content.querySelector("p:last-of-type");
+        if (!text) return Infinity;
+        return text.getBoundingClientRect().bottom - content.getBoundingClientRect().bottom;
+      });
+    await expect.poll(cut).toBeLessThanOrEqual(0);
+  }
+  await steps.first().getByRole("button").click();
+  await expect(steps.first().locator("p")).toHaveCount(0);
+});
+
 test("the site is dark, and a chosen theme stays", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");

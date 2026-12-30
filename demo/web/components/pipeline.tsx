@@ -15,10 +15,13 @@ export interface Step {
 /** The steps from input to prompt, joined by a line. Each one opens to a longer explanation. */
 export function Pipeline({ steps }: { steps: Step[] }) {
   return (
-    <Accordion type="multiple" defaultValue={["allocate"]} className="relative">
-      <div className="absolute top-6 bottom-12 left-4 w-px bg-border" aria-hidden="true" />
+    <Accordion type="multiple" defaultValue={["allocate"]}>
       {steps.map(({ name, summary, details }, i) => (
         <AccordionItem key={name} value={name} className="relative pl-13 not-last:border-b-0">
+          {/* The line to the next step. The last one has none. */}
+          {i < steps.length - 1 && (
+            <span aria-hidden="true" className="absolute top-6 -bottom-6 left-4 w-px bg-border" />
+          )}
           <span
             aria-hidden="true"
             className="absolute top-3 left-0 grid size-8 place-items-center rounded-full border bg-card font-mono text-sm text-brand"
