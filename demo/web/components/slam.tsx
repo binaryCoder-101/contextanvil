@@ -1,11 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type AnimationEvent, type ReactNode, useEffect, useRef } from "react";
 import { isQuiet, strike } from "@/lib/forge";
+import { useAway } from "@/lib/use-away";
 
 /** The half of the headline that comes down like a hammer. Sparks fly from both of its ends. */
 export function Slam({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
+  useAway(ref);
 
   useEffect(() => {
     const element = ref.current;
@@ -27,8 +29,16 @@ export function Slam({ children, className = "" }: { children: ReactNode; classN
     };
   }, []);
 
+  /** The light has run over the metal. Sets the next one off, which waits a while first. */
+  const again = ({ animationName, currentTarget }: AnimationEvent<HTMLSpanElement>) => {
+    if (!animationName.startsWith("shine")) return;
+    // Without pauses between them, as this setting has it, they would follow each other nonstop.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    currentTarget.dataset.turn = currentTarget.dataset.turn === "odd" ? "even" : "odd";
+  };
+
   return (
-    <span ref={ref} className={`slam ${className}`}>
+    <span ref={ref} onAnimationEnd={again} className={`slam ${className}`}>
       {children}
     </span>
   );

@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { docUrl, GITHUB_URL } from "@/lib/links";
+import { useWidePage } from "@/lib/use-wide-page";
 import { GitHubMark } from "./github-mark";
 import { Logo } from "./logo";
 
@@ -34,8 +37,9 @@ const COLUMNS = [
 const LINK = "text-muted-foreground transition-colors duration-300 hover:text-foreground";
 
 export function SiteFooter() {
+  const wide = useWidePage();
   return (
-    <footer className="relative mt-10 border-t">
+    <footer data-wide={wide} className="relative mt-10 border-t">
       <div
         aria-hidden="true"
         className="absolute inset-x-0 -top-px mx-auto h-px max-w-3xl bg-linear-to-r from-transparent via-hot/60 to-transparent"

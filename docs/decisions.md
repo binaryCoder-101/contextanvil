@@ -871,3 +871,15 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      and compares decisions, sizes and shortened texts. CI does the same with the reranker inside the API's image. Scores
      are not compared, because their last digits can depend on the processor. The build times in the files are the ones
      measured when they were written; the script leaves a file alone if nothing else changed.
+199. **The start page works only for what can be seen.** While scrolling it reached 20 frames per second on the simulated
+     slow computer (4 times slower, no graphics card), and lost frames on a fast one too. Now it reaches 38 to 41 there,
+     loses none on the fast one, and needs about half of the work at rest. The picture is the same: of 32 screenshots 28
+     are equal to the last pixel, and four differ by one step of color in one to three pixels, as two shots of the old
+     version do. Four things cost the time. Endless animations also ran off the screen; now they rest there
+     (`lib/use-away.ts`). The light on the headline can only be moved by drawing, and the browser did so also in the six
+     seconds between two lights; now it is one short animation that starts again. `:has()` in rules for the whole page
+     (the width of the header, the end of the guide lines) made the browser check up to 1,680 elements after a small
+     change; now these are attributes. The spark of the guide lines measured the page in every frame, and so did all
+     hexagons at every move of the pointer; now the spark reads the position once, and hexagons off the screen do
+     nothing. *Rejected:* `content-visibility`, which does part of this alone: it cuts off shadows, and the height of
+     the page would change while you scroll. Fewer or simpler animations: the look should stay.

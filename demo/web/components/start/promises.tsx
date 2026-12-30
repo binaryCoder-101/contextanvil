@@ -6,6 +6,7 @@ import hero from "@/lib/hero.json";
 import { ITEMS, LOG, type Part, runAt, sizeIn, toSticks } from "@/lib/press";
 import { SECTION_INFO, SECTIONS } from "@/lib/sections";
 import { UnderTheLine } from "./under-the-line";
+import { Swept } from "./swept";
 
 const RUN = runAt(hero.budget);
 const placeOf = (item: string) => ITEMS.findIndex(({ name }) => name === item);
@@ -76,10 +77,7 @@ function Twins() {
               {label}
               <span className="tabular-nums">{formatTokens(hero.after)} tokens</span>
             </p>
-            <div
-              aria-hidden="true"
-              className="relative mt-3 flex h-9 justify-between overflow-hidden"
-            >
+            <Swept className="mt-3 flex h-9 justify-between">
               {STICKS.map((section, i) => (
                 <span
                   key={i}
@@ -87,8 +85,7 @@ function Twins() {
                   style={{ background: SECTION_INFO[section].color, "--i": i } as CSSProperties}
                 />
               ))}
-              <span className="sweep" />
-            </div>
+            </Swept>
           </div>
         ))}
       </div>

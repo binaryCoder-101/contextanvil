@@ -147,6 +147,7 @@ function useHeat(
     const heat = new Heat();
     let rings: { cells: ReturnType<typeof cellsAround>; reach: number; at: number }[] = [];
     let pointer: Place | undefined;
+    let visible = false;
     let halo: Place & { light: number } = { x: 0, y: 0, light: 0 };
     let [frame, last] = [0, 0];
     let paint = { dark: true, pale: "" };
@@ -235,6 +236,8 @@ function useHeat(
     };
     const move = ({ clientX, clientY, pointerType, target }: PointerEvent) => {
       if (pointerType === "touch") return;
+      // Most of the areas are somewhere else on the page. They need no measuring at every move.
+      if (!visible) return leave();
       const { inside, ...next } = place(clientX, clientY);
       // Nobody can see what is under a panel.
       if (!inside || (target instanceof Element && target.closest(".surface"))) return leave();
@@ -273,7 +276,12 @@ function useHeat(
     addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
     const stop = onStrike(ring);
+    const seen = new IntersectionObserver((entries) => {
+      visible = entries.at(-1)?.isIntersecting ?? false;
+    });
+    seen.observe(box);
     return () => {
+      seen.disconnect();
       cancelAnimationFrame(frame);
       removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);

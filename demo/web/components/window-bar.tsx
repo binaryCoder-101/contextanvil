@@ -1,4 +1,7 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { type ReactNode, useRef } from "react";
+import { useAway } from "@/lib/use-away";
 
 interface WindowBarProps {
   /** Shown in code type, like the name of a file. */
@@ -43,8 +46,10 @@ interface FrameProps extends WindowBarProps {
 
 /** A demo panel (an element with the `surface` class) under a window bar. */
 export function Frame({ children, tilt = "scroll", ...bar }: FrameProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useAway(ref);
   return (
-    <div className={`frame tilt-${tilt}`}>
+    <div ref={ref} className={`frame tilt-${tilt}`}>
       <span aria-hidden="true" className="frame-light" />
       <WindowBar
         {...bar}

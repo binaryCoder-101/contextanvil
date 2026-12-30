@@ -178,7 +178,7 @@ export default function LandingPage() {
         </div>
       </section>
       <div>
-        <Guide>
+        <Guide ends>
           <Part
             id="evidence"
             index="01"

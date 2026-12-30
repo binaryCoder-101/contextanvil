@@ -12,6 +12,8 @@ const FAR = 260;
 interface GuideProps {
   /** How wide the content is that the lines stand beside. */
   size?: "narrow" | "normal" | "wide";
+  /** Whether there is a `data-guide-end` in the content. The lines stop there. */
+  ends?: boolean;
   children: ReactNode;
 }
 
@@ -23,7 +25,7 @@ interface GuideProps {
  * The spark is moved frame by frame, but only until it has caught up. On a narrow window there is no
  * room for the lines, and they are not there.
  */
-export function Guide({ size = "normal", children }: GuideProps) {
+export function Guide({ size = "normal", ends = false, children }: GuideProps) {
   const area = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLDivElement>(null);
   const spark = useRef<HTMLDivElement>(null);
@@ -35,11 +37,13 @@ export function Guide({ size = "normal", children }: GuideProps) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let marks: { element: Element; y: number }[] = [];
-    let [top, end, hit, shown] = [0, 0, false, false];
+    let [top, end, height, hit, shown] = [0, 0, 1, false, false];
     let [y, last, frame, side] = [0, 0, 0, 1];
+    // Where the spark should be, on the page.
+    let level = 0;
 
     const draw = (now: number) => {
-      const goal = Math.min(Math.max(scrollY + innerHeight * LEVEL - top, 0), end);
+      const goal = Math.min(Math.max(level - top, 0), end);
       y = follow(y, goal, Math.min((now - last) / 1000, 0.1));
       last = now;
       const behind = goal - y;
@@ -49,7 +53,7 @@ export function Guide({ size = "normal", children }: GuideProps) {
       // The tail points to where the spark comes from, and is longer the faster it is.
       const length = 0.3 + 0.7 * Math.min(Math.abs(behind) / FAR, 1);
       tail.style.transform = `scaleY(${(length * side).toFixed(3)})`;
-      done.style.transform = `scaleY(${(y / done.offsetHeight).toFixed(5)})`;
+      done.style.transform = `scaleY(${(y / height).toFixed(5)})`;
       for (const mark of marks) mark.element.toggleAttribute("data-lit", y > 1 && y >= mark.y - 1);
       if (!hit && y >= end - 1) {
         hit = true;
@@ -59,6 +63,9 @@ export function Guide({ size = "normal", children }: GuideProps) {
       frame = behind === 0 ? 0 : requestAnimationFrame(draw);
     };
     const wake = () => {
+      // Read here, where nothing on the page has changed yet. After a change, as in `draw`, the
+      // browser would have to lay out the page before it could answer.
+      level = scrollY + innerHeight * LEVEL;
       if (frame || !shown) return;
       last = performance.now();
       frame = requestAnimationFrame(draw);
@@ -77,6 +84,8 @@ export function Guide({ size = "normal", children }: GuideProps) {
       }));
       const last = box.querySelector("[data-guide-end]");
       end = last ? at(last) : box.offsetHeight;
+      // Asking for it in every frame would make the browser lay out the page twice in each.
+      height = done.offsetHeight || 1;
       wake();
     };
 
@@ -91,7 +100,7 @@ export function Guide({ size = "normal", children }: GuideProps) {
   }, []);
 
   return (
-    <div ref={area} data-size={size} className="guide">
+    <div ref={area} data-size={size} data-ends={ends || undefined} className="guide">
       {children}
       <div aria-hidden="true" className="guide-lines">
         <div ref={line} className="guide-done" />

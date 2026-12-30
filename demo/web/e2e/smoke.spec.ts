@@ -550,6 +550,36 @@ test("the start page rests when nothing happens", async ({ page }) => {
   expect(asked).toBe(0);
 });
 
+test("what moves forever rests while it is off the screen", async ({ page }) => {
+  await page.goto("/");
+  /** How many endless animations run, inside of the elements that match. */
+  const running = (selector: string) =>
+    page.evaluate(
+      (selector) =>
+        document.getAnimations().filter((animation) => {
+          const effect = animation.effect as KeyframeEffect;
+          const endless = effect.getComputedTiming().iterations === Infinity;
+          return endless && animation.playState === "running" && effect.target?.closest(selector);
+        }).length,
+      selector,
+    );
+  const [press, twins] = [".frame.tilt-load", "div:has(> .sweep)"];
+  await expect.poll(() => running(press)).toBeGreaterThan(5);
+  await expect.poll(() => running(twins)).toBe(0);
+  await page.locator(".sweep").first().scrollIntoViewIfNeeded();
+  await expect.poll(() => running(press)).toBe(0);
+  await expect.poll(() => running(twins)).toBeGreaterThan(0);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect.poll(() => running(press)).toBeGreaterThan(5);
+});
+
+test("the light on the headline comes again and again", async ({ page }) => {
+  await page.goto("/");
+  const slam = page.locator(".slam").first();
+  await expect(slam).toHaveAttribute("data-turn", "odd", { timeout: 10_000 });
+  await expect(slam).toHaveAttribute("data-turn", "even", { timeout: 10_000 });
+});
+
 test("without JavaScript the whole page can still be read", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
