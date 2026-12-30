@@ -495,7 +495,6 @@ wheels = [
 
 [[package]]
 name = "contextanvil"
-version = "0.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -612,21 +611,21 @@ requires-dist = [
     { name = "litellm", marker = "extra == 'proxy'" },
     { name = "llmlingua", marker = "extra == 'all'" },
     { name = "llmlingua", marker = "extra == 'lingua'" },
-    { name = "numpy" },
+    { name = "numpy", specifier = ">=1.26" },
     { name = "onnxruntime", marker = "extra == 'all'" },
     { name = "onnxruntime", marker = "extra == 'rerank'" },
     { name = "opentelemetry-api", marker = "extra == 'all'" },
     { name = "opentelemetry-api", marker = "extra == 'otel'" },
     { name = "opentelemetry-sdk", marker = "extra == 'all'" },
     { name = "opentelemetry-sdk", marker = "extra == 'otel'" },
-    { name = "pydantic", specifier = ">=2" },
-    { name = "pyyaml" },
+    { name = "pydantic", specifier = ">=2.10" },
+    { name = "pyyaml", specifier = ">=6.0.1" },
     { name = "sentence-transformers", marker = "extra == 'all'" },
     { name = "sentence-transformers", marker = "extra == 'embed'" },
     { name = "sentence-transformers", marker = "extra == 'rerank'" },
     { name = "sse-starlette", marker = "extra == 'all'" },
     { name = "sse-starlette", marker = "extra == 'proxy'" },
-    { name = "tiktoken" },
+    { name = "tiktoken", specifier = ">=0.8" },
     { name = "tokenizers", marker = "extra == 'all'" },
     { name = "tokenizers", marker = "extra == 'hf'" },
     { name = "tokenizers", marker = "extra == 'rerank'" },
@@ -637,7 +636,7 @@ requires-dist = [
     { name = "uvicorn", marker = "extra == 'all'" },
     { name = "uvicorn", marker = "extra == 'proxy'" },
 ]
-provides-extras = ["hf", "embed", "route", "rerank", "lingua", "llm", "otel", "langgraph", "proxy", "all"]
+provides-extras = ["all", "embed", "hf", "langgraph", "lingua", "llm", "otel", "proxy", "rerank", "route"]
 
 [package.metadata.requires-dev]
 bench = [

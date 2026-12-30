@@ -4,12 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "contextanvil"
-version = "0.0.0"
-description = "Hammer your LLM context down to size, without losing what matters."
+dynamic = ["version"]
+description = "Fits chat history, documents and tools into a strict LLM token budget, and tells you what it kept and why."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+authors = [{ name = "binaryCoder-101" }]
+keywords = ["llm", "context", "prompt", "tokens", "token-budget", "rag", "agents", "tools"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -20,11 +22,18 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "pydantic>=2",
-    "pyyaml",
-    "tiktoken",
-    "numpy",
+    "pydantic>=2.10",
+    "pyyaml>=6.0.1",
+    "tiktoken>=0.8",
+    "numpy>=1.26",
 ]
+
+[project.urls]
+Homepage = "https://contextanvil.vercel.app"
+Documentation = "https://github.com/binaryCoder-101/contextanvil/blob/main/docs/index.md"
+Repository = "https://github.com/binaryCoder-101/contextanvil"
+Changelog = "https://github.com/binaryCoder-101/contextanvil/blob/main/CHANGELOG.md"
+Issues = "https://github.com/binaryCoder-101/contextanvil/issues"
 
 [project.optional-dependencies]
 hf = ["tokenizers", "huggingface_hub"]
@@ -77,6 +86,14 @@ dev = [
     "mkdocstrings[python]",
     "pre-commit",
 ]
+
+[tool.hatch.version]
+path = "src/contextanvil/__init__.py"
+
+# Only what is listed here goes into the source archive on PyPI. Without a list, it is every file in
+# the folder that .gitignore doesn't name, private notes included.
+[tool.hatch.build.targets.sdist]
+only-include = ["src/contextanvil", "CHANGELOG.md"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/contextanvil"]

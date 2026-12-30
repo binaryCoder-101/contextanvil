@@ -11,6 +11,11 @@ from contextanvil import Assembler
 
 ROOT = Path(__file__).parents[2]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+# PyPI shows the README too, and there only full addresses work.
+IN_REPO = re.compile(
+    r"https://(?:github\.com/binaryCoder-101/contextanvil/(?:blob|tree)"
+    r"|raw\.githubusercontent\.com/binaryCoder-101/contextanvil)/main/"
+)
 
 
 def block(language: str) -> str:
@@ -46,7 +51,8 @@ def headings(text: str) -> set[str]:
 def test_links_lead_to_files_and_headings() -> None:
     targets = re.findall(r'\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"', README)
     links = {a or b for a, b in targets}
-    local = {link for link in links if not link.startswith(("http://", "https://"))}
+    assert [link for link in links if not link.startswith(("https://", "#"))] == []
+    local = {IN_REPO.sub("", link) for link in links if link[0] == "#" or IN_REPO.match(link)}
     assert len(local) > 10
     missing: list[str] = []
     for link in sorted(local):

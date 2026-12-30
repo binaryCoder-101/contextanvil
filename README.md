@@ -1,13 +1,13 @@
 # ContextAnvil ⚒️ — The right context, within token budget
 
 <p align="center">
-  <img src="docs/assets/banner.png" alt="ContextAnvil: your context, hammered to fit" width="100%">
+  <img src="https://raw.githubusercontent.com/binaryCoder-101/contextanvil/main/docs/assets/banner.png" alt="ContextAnvil: your context, hammered to fit" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/binaryCoder-101/contextanvil/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/binaryCoder-101/contextanvil/ci.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-ff8a3d?style=flat-square" alt="Python 3.11 or newer">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff8a3d?style=flat-square" alt="MIT license"></a>
+  <a href="https://github.com/binaryCoder-101/contextanvil/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff8a3d?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/status-alpha-9aa5b1?style=flat-square" alt="Status: alpha">
 </p>
 
@@ -15,9 +15,9 @@ ContextAnvil is an open-source Python library that builds the prompt for your LL
 
 **No black box.** Every build comes with a report that lists each item, its score, and why it was kept, cut or dropped. It runs on your own computer and calls no language model by default. You send the finished prompt to any model you like.
 
-[Try it live](https://contextanvil.vercel.app/playground) · [Quickstart](#quickstart) · [Docs](docs/index.md) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Design decisions](docs/decisions.md)
+[Try it live](https://contextanvil.vercel.app/playground) · [Quickstart](#quickstart) · [Docs](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/index.md) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Design decisions](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/decisions.md)
 
-<p><img src="docs/assets/demo.webp" alt="A prompt of 6,866 tokens is pressed to a budget of 2,000, then 4,000, then 1,000 tokens. Below, the model's answers with ContextAnvil, top-k search and cutting off." width="100%"></p>
+<p><img src="https://raw.githubusercontent.com/binaryCoder-101/contextanvil/main/docs/assets/demo.webp" alt="A prompt of 6,866 tokens is pressed to a budget of 2,000, then 4,000, then 1,000 tokens. Below, the model's answers with ContextAnvil, top-k search and cutting off." width="100%"></p>
 
 <p align="center"><sub>One support request with 60 messages, 12 documents and 60 tools: 6,866 tokens. With 2,000 tokens, only ContextAnvil's prompt got the right refund call out of gpt-4o-mini. With 4,000 all three methods did, with 1,000 none. The answers were recorded from the real model.</sub></p>
 
@@ -85,26 +85,26 @@ Then send it with the client you already use. `result.messages` and `result.tool
 client.chat.completions.create(model="gpt-4o-mini", messages=result.messages, tools=result.tools)
 ```
 
-More in [examples/](examples): a [support bot](examples/02_support_bot.py), an [agent with 120 tools](examples/03_many_tools_agent.py), [routing](examples/05_routing.py). They all run offline.
+More in [examples/](https://github.com/binaryCoder-101/contextanvil/tree/main/examples): a [support bot](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/02_support_bot.py), an [agent with 120 tools](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/03_many_tools_agent.py), [routing](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/05_routing.py). They all run offline.
 
 ## What you get
 
 - **A budget that holds.** The finished prompt is counted as a whole. It stays within your number, or you get a clear error. (For Claude and GPT-6 the count is an estimate, see [limits](#limits).)
 - **A reason for every item.** Kept, shortened or dropped, with its score, its size and why.
 - **Same input, same prompt.** Identical to the last byte, so tests stay stable.
-- **Fast without a model.** The default setup adds [9 to 19 ms](docs/benchmarks.md) for 50 documents, 80 tools and 40 messages.
+- **Fast without a model.** The default setup adds [9 to 19 ms](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/benchmarks.md) for 50 documents, 80 tools and 40 messages.
 - **Kind to prompt caches.** Parts that rarely change come first, so providers can reuse them.
-- **Upgrades when you want them.** Embeddings, a reranker, LLMLingua and chat summaries are off by default, have a time limit, and fall back to the simple method if they fail. Optional [routing](examples/05_routing.py) gives small questions a small prompt.
+- **Upgrades when you want them.** Embeddings, a reranker, LLMLingua and chat summaries are off by default, have a time limit, and fall back to the simple method if they fail. Optional [routing](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/05_routing.py) gives small questions a small prompt.
 
 ## How it works
 
-<p><img src="docs/assets/how-it-works.png" alt="Six steps. Count: the tokens of every item. Score: 0 to 1, how much it helps with this question. Shorten: smaller versions of long documents and tools. Choose: the most useful mix that fits the budget. Order: parts that rarely change first. Report: every decision with its score and reason." width="100%"></p>
+<p><img src="https://raw.githubusercontent.com/binaryCoder-101/contextanvil/main/docs/assets/how-it-works.png" alt="Six steps. Count: the tokens of every item. Score: 0 to 1, how much it helps with this question. Shorten: smaller versions of long documents and tools. Choose: the most useful mix that fits the budget. Order: parts that rarely change first. Report: every decision with its score and reason." width="100%"></p>
 
 The heart is step 4, a version of the [knapsack problem](https://en.wikipedia.org/wiki/Knapsack_problem): every item has a size and a value, some come in several sizes, and the best mix has to fit. The system prompt and the question are always in.
 
 ## Benchmarks
 
-<p><img src="docs/assets/benchmarks.png" alt="Right answers with at most 2,000 tokens per prompt, for four kinds of tasks. The same numbers are in the table below." width="100%"></p>
+<p><img src="https://raw.githubusercontent.com/binaryCoder-101/contextanvil/main/docs/assets/benchmarks.png" alt="Right answers with at most 2,000 tokens per prompt, for four kinds of tasks. The same numbers are in the table below." width="100%"></p>
 
 With 2,000 tokens, ContextAnvil matched or beat sending everything on all four tasks, with 40 to 83% fewer tokens. (On the 300 tool questions where sending everything worked at all, it scored 95% against 94%.)
 
@@ -133,7 +133,7 @@ Right answers, with the average prompt size in tokens in brackets.
 
 </details>
 
-The [full report](benchmarks/results/REPORT.md) covers budgets from 2,000 to 32,000 tokens, and every single answer is stored [next to it](benchmarks/results). You can [run it all yourself](benchmarks/README.md).
+The [full report](https://github.com/binaryCoder-101/contextanvil/blob/main/benchmarks/results/REPORT.md) covers budgets from 2,000 to 32,000 tokens, and every single answer is stored [next to it](https://github.com/binaryCoder-101/contextanvil/tree/main/benchmarks/results). You can [run it all yourself](https://github.com/binaryCoder-101/contextanvil/blob/main/benchmarks/README.md).
 
 ## Integrations
 
@@ -160,9 +160,9 @@ graph.add_node("context", context_node(assembler, system="You are ...", tools=to
 python -m contextanvil.proxy --config contextanvil.yaml --port 8787
 ```
 
-**Your monitoring** (extra `otel`): every build as an [OpenTelemetry trace](docs/tracing.md), for example in Langfuse.
+**Your monitoring** (extra `otel`): every build as an [OpenTelemetry trace](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/tracing.md), for example in Langfuse.
 
-Extras go in square brackets: `pip install "contextanvil[llm] @ git+https://github.com/binaryCoder-101/contextanvil"`. The details are in [integrations](docs/integrations.md) and [proxy](docs/proxy.md).
+Extras go in square brackets: `pip install "contextanvil[llm] @ git+https://github.com/binaryCoder-101/contextanvil"`. The details are in [integrations](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/integrations.md) and [proxy](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/proxy.md).
 
 ## Configuration
 
@@ -183,7 +183,7 @@ scoring:
   tools_always_include: [search_help]
 ```
 
-All settings with their defaults are in [configuration](docs/configuration.md). The other pages, from a longer quickstart to the API, are listed in the [documentation](docs/index.md).
+All settings with their defaults are in [configuration](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/configuration.md). The other pages, from a longer quickstart to the API, are listed in the [documentation](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/index.md).
 
 ## Playground
 
@@ -195,17 +195,17 @@ git clone https://github.com/binaryCoder-101/contextanvil && cd contextanvil
 make demo-web              # the website, on http://localhost:3000
 ```
 
-It needs no server and no API key, because the results for the built-in prompts are stored. To paste a prompt of your own and ask a model live, run its [backend](demo/api/README.md) too; the [website's page](demo/web/README.md#with-the-demo-api) says how.
+It needs no server and no API key, because the results for the built-in prompts are stored. To paste a prompt of your own and ask a model live, run its [backend](https://github.com/binaryCoder-101/contextanvil/blob/main/demo/api/README.md) too; the [website's page](https://github.com/binaryCoder-101/contextanvil/blob/main/demo/web/README.md#with-the-demo-api) says how.
 
 ## Design decisions, measured
 
 - **Greedy knapsack instead of a perfect one.** Choosing what goes into the prompt is a [knapsack problem](https://en.wikipedia.org/wiki/Knapsack_problem): get the most value into limited space. Finding the very best mix gets slow for large prompts, so ContextAnvil is greedy: best value per token first, plus three corrections. Compared with an exact solver on about 8,800 random small prompts, it reached 99.9% of the best value on average and never less than 87%. A targeted search for bad cases did find rare ones at 75%.
-- **Word matching holds up.** In these benchmarks, embeddings, a reranker, LLMLingua and chat summaries were all [level with plain BM25 or worse](benchmarks/results/ablations/REPORT.md), and slower. That is why they are off by default.
+- **Word matching holds up.** In these benchmarks, embeddings, a reranker, LLMLingua and chat summaries were all [level with plain BM25 or worse](https://github.com/binaryCoder-101/contextanvil/blob/main/benchmarks/results/ablations/REPORT.md), and slower. That is why they are off by default.
 - **Scoring the tools is what counts.** With 2,000 tokens it is the difference between 94% and 29% right answers.
 - **The best document goes first.** An earlier version put the best ones at the start and the end. Best-first got 64% instead of 59%, with the same documents and 4,000 tokens.
 - **Free space stays free.** An item with a score of 0 is dropped even if there is room for it.
 
-All decisions, with the alternatives that lost, are in [docs/decisions.md](docs/decisions.md).
+All decisions, with the alternatives that lost, are in [docs/decisions.md](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/decisions.md).
 
 ## Limits
 
@@ -231,4 +231,4 @@ Issues and PRs welcome.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/binaryCoder-101/contextanvil/blob/main/LICENSE)
