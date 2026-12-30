@@ -883,3 +883,12 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      hexagons at every move of the pointer; now the spark reads the position once, and hexagons off the screen do
      nothing. *Rejected:* `content-visibility`, which does part of this alone: it cuts off shadows, and the height of
      the page would change while you scroll. Fewer or simpler animations: the look should stay.
+200. **The button to GitHub shows the number of stars, and the website's server asks for it.** It stands in the header,
+     because that is on every page, and nowhere else: the same number three times would look pushy. The server asks
+     GitHub at most once an hour and writes the number into the page. So no visitor waits for GitHub or is seen by it,
+     and GitHub's limit of 60 questions per hour is never reached. Without an answer the button has no number, for up to
+     an hour. The number is hidden on windows where the button would touch its neighbours. *Rejected:* a badge as a
+     picture from another service: it looks foreign, and loads something from there for each visitor. Showing the number
+     only from 25 stars on: the owner prefers to show it from the start. The button is a quiet pill
+     with a fine edge, and only the star and its number are gold. As a solid white pill it was the brightest thing on the
+     page, brighter than "Try the playground", which matters more.

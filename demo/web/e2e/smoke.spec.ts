@@ -646,6 +646,27 @@ for (const path of ["/", "/playground", "/benchmarks", "/how-it-works"]) {
   });
 }
 
+test("nothing in the header touches its neighbour, at any width", async ({ page }) => {
+  await page.goto("/");
+  // The number comes from GitHub. A build without a network has none, and that is fine.
+  const button = page.locator("header a[href*=github]");
+  await expect(button).toHaveAccessibleName(/^GitHub( [\d.]+[KM]? stars?)?$/);
+  for (const width of [375, 390, 640, 720, 800, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [logo, menu, theme, github] = await Promise.all(
+      ["a", "nav", "button", "a[href*=github]"].map(async (part) => {
+        const box = await page.locator(`header ${part}`).first().boundingBox();
+        return box ?? { x: 0, y: 0, width: 0, height: 0 };
+      }),
+    );
+    if (!logo || !menu || !theme || !github) throw new Error("a part of the header is missing");
+    expect(github.y, `${width}: one row`).toBeCloseTo(logo.y, 0);
+    expect(theme.x, `${width}: logo`).toBeGreaterThan(logo.x + logo.width);
+    // On a phone the menu has a row of its own.
+    if (width >= 640) expect(theme.x, `${width}: menu`).toBeGreaterThan(menu.x + menu.width);
+  }
+});
+
 /** How much behind the first section is hot now, and from where to where on the window. */
 const hot = (page: Page) =>
   page

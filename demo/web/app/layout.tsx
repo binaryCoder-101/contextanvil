@@ -4,6 +4,7 @@ import { Backdrop } from "@/components/backdrop";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { THEME_SCRIPT } from "@/components/theme-toggle";
+import { getStars } from "@/lib/stars";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -37,7 +38,8 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const stars = await getStars();
   return (
     // The script below sets the theme class before React starts, hence the suppressed warning.
     <html
@@ -54,7 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <SiteHeader />
+        <SiteHeader stars={stars} />
         <main id="main" className="flex-1 overflow-x-clip">
           {children}
         </main>

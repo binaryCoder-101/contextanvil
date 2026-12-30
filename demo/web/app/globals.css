@@ -88,6 +88,10 @@
   --section-docs: #6f57dc;
   --section-tools: #cf9416;
   --section-query: #d9689a;
+  --star: #f0a011;
+  --star-text: #8f5200;
+  --pill: linear-gradient(180deg, #fff, #f8f8f6);
+  --pill-shadow: 0 1px 2px rgb(20 23 27 / 9%), 0 3px 10px -4px rgb(20 23 27 / 16%);
   /* The lines of the charts. */
   --series-1: #3f7fcb;
   --series-2: #dd7346;
@@ -136,6 +140,10 @@
   --section-docs: #9887ef;
   --section-tools: #d28e05;
   --section-query: #e24d8b;
+  --star: #ffb84d;
+  --star-text: #ffb84d;
+  --pill: linear-gradient(180deg, #23272c, #181b20);
+  --pill-shadow: inset 0 1px 0 var(--rim);
   --series-1: #4a90ff;
   --series-2: #f4682f;
   --series-3: #17b088;
@@ -1079,6 +1087,44 @@
 @utility appear {
   animation: appear 0.6s var(--ease-out) both;
 }
+/* The button to GitHub: a quiet pill with a fine edge. Only the star is gold, and it lights up when you
+   point at the button. The light is a layer that only fades in. */
+.star-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--foreground) 16%, transparent);
+  background: var(--pill);
+  box-shadow: var(--pill-shadow);
+  transition: border-color 0.3s;
+}
+.star-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    4.5rem 2.5rem at 82% 50%,
+    color-mix(in oklab, var(--star) 24%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.star-button:is(:hover, :focus-visible) {
+  border-color: color-mix(in oklab, var(--star) 50%, transparent);
+}
+.star-button:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+.star-button .lucide-star {
+  color: var(--star);
+  transition: transform 0.6s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.star-button:is(:hover, :focus-visible) .lucide-star {
+  transform: rotate(72deg) scale(1.18);
+}
+
 /* The mark behind the chosen link or tab, which glides to the next one. */
 .glide-pill {
   position: absolute;

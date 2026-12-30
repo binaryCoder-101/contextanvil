@@ -8,6 +8,10 @@ export function formatSaving(before: number, after: number): string {
   return `−${Math.round((1 - after / before) * 100)}%`;
 }
 
+/** 3, 999, 1.2K. */
+export const formatStars = (stars: number) =>
+  new Intl.NumberFormat("en-US", { notation: "compact" }).format(stars);
+
 export const formatPercent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** One prompt costs far less than a cent, so prices are shown for 1,000 requests. */
