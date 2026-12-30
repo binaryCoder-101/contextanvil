@@ -94,7 +94,12 @@ All notable changes to this project are documented here. The format follows
 - A new README with a moving demo, a tested quickstart, charts, integrations, design decisions and limits.
   Two scripts in `demo/web/scripts/` draw its pictures again when the website or the results change.
 
+- A release workflow: pushing a tag such as `v0.1.0` tests, builds, checks and publishes the package to
+  PyPI. The steps are in [docs/deploying.md](docs/deploying.md).
+
 ### Changed
+- The package needs `pydantic` 2.10, `tiktoken` 0.8, `numpy` 1.26 and `pyyaml` 6.0.1 or newer. Before, it
+  allowed `pydantic` 2.0, with which it could not even be imported.
 - Documentation pages: [quickstart](docs/quickstart.md), [concepts](docs/concepts.md),
   [configuration](docs/configuration.md) and [API](docs/api.md). Tests run their code and compare the tables with the
   settings.

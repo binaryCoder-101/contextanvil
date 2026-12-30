@@ -1,0 +1,72 @@
+# Publishes a version to PyPI when its tag is pushed, for example v0.1.0. Started by hand, it only
+# builds and checks. The steps before a release are in docs/deploying.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TIKTOKEN_CACHE_DIR: ${{ github.workspace }}/.tiktoken-cache
+      CONTEXTANVIL_PERF_FACTOR: "3"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache tiktoken encodings
+        uses: actions/cache@v6
+        with:
+          path: .tiktoken-cache
+          key: tiktoken-o200k-cl100k-v1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install Python 3.12
+        run: uv python install 3.12
+      - name: Tests
+        run: |
+          uv sync --python 3.12
+          uv run --no-sync pytest
+      - name: Build
+        run: uv build --out-dir dist
+      - name: Check what is in the files
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 scripts/check_dist.py dist $TAG
+      - name: Check that PyPI can show the README
+        run: uvx twine check --strict dist/*
+      # Outside the repository, so that Python can only find the installed package.
+      - name: Install the package and run the first example
+        run: |
+          cp examples/01_quickstart.py "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP"
+          uv venv --python 3.12 fresh
+          uv pip install --python fresh "$GITHUB_WORKSPACE"/dist/*.whl
+          fresh/bin/python 01_quickstart.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # A job of its own, because only this one may speak for the project at PyPI. No password is stored
+  # anywhere: PyPI trusts this file in this repository (trusted publishing).
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/contextanvil/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      # The exact commit and not a version, which could be moved: this step can publish.
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

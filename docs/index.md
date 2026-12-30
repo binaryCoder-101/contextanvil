@@ -21,6 +21,7 @@ prompt to any model you like.
 | See every build in your monitoring | [Tracing](tracing.md) |
 | Know how well it works | [Benchmarks](benchmarks.md) |
 | Know why it is built this way | [Decisions](decisions.md) |
+| Publish a version or the website | [Deploying](deploying.md) |
 
 ## Is it for you?
 

@@ -892,3 +892,21 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      only from 25 stars on: the owner prefers to show it from the start. The button is a quiet pill
      with a fine edge, and only the star and its number are gold. As a solid white pill it was the brightest thing on the
      page, brighter than "Try the playground", which matters more.
+
+## Releases
+
+201. **The source archive has a list of what goes in.** By default the build tool takes every file that `.gitignore` does not
+     name. Here that was 86 MB with private notes, and what is on PyPI can't be taken back from those who
+     downloaded it. Now it is the library, the README, the changelog and the license: 87 KB. `scripts/check_dist.py` stops
+     a release that has anything else. *Rejected:* a list of what stays out, which the next new file would not be on.
+202. **Trusted publishing instead of a stored token.** PyPI accepts files only from `release.yml` in this repository. So there
+     is no password that could leak. Only the job that uploads has this right, it runs no code of the project, and the
+     action it uses is fixed to one commit. A GitHub environment lets a person approve each release.
+203. **The README has full addresses.** PyPI shows the same text but has no other files, so short links and pictures would be
+     broken there. A test turns the addresses back into files and checks that they exist. *Rejected:* a plugin that rewrites
+     the README during the build, one more dependency for something plain text can do.
+204. **The version is written in one place,** `__version__` in the package. The build reads it from there, and a release stops if
+     the tag says something else.
+205. **The oldest allowed versions are ones that were tried.** The unit tests ran with `pydantic` 2.10.0, `tiktoken` 0.8.0, `numpy`
+     1.26.0 and `pyyaml` 6.0.1. Only six tests of the documentation failed, because of how they read defaults, not because of the
+     library. With `pydantic` 2.0 it could not be imported, and before 2.10 it printed a warning. The extras have no lower limits yet.
