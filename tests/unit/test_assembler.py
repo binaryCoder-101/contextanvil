@@ -228,7 +228,7 @@ def test_heuristic_tokenizer_warning_reaches_report() -> None:
     asm = Assembler(model="my-local-model", budget=Budget(total=1000))
     result = asm.build(query="hello")
     assert result.report.tokenizer == "heuristic"
-    assert any("heuristic" in w for w in result.report.warnings)
+    assert any("are estimates" in w for w in result.report.warnings)
 
 
 class Boom:

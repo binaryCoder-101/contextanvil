@@ -65,6 +65,12 @@ def test_get_tokenizer_unknown_falls_back_with_warning() -> None:
     assert "some-local-model" in tok.warnings[0]
 
 
+def test_a_known_model_without_tokenizer_is_not_called_unknown() -> None:
+    [warning] = get_tokenizer("claude-haiku-5-5").warnings
+    assert warning.startswith("Token counts for 'claude-haiku-5-5' are estimates")
+    assert "unknown" not in warning
+
+
 def test_get_tokenizer_falls_back_when_tiktoken_fails(monkeypatch: pytest.MonkeyPatch) -> None:
     def boom(name: str) -> None:
         raise OSError("offline")

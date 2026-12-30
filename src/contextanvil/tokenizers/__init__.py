@@ -30,8 +30,8 @@ __all__ = [
 
 def _fallback(model: str, reason: str) -> Tokenizer:
     warning = (
-        f"No exact tokenizer for model {model!r} ({reason}); "
-        "using a heuristic estimate (chars/3.5 + 10%)."
+        f"Token counts for {model!r} are estimates (characters / 3.5, plus 10%), because {reason}. "
+        "The real numbers can be higher, so leave some room in the budget."
     )
     return HeuristicTokenizer(warnings=(warning,))
 
@@ -46,17 +46,17 @@ def _resolve(model: str) -> Tokenizer:
         except MissingExtraError:
             raise
         except Exception as exc:
-            return _fallback(model, f"failed to load: {type(exc).__name__}: {exc}")
+            return _fallback(model, f"its tokenizer failed to load ({type(exc).__name__}: {exc})")
 
     from contextanvil.tokenizers.tiktoken_tok import TiktokenTokenizer, encoding_for_model
 
     encoding = encoding_for_model(model)
     if encoding is None:
-        return _fallback(model, "unknown model")
+        return _fallback(model, "no exact tokenizer is available for it")
     try:
         return TiktokenTokenizer(encoding)
     except Exception as exc:
-        return _fallback(model, f"failed to load {encoding}: {type(exc).__name__}: {exc}")
+        return _fallback(model, f"{encoding} failed to load ({type(exc).__name__}: {exc})")
 
 
 def get_tokenizer(model: str, *, cache: Cache | None = None) -> Tokenizer:
