@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The warning about estimated token counts, for example for Claude, no longer calls the model unknown. It
+  says that the numbers are estimates and to leave some room in the budget.
+- The website and the README say that the library works with any model. The playground names `gpt-4o-mini` as
+  the model that its answers were recorded with.
+
 ## [0.1.0] - 2026-12-30
 
 The first version on PyPI.

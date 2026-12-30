@@ -37,7 +37,9 @@ export function StoredAnswers({ scenarioId, scenario, budget, optionsChanged, en
     <div className="space-y-3">
       {first && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">Model: {first.model}</span>
+          <span className="text-xs text-pretty text-muted-foreground">
+            Recorded with {first.model}. The library works with any model.
+          </span>
           {first.budget_step !== budget && (
             <Badge variant="outline">
               answer computed at {formatTokens(first.budget_step)} tokens

@@ -38,7 +38,7 @@ const PILL = "h-11 rounded-full px-5 text-base";
 /** What the library does, in short. Each one is explained further down the page. */
 const FEATURES = [
   { label: "Strict token budget", color: "var(--hot)" },
-  { label: "No model needed", color: "var(--section-system)" },
+  { label: "Works with any model", color: "var(--section-system)" },
   { label: "Shorter tools", color: "var(--section-tools)" },
   { label: "Cache-friendly order", color: "var(--section-docs)" },
   { label: "A reason for every item", color: "var(--section-query)" },
@@ -134,7 +134,8 @@ export default function LandingPage() {
           >
             Chats, documents and tools outgrow every prompt. ContextAnvil is a Python library that
             keeps <span className="text-foreground">what the question needs</span> and{" "}
-            <span className="text-foreground">stays within your token budget</span>.
+            <span className="text-foreground">stays within your token budget</span>. It works with
+            any model: GPT, Claude, Gemini or a local one.
           </p>
           <div className="enter mt-6 flex flex-wrap justify-center gap-3" style={wait(860)}>
             <Button asChild size="lg" className={`${PILL} group`}>

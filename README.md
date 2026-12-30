@@ -14,7 +14,7 @@
 
 ContextAnvil is an open-source Python library that builds the prompt for your LLM app. You hand it everything that might help: the system prompt, the chat so far, documents and tools. It keeps what this question needs, shortens or drops the rest, and never goes over the token budget you set.
 
-**No black box.** Every build comes with a report that lists each item, its score, and why it was kept, cut or dropped. It runs on your own computer and calls no language model by default. You send the finished prompt to any model you like.
+**No black box.** Every build comes with a report that lists each item, its score, and why it was kept, cut or dropped. It runs on your own computer and calls no language model by default. You send the finished prompt to any model you like: GPT, Claude, Gemini or one on your own computer.
 
 [Try it live](https://contextanvil.vercel.app/playground) · [Quickstart](#quickstart) · [Docs](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/index.md) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Design decisions](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/decisions.md)
 
@@ -85,6 +85,8 @@ Then send it with the client you already use. `result.messages` and `result.tool
 ```python
 client.chat.completions.create(model="gpt-4o-mini", messages=result.messages, tools=result.tools)
 ```
+
+The model is only an example. For Claude, Gemini, local models and others, the [LiteLLM helper](#integrations) builds the prompt and sends it in one step.
 
 More in [examples/](https://github.com/binaryCoder-101/contextanvil/tree/main/examples): a [support bot](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/02_support_bot.py), an [agent with 120 tools](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/03_many_tools_agent.py), [routing](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/05_routing.py). They all run offline.
 
