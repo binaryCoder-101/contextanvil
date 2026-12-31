@@ -155,3 +155,75 @@ def test_links_lead_to_files_and_headings(page: str) -> None:
             broken.append(link)
     assert broken == []
     assert "TODO" not in without_code(read(page))
+
+
+# Label in the tables of benchmarks.md -> the name in the results.
+METHODS = {"ContextAnvil": "contextanvil", "Top-k search": "topk", "Cut off": "truncate"}
+TASKS = {
+    "Tool selection": "tool_selection",
+    "Document questions": "doc_qa",
+    "Long conversation": "long_conversation",
+    "Mixed questions": "mixed_intent",
+}
+CHANGES = {
+    "**Default**": "contextanvil",
+    "Nothing is shortened, only kept or dropped": "contextanvil-no-compression",
+    "Tools are not scored": "contextanvil-no-tools-retrieval",
+    "Scores from embeddings": "contextanvil-embedding",
+    "Embeddings, and a reranker for documents": "contextanvil-reranker",
+    "LLMLingua-2 shortens documents": "contextanvil-llmlingua",
+    "Old messages can become a summary": "contextanvil-summary",
+    "For comparison: Top-k search": "topk",
+}
+
+
+def results(name: str) -> dict[tuple[str, str, int | None], dict[str, Any]]:
+    path = DOCS.parent / "benchmarks/results" / name
+    summary = json.loads(path.read_text(encoding="utf-8"))["summary"]
+    return {(row["suite"], row["strategy"], row["budget"]): row for row in summary}
+
+
+def cells(table: str) -> list[list[str]]:
+    """The rows of a table, without its heading."""
+    lines = [line for line in table.splitlines() if line.startswith("|")]
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in lines[2:]]
+
+
+@pytest.mark.parametrize("task", TASKS)
+def test_benchmark_tables_show_the_committed_results(task: str) -> None:
+    found, budgets = results("latest.json"), (2000, 4000, 8000, 16000, 32000)
+    parts = sections(read("benchmarks.md"))
+    expected = [
+        [label]
+        + [
+            f"{row['accuracy']:.0%}{'*' if row['errors'] else ''}"
+            f" ({row['mean_prompt_tokens']:,.0f})"
+            for row in (found[TASKS[task], method, budget] for budget in budgets)
+        ]
+        for label, method in METHODS.items()
+    ]
+    assert cells(parts[task]) == expected
+    full = found[TASKS[task], "full", None]
+    said = re.search(r"\*Send everything\* got (\d+%)\S*\s+with\s+([\d,]+)\s+tokens", parts[task])
+    assert said
+    assert said.groups() == (f"{full['accuracy']:.0%}", f"{full['mean_prompt_tokens']:,.0f}")
+
+    evidence = cells(parts["Was the needed information in the prompt?"])
+    assert [row for row in evidence if row[0] == task] == [
+        [task, label]
+        + [f"{found[TASKS[task], method, budget]['evidence_rate']:.0%}" for budget in budgets]
+        for label, method in METHODS.items()
+    ]
+
+
+def test_benchmark_page_shows_what_each_part_adds() -> None:
+    found = results("ablations/latest.json")
+    assert cells(sections(read("benchmarks.md"))["What each part adds"]) == [
+        [label]
+        + [
+            f"{found[suite, method, budget]['accuracy']:.0%}"
+            for suite in ("tool_selection", "doc_qa")
+            for budget in (1000, 2000, 4000)
+        ]
+        for label, method in CHANGES.items()
+    ]

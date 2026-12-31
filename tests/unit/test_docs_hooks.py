@@ -167,6 +167,15 @@ def test_the_benchmark_figure_shows_the_committed_results() -> None:
         assert f"<td>{row['accuracy']:.0%}</td><td>{row['mean_prompt_tokens']:,.0f}</td>" in html
 
 
+@pytest.mark.parametrize("suite", docs_figures.SUITES)
+def test_each_line_has_a_point_per_budget(suite: str) -> None:
+    html = docs_figures.curves(suite)
+    lines = re.findall(r'<polyline class="(\w+)" points="([^"]+)"', html)
+    assert [name for name, _ in lines] == ["truncate", "topk", "contextanvil"]
+    for _, points in lines:
+        assert [point.split(",")[0] for point in points.split()] == ["0", "25", "50", "75", "100"]
+
+
 # For AI assistants
 
 

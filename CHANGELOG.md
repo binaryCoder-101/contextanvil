@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 - A documentation website, built from `docs/` with MkDocs Material and published on GitHub Pages. It has a
   figure to try budgets with, a search, light and dark colors, and every page as Markdown for AI assistants
   (`llms.txt`).
+- The documentation explains the benchmarks in full: every budget, what each part adds, failed calls, how it was
+  measured, and its limits. A test compares the tables with the stored results.
 
 ### Changed
 - The README, the links on PyPI and the main website lead to the documentation website. It is also in the

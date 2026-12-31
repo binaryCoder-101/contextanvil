@@ -96,9 +96,6 @@ models with no time limit, so results do not depend on the computer's speed (`as
 estimate never makes such a call: a placeholder of the maximum length stands in, and the summaries
 are listed in the estimate. Their cost is `summary_cost_usd` in `latest.json`, not part of any row.
 
-The committed results in `results/` were made before Milestone 4 changed the default document order
-to best-first.
-
 All strategies format documents, tools and the system prompt the same way and count tokens
 with the same tokenizer, so prompt sizes are comparable. Every sample uses a modular system
 prompt with two required and four optional modules (`suites/base.py`).

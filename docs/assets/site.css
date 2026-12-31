@@ -965,6 +965,19 @@ svg.lucide.lucide {
   background: color-mix(in srgb, var(--ink) 2.5%, transparent);
 }
 
+/* Many columns are mostly numbers: closer together, and never on two lines. */
+.md-typeset table:not([class]):has(th:nth-child(6)) :is(th, td) {
+  padding-inline: 0.45rem;
+}
+
+.md-typeset table:not([class]):has(th:nth-child(6)) :is(th, td):first-child {
+  padding-left: 0.9rem;
+}
+
+.md-typeset table:not([class]):has(th:nth-child(6)) td:not(:first-child) {
+  white-space: nowrap;
+}
+
 /* ---------- Notes, cards, steps, tabs ---------- */
 
 /* `:not([hidden])` appears where the theme has the same in its own rules, which would win otherwise. */
@@ -1564,6 +1577,180 @@ svg.lucide.lucide {
 
 .bars .ours i::before {
   background: var(--hot);
+}
+
+/* Lines over the budgets. The labels are ordinary text, so they stay readable on a phone. */
+.curve .contextanvil {
+  --line: var(--hot);
+}
+
+.curve .topk {
+  --line: var(--ink-3);
+}
+
+.curve .truncate {
+  --line: var(--quiet);
+  --dash: 1.5 5;
+}
+
+.curve .full {
+  --line: var(--ink-3);
+  --dash: 6 4;
+}
+
+.md-typeset .curve > ul:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+  margin: 0;
+  padding: 0.7rem 1.2rem;
+  color: var(--ink-3);
+  font-size: 0.66rem;
+  list-style: none;
+  border-bottom: 1px solid var(--edge);
+}
+
+.md-typeset .curve > ul li:not([hidden]) {
+  margin: 0;
+}
+
+.curve li::before,
+.curve__at span::before {
+  display: inline-block;
+  width: 0.8rem;
+  margin-right: 0.4rem;
+  vertical-align: 0.2rem;
+  border-top: 2px solid var(--line);
+  content: "";
+}
+
+.curve li.truncate::before,
+.curve__at .truncate::before {
+  border-top-style: dotted;
+}
+
+.curve li.full::before {
+  border-top: 1px dashed var(--line);
+}
+
+.curve__plot {
+  position: relative;
+  height: 9rem;
+  margin: 1.4rem 2.6rem 2.2rem 3.6rem;
+}
+
+.curve__plot small {
+  color: var(--ink-3);
+  font-size: 0.6rem;
+  line-height: 1rem;
+}
+
+.curve__plot > small {
+  position: absolute;
+  right: 100%;
+  margin: 0 1rem -0.5rem 0;
+}
+
+.curve svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  background: linear-gradient(var(--edge), var(--edge)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--edge-2), var(--edge-2)) 0 100% / 100% 1px no-repeat;
+}
+
+.curve svg :is(polyline, line) {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-dasharray: var(--dash, none);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.curve svg line {
+  stroke-width: 1;
+}
+
+/* One column per budget. It is wider than its dots, so that it is easy to point at. */
+.curve__at {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 25%;
+  transform: translateX(-50%);
+}
+
+.curve__at > i {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: 0 0 -4px -4px;
+  background: var(--line);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.curve__at > small {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  width: 100%;
+  text-align: center;
+}
+
+.curve__at > div {
+  position: absolute;
+  bottom: 0.8rem;
+  left: calc(50% + 0.8rem);
+  z-index: 1;
+  display: none;
+  padding: 0.5rem 0.7rem;
+  color: var(--ink-3);
+  font-size: 0.62rem;
+  line-height: 1.1rem;
+  white-space: nowrap;
+  background: var(--raised);
+  border: 1px solid var(--edge-2);
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+.curve__at:nth-last-child(-n + 2) > div {
+  right: calc(50% + 0.8rem);
+  left: auto;
+}
+
+.curve__at:hover {
+  z-index: 1;
+  background: linear-gradient(var(--edge-2), var(--edge-2)) center / 1px 100% no-repeat;
+}
+
+.curve__at:hover > div {
+  display: block;
+}
+
+.curve__at strong {
+  display: block;
+}
+
+.curve__at span {
+  display: flex;
+  align-items: center;
+}
+
+.md-typeset .curve__at :is(strong, b) {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.curve__at b {
+  margin-left: auto;
+  padding-left: 1.2rem;
 }
 
 /* ---------- The first page ---------- */

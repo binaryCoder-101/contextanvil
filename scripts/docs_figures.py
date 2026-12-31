@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -202,4 +203,56 @@ def accuracy() -> str:
     )
 
 
-FIGURES: dict[str, Callable[[], str]] = {"budget": budget, "steps": steps, "accuracy": accuracy}
+def curves(suite: str) -> str:
+    """Right answers at each budget, one line per strategy. The page has the same numbers below."""
+    results = json.loads((ROOT / "benchmarks/results/latest.json").read_text(encoding="utf-8"))
+    cells = {
+        (row["strategy"], row["budget"]): row["accuracy"]
+        for row in results["summary"]
+        if row["suite"] == suite
+    }
+    budgets = results["config"]["budgets"]
+    places = [100 * i / (len(budgets) - 1) for i in range(len(budgets))]  # each is twice the last
+    lines = {name: label for name, label in STRATEGIES.items() if name != "full"}
+    drawn = "".join(  # ours last, so that it lies on top
+        f'<polyline class="{name}" points="'
+        + " ".join(
+            f"{x:g},{100 - 100 * cells[name, budget]:.1f}"
+            for x, budget in zip(places, budgets, strict=True)
+        )
+        + '"/>'
+        for name in reversed(lines)
+    )
+    full = 100 * cells["full", None]
+    columns = ""
+    for x, budget in zip(places, budgets, strict=True):
+        dots = "".join(
+            f'<i class="{name}" style="bottom:{cells[name, budget]:.1%}"></i>'
+            for name in reversed(lines)
+        )
+        rows = "".join(
+            f'<span class="{name}">{label}<b>{cells[name, budget]:.0%}</b></span>'
+            for name, label in lines.items()
+        )
+        columns += (
+            f'<div class="curve__at" style="left:{x:g}%">{dots}<small>{budget:,}</small>'
+            f"<div><strong>{budget:,} tokens</strong>{rows}</div></div>"
+        )
+    legend = "".join(f'<li class="{name}">{label}</li>' for name, label in lines.items())
+    return (
+        '<figure class="figure curve" aria-hidden="true"><ul>'
+        f'{legend}<li class="full">{STRATEGIES["full"]}, no budget</li></ul>'
+        '<div class="curve__plot">'
+        + "".join(f'<small style="bottom:{y}%">{y}%</small>' for y in (0, 50, 100))
+        + '<svg viewBox="0 0 100 100" preserveAspectRatio="none">'
+        f'<line class="full" x1="0" x2="100" y1="{100 - full:.1f}" y2="{100 - full:.1f}"/>'
+        f"{drawn}</svg>{columns}</div></figure>"
+    )
+
+
+FIGURES: dict[str, Callable[[], str]] = {
+    "budget": budget,
+    "steps": steps,
+    "accuracy": accuracy,
+    **{suite: partial(curves, suite) for suite in SUITES},
+}
