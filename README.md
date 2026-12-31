@@ -9,6 +9,7 @@
   <a href="https://pypi.org/project/contextanvil/"><img src="https://img.shields.io/pypi/v/contextanvil?style=flat-square&color=ff8a3d" alt="Version on PyPI"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-ff8a3d?style=flat-square" alt="Python 3.11 or newer">
   <a href="https://github.com/binaryCoder-101/contextanvil/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff8a3d?style=flat-square" alt="MIT license"></a>
+  <a href="https://binarycoder-101.github.io/contextanvil/"><img src="https://img.shields.io/badge/docs-online-ff8a3d?style=flat-square" alt="Documentation"></a>
   <img src="https://img.shields.io/badge/status-alpha-9aa5b1?style=flat-square" alt="Status: alpha">
 </p>
 
@@ -83,7 +84,10 @@ play_music                   tools    dropped     0.00         27->0  low releva
 Then send it with the client you already use. `result.messages` and `result.tools` are in OpenAI's chat format:
 
 ```python
-client.chat.completions.create(model="gpt-4o-mini", messages=result.messages, tools=result.tools)
+request = {"model": "gpt-4o-mini", "messages": result.messages}
+if result.tools:  # OpenAI refuses an empty list
+    request["tools"] = result.tools
+client.chat.completions.create(**request)
 ```
 
 The model is only an example. For Claude, Gemini, local models and others, the [LiteLLM helper](#integrations) builds the prompt and sends it in one step.
@@ -195,30 +199,42 @@ All settings with their defaults are in [configuration](https://binarycoder-101.
 ```bash
 git clone https://github.com/binaryCoder-101/contextanvil && cd contextanvil
 (cd demo/web && npm ci)    # once: installs the website's packages
-make demo-web              # the website, on http://localhost:3000
+make demo-web              # the website, on http://localhost:3000 (or: cd demo/web && npm run dev)
 ```
 
 It needs no server and no API key, because the results for the built-in prompts are stored. To paste a prompt of your own and ask a model live, run its [backend](https://github.com/binaryCoder-101/contextanvil/blob/main/demo/api/README.md) too; the [website's page](https://github.com/binaryCoder-101/contextanvil/blob/main/demo/web/README.md#with-the-demo-api) says how.
 
-## Design decisions, measured
+## Design decisions and what I learned
 
-- **Greedy knapsack instead of a perfect one.** Choosing what goes into the prompt is a [knapsack problem](https://en.wikipedia.org/wiki/Knapsack_problem): get the most value into limited space. Finding the very best mix gets slow for large prompts, so ContextAnvil is greedy: best value per token first, plus three corrections. Compared with an exact solver on about 8,800 random small prompts, it reached 99.9% of the best value on average and never less than 87%. A targeted search for bad cases did find rare ones at 75%.
-- **Word matching holds up.** In these benchmarks, embeddings, a reranker, LLMLingua and chat summaries were all [level with plain BM25 or worse](https://binarycoder-101.github.io/contextanvil/benchmarks/#what-each-part-adds), and slower. That is why they are off by default.
-- **Scoring the tools is what counts.** With 2,000 tokens it is the difference between 94% and 29% right answers.
-- **The best document goes first.** An earlier version put the best ones at the start and the end. Best-first got 64% instead of 59%, with the same documents and 4,000 tokens.
-- **Free space stays free.** An item with a score of 0 is dropped even if there is room for it.
+- **Greedy instead of perfect.** Finding the very best mix gets slow for large prompts, so ContextAnvil takes the best value per token first. My first version of that could go badly wrong: on some random prompts it reached only 5% of the best value. With three corrections it reaches 99.9% on average, compared with an exact solver on about 8,800 random small prompts, and never less than 87%. A targeted search still finds rare cases at 75%.
+- **Choosing the tools matters most.** I switched off one part at a time. Without scores for the tools, right answers on the tool questions fell from 94% to 29%.
+- **The extra models didn't help here.** I added embeddings, a reranker, LLMLingua and chat summaries. None beat plain word matching (BM25), and all of them are slower. So they are off by default.
+- **Shortening made no clear difference.** With and without it, the scores are at most 3 points apart, which is noise.
+- **A summary can lose the one fact you need.** With 1,000 tokens per prompt, chat summaries cost 14 of 100 right answers.
+- **The best document goes first.** I had put the best ones at the start and the end, because models are said to overlook the middle. Best-first got 64% instead of 59%, with the same documents and 4,000 tokens.
+- **Look at the prompt before blaming the method.** I first explained those lost answers with documents that were left out. They were all in the prompt, only in a worse order.
 
-All decisions, with the alternatives that lost, are in [design decisions](https://binarycoder-101.github.io/contextanvil/decisions/).
+All of this is one small model on a few hundred questions. The [benchmark page](https://binarycoder-101.github.io/contextanvil/benchmarks/#what-each-part-adds) has the numbers, the [launch post](https://binarycoder-101.github.io/contextanvil/blog/launch/) tells the whole story, and [design decisions](https://binarycoder-101.github.io/contextanvil/decisions/) lists every choice with the alternatives that lost.
 
 ## Limits
 
 - **Alpha.** Names and defaults can still change.
 - **Exact counts only where the tokenizer is public**: OpenAI's models up to GPT-5, and Hugging Face models (`hf:<name>`, extra `hf`). For Claude, GPT-6 and others the size is estimated from the length of the text. The estimate can be too low, above all for Chinese or long numbers, so leave some room. The report warns you.
 - **The default scoring compares words.** It doesn't work for languages without spaces, such as Chinese. Use embeddings with a model for that language there.
+- **Many small things can push out one big one.** The value of an item doesn't depend on its size, so a crowd of short, slightly useful messages can win against one long, very useful tool. If your app can't do without its tools, set a minimum for them (`tools: {min: 500}`).
 - **Tool results are kept whole or dropped**, never shortened.
 - **A very small budget is still too small**, as the 1,000-token round in the demo shows.
 
-Next up: a documentation site.
+## Roadmap
+
+Ideas for later versions, in no fixed order:
+
+- A fairer choice between many small items and one big one
+- Shorter versions of long tool results
+- Benchmarks with a second model, follow-up questions and agents that work in several steps
+- Your own prompt in the playground, with the library running inside your browser
+
+If something else would help you more, [open an issue](https://github.com/binaryCoder-101/contextanvil/issues).
 
 ## Development
 
@@ -229,6 +245,8 @@ make test          # all tests, offline and free
 make bench-fake    # the whole benchmark with a stand-in model, free
 make bench         # the real one: calls a paid model, shows the price and asks first
 ```
+
+No `make` on your computer? The commands behind these names are in the [Makefile](https://github.com/binaryCoder-101/contextanvil/blob/main/Makefile).
 
 Issues and PRs welcome.
 

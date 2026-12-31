@@ -12,11 +12,15 @@ All notable changes to this project are documented here. The format follows
   (`llms.txt`).
 - The documentation explains the benchmarks in full: every budget, what each part adds, failed calls, how it was
   measured, and its limits. A test compares the tables with the stored results.
+- A [launch post](https://binarycoder-101.github.io/contextanvil/blog/launch/): the problem, how the library
+  chooses, what the benchmarks say, and what went wrong on the way.
+- The README has a section on what was learned, and a roadmap.
 
 ### Changed
 - The README, the links on PyPI and the main website lead to the documentation website. It is also in the
   menu at the top of the main website.
 - The main website shows the install command on its first screen and links to PyPI.
+- The README's example for sending a prompt leaves out an empty list of tools, which OpenAI refuses.
 - The warning about estimated token counts, for example for Claude, no longer calls the model unknown. It
   says that the numbers are estimates and to leave some room in the budget.
 - The website and the README say that the library works with any model. The playground names `gpt-4o-mini` as

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -17,7 +19,7 @@ IN_REPO = re.compile(
     r"|raw\.githubusercontent\.com/binaryCoder-101/contextanvil)/main/"
 )
 # The documentation website has the pages of docs/.
-DOCS_SITE = re.compile(r"https://binarycoder-101\.github\.io/contextanvil/(?:([\w-]+)/)?")
+DOCS_SITE = re.compile(r"https://binarycoder-101\.github\.io/contextanvil/(?:([\w/-]*\w)/)?")
 
 
 def block(language: str) -> str:
@@ -40,6 +42,52 @@ def test_config_example_is_valid(tmp_path: Path) -> None:
     path.write_text(block("yaml"), encoding="utf-8")
     result = Assembler.from_config(path).build(query="Where is my order?")
     assert result.report.budget_available == 7000
+
+
+def results(name: str) -> dict[tuple[str, str, int | None], dict[str, Any]]:
+    text = (ROOT / "benchmarks/results" / name).read_text(encoding="utf-8")
+    return {(r["suite"], r["strategy"], r["budget"]): r for r in json.loads(text)["summary"]}
+
+
+def test_benchmark_table_shows_the_committed_results() -> None:
+    found = results("latest.json")
+    table = [line for line in README.splitlines() if re.match(r"\| .* \(.*\d\) \|", line)]
+    shown = [re.findall(r"(\d+%)\W*\(([\d,]+)\)(\*?)", line) for line in table]
+    suites = ("tool_selection", "doc_qa", "long_conversation", "mixed_intent")
+    columns = (("contextanvil", 2000), ("full", None), ("topk", 2000), ("truncate", 2000))
+    assert shown == [
+        [
+            (
+                f"{row['accuracy']:.0%}",
+                f"{row['mean_prompt_tokens']:,.0f}",
+                "*" if row["errors"] else "",
+            )
+            for row in (found[suite, method, budget] for method, budget in columns)
+        ]
+        for suite in suites
+    ]
+
+
+def test_what_i_learned_agrees_with_the_committed_results() -> None:
+    found = results("ablations/latest.json")
+
+    def right(suite: str, method: str, budget: int) -> int:
+        return round(found[suite, method, budget]["accuracy"] * 100)
+
+    default, tools = "contextanvil", "tool_selection"
+    no_scores = right(tools, f"{default}-no-tools-retrieval", 2000)
+    assert f"fell from {right(tools, default, 2000)}% to {no_scores}%" in README
+
+    kinds = [(suite, budget) for suite in (tools, "doc_qa") for budget in (1000, 2000, 4000)]
+    for part in ("embedding", "reranker", "llmlingua", "summary"):
+        gains = [right(s, f"{default}-{part}", b) - right(s, default, b) for s, b in kinds]
+        assert max(gains) <= 0, part
+    apart = [abs(right(s, f"{default}-no-compression", b) - right(s, default, b)) for s, b in kinds]
+    assert f"at most {max(apart)} points apart" in README
+
+    chats = "long_conversation"
+    lost = right(chats, default, 1000) - right(chats, f"{default}-summary", 1000)
+    assert f"cost {lost} of 100 right answers" in README
 
 
 def headings(text: str) -> set[str]:

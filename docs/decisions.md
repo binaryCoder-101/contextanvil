@@ -933,3 +933,15 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 210. **The look comes from one style sheet on top of the theme,** `docs/assets/site.css`, with the colors of the main
      website. Search, menus and keyboard use stay the theme's. *Rejected:* a documentation site in the Next.js app, which would
      need its own search, and a hosted service, which needs an account and could change its price.
+
+## Launch texts
+
+211. **The README keeps its own order.** The plan put the installation before the reasons. Here the animation and "Why"
+     come first, because most people who open the page don't know yet whether they need the library. All parts from the plan
+     are there. The animation is a recording (decision 191), not a placeholder.
+212. **"What I learned" says what did not work,** with the numbers of the benchmark runs: the extra models, the order of
+     documents, the first greedy method, and a wrong explanation. Tests compare the table and these numbers with the
+     stored results, so a new run can't leave old numbers behind. *Rejected:* a list of strengths only, which
+     nobody could learn from or check.
+213. **The launch post is a page of the documentation,** `docs/blog/launch.md`, in the menu under "About the project".
+     *Rejected:* the blog plugin of MkDocs Material, which adds an overview, dates and authors for a single post.
