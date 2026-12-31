@@ -1,6 +1,27 @@
-# benchmarks
+# Benchmarks
 
-Accuracy results are in [benchmarks/results/REPORT.md](../benchmarks/results/REPORT.md). How to run the
+Does a model still answer correctly when it gets a fraction of the tokens? And how much time does the library
+add? Both were measured, and you can repeat it.
+
+## Right answers
+
+<!-- figure: accuracy -->
+
+![Right answers with at most 2,000 tokens per prompt, for four kinds of tasks.](assets/benchmarks.png)
+
+"Send everything" has no budget. \* It failed on all 100 questions with 200 tools, because OpenAI accepts at most
+128 per request. Its figure covers the other 300. *Top-k search* takes the newest messages, then the documents that match best, until the
+budget is full. *Cut off* takes the newest messages, then the rest in its given order.
+
+With 2,000 tokens, ContextAnvil matched or beat sending everything on all four tasks, with 40 to 83% fewer
+tokens. (On the 300 tool questions where sending everything worked at all, it scored 95% against 94%.)
+
+> [!NOTE]
+> It is one run of one small model, with 80 to 400 questions per task. Differences of 1 to 3 points are
+> noise. On document questions, plain top-k search is just as good: the gain is in tools, long chats and mixed prompts.
+> Tool selection and document questions use the public datasets BFCL and HotpotQA. The other two tasks use generated data.
+
+The [full report](../benchmarks/results/REPORT.md) covers budgets from 2,000 to 32,000 tokens. How to run the
 benchmarks yourself is in the [guide to the harness](../benchmarks/README.md).
 
 ## Added latency per feature

@@ -28,7 +28,8 @@ assembler = Assembler.from_config("contextanvil.yaml")
 `from_config` also accepts a dict with the same names. An unknown name is an error, so a typo cannot
 go unnoticed. Settings cannot be changed after the assembler was created. Create a new one instead.
 
-**Never put an API key in this file.** Keys are read from environment variables.
+> [!WARNING]
+> Never put an API key in this file. Keys are read from environment variables.
 
 ## Top level
 

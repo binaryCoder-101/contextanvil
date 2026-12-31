@@ -46,7 +46,8 @@ Errors have OpenAI's format. A prompt whose required parts do not fit gives stat
 
 ## Security
 
-Whoever can reach the proxy can spend your money, because it uses your provider keys.
+> [!WARNING]
+> Whoever can reach the proxy can spend your money, because it uses your provider keys.
 
 - By default it only answers requests from this computer.
 - To allow other computers, set `CONTEXTANVIL_PROXY_KEY` to a long random secret and pass

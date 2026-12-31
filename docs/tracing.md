@@ -45,9 +45,10 @@ fit, the stages after it run again, so they appear twice.
 
 A failed build has the status `ERROR` and the attribute `error.type`.
 
-**No text from your prompts is in a span**: no questions, documents or warnings. For errors of
-ContextAnvil itself the message is included, which has numbers and the names of items. For all others
-it is only the type.
+> [!NOTE]
+> **No text from your prompts is in a span**: no questions, documents or warnings. For errors of
+> ContextAnvil itself the message is included, which has numbers and the names of items. For all others
+> it is only the type.
 
 ## Where the spans go
 

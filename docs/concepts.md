@@ -1,6 +1,7 @@
 # Concepts
 
-This page explains what happens between `build()` and the finished prompt.
+What happens between `build()` and the finished prompt, one step after the other. You don't need to know
+this to use the library, but it helps you to read a report and to choose settings.
 
 ## Items and sections
 
@@ -39,15 +40,100 @@ everything. A section with too little useful content stays below its minimum.
 
 ## The steps of a build
 
+<!-- figure: steps -->
+
+![Six steps: count, score, shorten, choose, order, report.](assets/how-it-works.png)
+
+In detail, with the two small steps that the picture leaves out:
+
 | Step | What happens |
 |---|---|
-| Normalize | Your input becomes a list of items. |
-| Count | The tokens of every item are counted. |
-| Route | Optional, off by default. Decides what this kind of question needs. |
-| Score | Each item gets a score from 0 to 1: how much it helps with this question. |
-| Shorten | Long documents and tools get smaller versions. |
-| Choose | The most useful mix that fits the budget is picked. |
-| Order | The chosen items are put in order, and the result is counted again. |
+| [Normalize](#normalizing) | Your input becomes a list of items. |
+| [Count](#counting) | The tokens of every item are counted. |
+| [Route](#routing) | Optional, off by default. Decides what this kind of question needs. |
+| [Score](#scoring) | Each item gets a score from 0 to 1: how much it helps with this question. |
+| [Shorten](#shortening) | Long documents and tools get smaller versions. |
+| [Choose](#choosing) | The most useful mix that fits the budget is picked. |
+| [Order](#order) | The chosen items are put in order, and the result is counted again. |
+
+## Normalizing
+
+You can pass a document as plain text or as a dict, a system prompt as one text or as a list of parts,
+and a chat message with or without tool calls. **Normalizing** means bringing all of them into one
+shape, the `Item`. The later steps then only have to know that one shape. Your text is not changed.
+
+Each item gets:
+
+- **A section**, from the argument it came in with. What you pass as `docs` goes to `docs`.
+- **An id**, the name you see in the report. A document keeps the `id` you gave it, and a tool uses its
+  function name. Everything else gets one made from its content, such as `docs-8746fd78c2b9`. The same
+  text always gets the same id, and a second copy in one request gets `-2` at the end. If you give
+  the same id twice yourself, that is an error.
+- **Its place.** For a chat message that includes the turn: a turn starts with a message from the user
+  and ends before the next one. The scoring needs it to know which messages are new.
+- **A group**, if it is a tool call or the result of one.
+
+Mistakes in the input are found here, before any other work is done. The `InputError` names the exact
+place, for example `docs[3] needs a string 'text'`.
+
+## Counting
+
+To fit things into a limit, you first have to know how big they are. This step counts the tokens of
+every item, **as it will look in the finished prompt**. That is a little more than the text alone:
+
+| Item | What is counted |
+|---|---|
+| Chat message | The text, the role, and 3 tokens that mark where a message begins and ends |
+| Document | The text and its wrapper, `<document id="...">` and `</document>` |
+| Tool | Its whole definition as JSON, and 8 tokens for the frame around it |
+
+Some tokens belong to no item: 3 for the start of the model's answer, and a few for the message that
+holds the documents. They are set aside before anything is chosen.
+
+Here you can see the ids from the last step, and the sizes from this one:
+
+```python
+from contextanvil import Assembler
+
+result = Assembler("gpt-4o-mini").build(
+    query="When will it arrive?",
+    system="You are a support agent.",
+    history=[{"role": "user", "content": "Where is order 17?"}],
+    docs=[
+        {"id": "delivery", "text": "Orders arrive in 2 to 4 days."},
+        "Gift cards never expire.",
+    ],
+)
+for item in result.report.decisions:
+    print(item.section.value, item.item_id, item.tokens_full)
+```
+
+```text
+system system-a5348a1204c4 10
+history history-15302ab13c99 10
+docs delivery 19
+docs docs-8746fd78c2b9 23
+query query-ef9c3ec565cc 9
+```
+
+`tokens_full` is the size before anything is shortened. "Gift cards never expire." is only 5 tokens
+long, and its wrapper with the long made-up id adds the other 18. A short `id` of your own saves tokens.
+
+Counted sizes are remembered, so a text that comes back in the next request is not counted again. The
+smaller versions of an item are counted the same way, and so is the finished prompt at the end.
+
+### How exact are the counts?
+
+| Model | Counting |
+|---|---|
+| OpenAI models up to GPT-5.x | OpenAI's own tokenizer. Exact for text, slightly high for tools. |
+| `hf:<repo>`, for models on Hugging Face | The model's own tokenizer. Needs the extra `hf`. |
+| All others, such as Claude and Gemini | An estimate: characters / 3.5, plus 10%. |
+
+> [!IMPORTANT]
+> The promise "never over budget" is about these counts. When they are an estimate, the report says so
+> in a warning, and the real number can be higher, above all for Chinese text or long numbers. Leave
+> some room in that case.
 
 ## Scoring
 
@@ -145,18 +231,6 @@ smalltalk 0
 Routing is off by default, because a wrong guess removes something the model needed. A router that
 is unsure, slow or broken changes nothing: the default profile is used. All kinds of routers are
 listed under [`routing`](configuration.md#routing).
-
-## How exact are the token counts?
-
-| Model | Counting |
-|---|---|
-| OpenAI models up to GPT-5.x | OpenAI's own tokenizer. Exact for text, slightly high for tools. |
-| `hf:<repo>`, for models on Hugging Face | The model's own tokenizer. Needs the extra `hf`. |
-| All others, such as Claude and Gemini | An estimate: characters / 3.5, plus 10%. |
-
-The promise "never over budget" is about these counts. When they are an estimate, the report says so
-in a warning, and the real number can be higher, above all for Chinese text or long numbers. Leave
-some room in that case.
 
 ## Same input, same prompt
 

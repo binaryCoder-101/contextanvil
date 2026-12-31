@@ -89,8 +89,8 @@ Environment variables. None is required.
 ## Hosting
 
 One container with about 1 GB of memory is enough. Run only one: the rate limits are counted in memory. The
-image listens on `PORT` (default 8000). The plan is a Hugging Face Space (Milestone 10). These are the
-starting points for other hosts; they have not been tried yet.
+image listens on `PORT` (default 8000). This project does not host it: the
+website works without it. These are starting points for your own host; they have not been tried yet.
 
 **Fly.io**
 

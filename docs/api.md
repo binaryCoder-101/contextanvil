@@ -1,6 +1,6 @@
 # API
 
-Everything on this page can be imported from `contextanvil`:
+Every class and method of the library. All of them can be imported from `contextanvil`:
 
 ```python
 from contextanvil import Assembler, Budget, Item, Report

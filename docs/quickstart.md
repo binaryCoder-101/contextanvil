@@ -1,6 +1,9 @@
 # Quickstart
 
-You need Python 3.11 or newer. No API key is needed for this page: nothing is sent to a model.
+Install the library, build a prompt that fits, and read why each part is in it. Then send it to the model
+of your choice.
+
+<!-- steps -->
 
 ## Install
 
@@ -8,8 +11,8 @@ You need Python 3.11 or newer. No API key is needed for this page: nothing is se
 pip install contextanvil
 ```
 
-The first build for an OpenAI model downloads that model's word list, which is needed to count
-tokens. After that it works offline.
+You need Python 3.11 or newer, and no API key until you [send](#send-it) the prompt. The first build for an
+OpenAI model downloads that model's word list, which is needed to count tokens. After that it works offline.
 
 ## Build a prompt
 
@@ -82,7 +85,11 @@ for decision in result.report.decisions:
 ## Send it
 
 `result.messages` is a list of chat messages in OpenAI's format, and `result.tools` holds the
-chosen tools. With OpenAI's own package:
+chosen tools. This step needs the API key of your provider.
+
+<!-- tabs -->
+
+#### OpenAI
 
 ```python no-run
 from openai import OpenAI
@@ -93,8 +100,46 @@ if result.tools:
 answer = OpenAI().chat.completions.create(**request)
 ```
 
-Set `max_tokens` to the amount that you reserved. For other providers, the
-[LiteLLM helper](integrations.md) builds and sends in one step.
+An empty list of tools is an error at OpenAI, so it is left out here.
+
+#### Claude, Gemini and others
+
+The extra `llm` adds [LiteLLM](https://docs.litellm.ai), which speaks to most providers. `completion` builds the
+prompt and sends it in one step:
+
+```python no-run
+from contextanvil import Assembler, Budget
+from contextanvil.integrations.litellm import completion
+
+model = "anthropic/claude-haiku-5-5"
+response, report = completion(
+    model,
+    query="How do refunds work?",
+    docs=[{"id": "refunds", "text": "Refunds are paid within 5 business days."}],
+    assembler=Assembler(model, Budget(total=4000, reserve_output=500)),
+    max_tokens=500,
+)
+print(response.choices[0].message.content)
+```
+
+Install it with `pip install "contextanvil[llm]"`.
+
+#### An app you don't want to change
+
+Start the [proxy](proxy.md) and give your app a new address. It speaks OpenAI's chat API:
+
+```python no-run
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8787/v1", api_key="unused")
+```
+
+<!-- /tabs -->
+
+Set `max_tokens` to the amount that you reserved, because `reserve_output` keeps room for the answer but does
+not limit it.
+
+<!-- /steps -->
 
 ## What you can pass in
 
@@ -106,8 +151,9 @@ Set `max_tokens` to the amount that you reserved. For other providers, the
 | `docs` | Texts, or dicts with `text` and, if you like, `id` and `metadata`. |
 | `tools` | Tool definitions in OpenAI's format, `{"type": "function", "function": {...}}`. |
 
-Give your documents an `id`. The report then uses your name instead of a generated one, and the
-model sees it too. An `id` can be used only once.
+> [!TIP]
+> Give your documents an `id`. The report then uses your name instead of a generated one, and the
+> model sees it too. An `id` can be used only once.
 
 ### A system prompt in parts
 
@@ -166,6 +212,8 @@ pinned items need 70 tokens but 17 are available. Pinned tokens by section: syst
 
 ## Next
 
-- [Concepts](concepts.md) explains how items are scored and chosen.
-- [Configuration](configuration.md) lists every setting.
-- The [examples](../examples) folder has complete programs.
+<!-- cards: layers, sliders-horizontal, rocket -->
+
+- **[Concepts](concepts.md)**: How items are scored and chosen.
+- **[Configuration](configuration.md)**: Every setting and its default.
+- **[Examples](../examples)**: Complete programs to copy, on GitHub.

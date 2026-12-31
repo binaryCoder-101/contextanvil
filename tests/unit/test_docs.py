@@ -28,7 +28,7 @@ from contextanvil.config import (
 
 DOCS = Path(__file__).parents[2] / "docs"
 PAGES = sorted(path.name for path in DOCS.glob("*.md"))
-WITH_CODE = ("quickstart.md", "concepts.md", "api.md")
+WITH_CODE = ("index.md", "quickstart.md", "concepts.md", "api.md")
 
 # Heading in configuration.md -> the model whose fields its table lists.
 TABLES: dict[str, type[BaseModel]] = {

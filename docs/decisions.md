@@ -910,3 +910,26 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
 205. **The oldest allowed versions are ones that were tried.** The unit tests ran with `pydantic` 2.10.0, `tiktoken` 0.8.0, `numpy`
      1.26.0 and `pyyaml` 6.0.1. Only six tests of the documentation failed, because of how they read defaults, not because of the
      library. With `pydantic` 2.0 it could not be imported, and before 2.10 it printed a warning. The extras have no lower limits yet.
+
+## Documentation website
+
+206. **One set of pages for two places.** The website is built with MkDocs Material from the same files that GitHub shows. A
+     small script, `scripts/docs_hooks.py`, changes the two things that only GitHub understands: the mark `no-run` on code
+     that the tests skip, and links to files outside `docs/`. What only the website has, such as cards, numbered steps and
+     tabs, is marked with HTML comments, which GitHub doesn't show. So a page is an ordinary list or picture there. A
+     broken link or a page missing from the menu stops the build. *Rejected:* separate pages for the website, which would
+     soon say something else, and the theme's own signs for tabs and cards, which GitHub shows as stray characters.
+207. **MkDocs Material, although it reaches its end on May 5, 2027.** The plan named it, it is finished and stable, and what it
+     makes are plain files, so nothing of it runs on a server. Its successor, Zensical, is made by the same people and
+     says that it reads the same `mkdocs.yml`. *Rejected for now:* starting with Zensical, a new dependency without a benefit for these pages.
+208. **The demo API will not be put online by this project.** The plan was a workflow that deploys it to a Hugging Face Space. That
+     needs a paid plan now, and the website works without it (decision 195). The API stays tested, and anyone can run its
+     Docker image. If visitors should paste prompts of their own, the library in the browser (Pyodide) is the first choice:
+     no server, no bill, and the prompt stays on their computer. *Rejected:* Google Cloud Run, which needs a payment card.
+209. **The figures of the website are drawn from data in the repository.** `scripts/docs_figures.py` reads the 56 recorded
+     prompts of the start page of contextanvil.vercel.app and the committed benchmark results. A new benchmark run changes
+     the figure without anyone typing numbers. Without JavaScript the figure stays at 2,000 tokens. *Rejected:* pictures,
+     which have one color scheme and small text on phones.
+210. **The look comes from one style sheet on top of the theme,** `docs/assets/site.css`, with the colors of the main
+     website. Search, menus and keyboard use stay the theme's. *Rejected:* a documentation site in the Next.js app, which would
+     need its own search, and a hosted service, which needs an account and could change its price.
