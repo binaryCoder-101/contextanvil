@@ -646,12 +646,23 @@ for (const path of ["/", "/playground", "/benchmarks", "/how-it-works"]) {
   });
 }
 
+test("the first screen has the install command, ready to copy", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const copy = page.getByRole("button", { name: "Copy the install command" }).first();
+  await expect(copy).toBeInViewport();
+  await copy.click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "pip install contextanvil",
+  );
+});
+
 test("nothing in the header touches its neighbour, at any width", async ({ page }) => {
   await page.goto("/");
   // The number comes from GitHub. A build without a network has none, and that is fine.
   const button = page.locator("header a.star-button");
   await expect(button).toHaveAccessibleName(/^GitHub( [\d.]+[KM]? stars?)?$/);
-  for (const width of [320, 375, 390, 640, 720, 800, 1024]) {
+  for (const width of [320, 375, 390, 640, 720, 800, 960, 1024]) {
     await page.setViewportSize({ width, height: 800 });
     const [logo, menu, theme, github] = await Promise.all(
       ["a", "nav", "button", "a.star-button"].map(async (part) => {
@@ -670,6 +681,13 @@ test("nothing in the header touches its neighbour, at any width", async ({ page 
     if (width >= 640) {
       expect(menu.x, `${width}: logo and menu`).toBeGreaterThan(logo.x + logo.width);
       expect(theme.x, `${width}: menu`).toBeGreaterThan(menu.x + menu.width);
+    }
+    // Only wide windows have room for this one, between the menu and the button for the colors.
+    const pypi = await page.locator("header a[href*=pypi]").boundingBox();
+    expect(pypi !== null, `${width}: PyPI`).toBe(width >= 960);
+    if (pypi) {
+      expect(pypi.x, `${width}: menu and PyPI`).toBeGreaterThan(menu.x + menu.width);
+      expect(theme.x, `${width}: PyPI and theme`).toBeGreaterThan(pypi.x + pypi.width);
     }
   }
 });

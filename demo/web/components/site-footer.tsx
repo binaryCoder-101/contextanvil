@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { docUrl, fileUrl, GITHUB_URL } from "@/lib/links";
+import { docUrl, fileUrl, GITHUB_URL, PYPI_URL } from "@/lib/links";
 import { useWidePage } from "@/lib/use-wide-page";
 import { GitHubMark } from "./github-mark";
 import { Logo } from "./logo";
@@ -27,6 +27,7 @@ const COLUMNS = [
   {
     title: "Project",
     links: [
+      { label: "Package on PyPI", href: PYPI_URL },
       { label: "Benchmark details", href: docUrl("benchmarks") },
       { label: "Design decisions", href: docUrl("decisions") },
       { label: "Changelog", href: fileUrl("CHANGELOG.md") },

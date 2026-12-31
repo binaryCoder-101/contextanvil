@@ -4,8 +4,8 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { showToast } from "@/lib/toast";
-import { Toaster } from "./toaster";
 
+/** The page needs one `Toaster`, for the message when copying fails. */
 export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -33,7 +33,6 @@ export function CopyButton({ text }: { text: string }) {
       <span role="status" className="sr-only">
         {copied && "Copied"}
       </span>
-      <Toaster />
     </>
   );
 }

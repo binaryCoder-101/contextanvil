@@ -1,9 +1,9 @@
 import { ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { CopyButton } from "@/components/copy-button";
+import { InstallCommand } from "@/components/install-command";
+import { Toaster } from "@/components/toaster";
 import { Eyebrow } from "@/components/eyebrow";
-import { GitHubMark } from "@/components/github-mark";
 import { Guide, GuideMark } from "@/components/guide";
 import { Honeycomb } from "@/components/honeycomb";
 import { Reveal, Words } from "@/components/reveal";
@@ -22,7 +22,7 @@ import { Frame } from "@/components/window-bar";
 import { parseResults, SUITES, suiteChart } from "@/lib/benchmarks";
 import { formatTokens } from "@/lib/format";
 import hero from "@/lib/hero.json";
-import { docUrl, GITHUB_URL, INSTALL_COMMAND } from "@/lib/links";
+import { docUrl, PYPI_URL } from "@/lib/links";
 // Copied from benchmarks/results/ before each build, by scripts/copy-data.mjs.
 import mainData from "@/public/data/latest.json";
 
@@ -144,13 +144,14 @@ export default function LandingPage() {
                 <ArrowRight className="transition-transform duration-300 ease-out group-hover:translate-x-1" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className={`${PILL} dark:bg-card`}>
-              <a href={GITHUB_URL}>
-                <GitHubMark className="size-4" />
-                View the code
-              </a>
-            </Button>
+            <InstallCommand className="h-11 pr-1.5 pl-5 dark:bg-card" />
           </div>
+          <p className="enter mt-4 font-mono text-xs text-muted-foreground" style={wait(940)}>
+            <a href={PYPI_URL} className="underline underline-offset-4 hover:text-foreground">
+              On PyPI
+            </a>{" "}
+            · Python 3.11 or newer · No API key needed
+          </p>
 
           <div className="relative mt-9 text-left">
             <Frame tilt="load" title="refund_example" note="drag the budget" badge="real runs">
@@ -306,18 +307,7 @@ export default function LandingPage() {
                   <p className="mx-auto mt-4 max-w-md text-lg text-pretty text-muted-foreground">
                     One install, and one call before you call the model.
                   </p>
-                  <div className="mx-auto mt-9 flex max-w-2xl items-center gap-2 rounded-full border bg-background/80 py-2 pr-2.5 pl-6 text-left shadow-[inset_0_1px_0_var(--rim)]">
-                    <span aria-hidden="true" className="font-mono text-sm text-brand select-none">
-                      $
-                    </span>
-                    <code
-                      className="flex-1 overflow-x-auto py-1 font-mono text-sm whitespace-nowrap [scrollbar-width:none]"
-                      tabIndex={0}
-                    >
-                      {INSTALL_COMMAND}
-                    </code>
-                    <CopyButton text={INSTALL_COMMAND} />
-                  </div>
+                  <InstallCommand className="mx-auto mt-9 max-w-2xl py-2 pr-2.5 pl-6" />
                   <div className="mt-8 flex flex-wrap justify-center gap-3">
                     <Button asChild size="lg" className={`${PILL} group`}>
                       <Link href="/playground">
@@ -341,6 +331,7 @@ export default function LandingPage() {
           </section>
         </Guide>
       </div>
+      <Toaster />
     </div>
   );
 }

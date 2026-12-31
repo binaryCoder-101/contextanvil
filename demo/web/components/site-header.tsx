@@ -1,9 +1,9 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { Package, Star } from "lucide-react";
 import Link from "next/link";
 import { formatStars } from "@/lib/format";
-import { GITHUB_URL } from "@/lib/links";
+import { GITHUB_URL, PYPI_URL } from "@/lib/links";
 import { useWidePage } from "@/lib/use-wide-page";
 import { GitHubMark } from "./github-mark";
 import { Logo } from "./logo";
@@ -35,6 +35,14 @@ export function SiteHeader({ stars }: SiteHeaderProps) {
           <NavLinks />
         </nav>
         <div className="ml-auto flex items-center gap-1">
+          <a
+            href={PYPI_URL}
+            // Only where it leaves the menu in the middle enough room. The first page and the footer have it too.
+            className="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors duration-300 hover:text-foreground min-[60rem]:flex"
+          >
+            <Package className="size-4" aria-hidden="true" />
+            PyPI
+          </a>
           <ThemeToggle />
           <a
             href={GITHUB_URL}
