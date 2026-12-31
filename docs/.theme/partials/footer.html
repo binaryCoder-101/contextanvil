@@ -1,0 +1,10 @@
+<footer class="site-footer">
+  <div class="md-grid">
+    <p>{% include "partials/logo.html" %}{{ config.site_name }} is open source, with the MIT license.</p>
+    <ul>
+      {% for link in config.extra.links + config.extra.footer %}
+        <li><a href="{{ link.url | url }}">{{ link.name }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</footer>

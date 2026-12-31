@@ -19,6 +19,7 @@ htmlcov/
 
 # Docs
 site/
+.cache/
 
 # Benchmarks / caches (real results in benchmarks/results/ are committed; fake ones never)
 .llm_cache/

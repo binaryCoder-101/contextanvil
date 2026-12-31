@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- A documentation website, built from `docs/` with MkDocs Material and published on GitHub Pages. It has a
+  figure to try budgets with, a search, light and dark colors, and every page as Markdown for AI assistants
+  (`llms.txt`).
+
 ### Changed
 - The warning about estimated token counts, for example for Claude, no longer calls the model unknown. It
   says that the numbers are estimates and to leave some room in the budget.

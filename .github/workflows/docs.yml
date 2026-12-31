@@ -1,0 +1,59 @@
+# Builds the documentation website and, on main, publishes it on GitHub Pages. For that, Settings → Pages →
+# Source has to be "GitHub Actions" (docs/deploying.md).
+name: Docs website
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "docs/**"
+      - "mkdocs.yml"
+      - "scripts/docs_*.py"
+      # The numbers in two of the figures.
+      - "demo/web/lib/hero.json"
+      - "benchmarks/results/latest.json"
+      - "uv.lock"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - name: Install Python 3.12
+        run: uv python install 3.12
+      - name: Install dependencies
+        run: uv sync --python 3.12 --only-group dev
+      # A broken link, or a page that is missing in the menu, stops the build.
+      - name: Build
+        run: uv run --no-sync mkdocs build --strict
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
+  # A job of its own, because only this one may publish.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Two pushes in a row: the second one waits until the first is online.
+    concurrency:
+      group: pages
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

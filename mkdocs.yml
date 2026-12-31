@@ -1,0 +1,134 @@
+# The documentation website, built from docs/. The same pages can be read on GitHub.
+# Look at it with `make docs-serve`; .github/workflows/docs.yml publishes it.
+site_name: ContextAnvil
+site_url: https://binarycoder-101.github.io/contextanvil/
+site_description: >-
+  A Python library that fits chat history, documents and tools into a strict LLM token budget,
+  and tells you what it kept and why.
+repo_url: https://github.com/binaryCoder-101/contextanvil
+repo_name: binaryCoder-101/contextanvil
+edit_uri: ""
+
+nav:
+  - Get started:
+      - Overview: index.md
+      - Quickstart: quickstart.md
+      - Concepts: concepts.md
+  - Connect it:
+      - Integrations: integrations.md
+      - Proxy: proxy.md
+      - Tracing: tracing.md
+  - Reference:
+      - Configuration: configuration.md
+      - API: api.md
+  - About the project:
+      - Benchmarks: benchmarks.md
+      - Decisions: decisions.md
+      - Deploying: deploying.md
+
+theme:
+  name: material
+  custom_dir: docs/.theme
+  favicon: assets/icon.svg
+  font:
+    text: Geist
+    code: Geist Mono
+  icon:
+    search: lucide/search
+    previous: lucide/arrow-left
+    next: lucide/arrow-right
+    close: lucide/x
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: lucide/sun
+        name: Switch to light colors
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: lucide/moon
+        name: Switch to dark colors
+  features:
+    - content.code.copy
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
+
+# Used by the templates in docs/.theme.
+extra:
+  homepage: index.html
+  links:
+    - name: Website
+      url: https://contextanvil.vercel.app
+    - name: Playground
+      url: https://contextanvil.vercel.app/playground
+  footer:
+    - name: GitHub
+      url: https://github.com/binaryCoder-101/contextanvil
+    - name: PyPI
+      url: https://pypi.org/project/contextanvil/
+    - name: llms.txt
+      url: llms.txt
+
+extra_css:
+  - assets/site.css
+extra_javascript:
+  - assets/site.js
+
+# Pictures for GitHub. The website shows figures instead (scripts/docs_figures.py).
+exclude_docs: |
+  assets/banner.png
+  assets/benchmarks.png
+  assets/demo.webp
+  assets/how-it-works.png
+
+hooks:
+  - scripts/docs_hooks.py
+  - scripts/docs_figures.py
+
+plugins:
+  - search
+  # Copies the fonts into the site, so that visitors load nothing from Google. Needs the internet,
+  # so it only runs in CI.
+  - privacy:
+      enabled: !ENV [CI, false]
+
+markdown_extensions:
+  - admonition
+  - sane_lists
+  - tables
+  - pymdownx.highlight:
+      auto_title: true
+      auto_title_map:
+        Bash: Terminal
+        Text Only: Output
+  - pymdownx.quotes:
+      callouts: true
+  - pymdownx.superfences
+  - toc:
+      permalink: "#"
+      title: On this page
+      toc_depth: 3
+      # The same anchors as on GitHub, so that links to a heading work in both places.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+
+# With --strict, each of these stops the build.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn

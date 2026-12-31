@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% set is_home = page and page.file.src_uri == "index.md" %}
+{% set title = config.site_name ~ " docs" if is_home or not page else page.title ~ " · " ~ config.site_name %}
+{% set description = page.meta.description if page and page.meta and page.meta.description else config.site_description %}
+
+{% block htmltitle %}
+  <title>{{ title | striptags | e }}</title>
+{% endblock %}
+
+{# The card that chats and social media show for a link. #}
+{% block extrahead %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ title | striptags | e }}">
+  <meta property="og:description" content="{{ description | e }}">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta property="og:image" content="{{ config.site_url }}assets/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+
+{% block hero %}
+  <div class="comb" aria-hidden="true"></div>
+{% endblock %}

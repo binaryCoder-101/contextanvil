@@ -1,4 +1,5 @@
 .PHONY: sync lint test test-props bench-fake bench-smoke bench bench-report \
+	docs docs-serve \
 	demo-api demo-image demo-smoke demo-openapi demo-answers demo-examples demo-web demo-web-check
 
 sync:
@@ -32,6 +33,14 @@ bench:
 # Charts and tables for the latest results.
 bench-report:
 	uv run --group bench python -m benchmarks.report
+
+# The documentation website, built into site/. A broken link stops it.
+docs:
+	uv run mkdocs build --strict
+
+# The same at http://localhost:8000, built again after every change.
+docs-serve:
+	uv run mkdocs serve
 
 demo-api:
 	uv run --group demo uvicorn demo.api.main:app --reload --port 8000 --no-access-log --no-proxy-headers
