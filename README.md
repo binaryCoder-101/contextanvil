@@ -136,7 +136,7 @@ Right answers, with the average prompt size in tokens in brackets.
 
 </details>
 
-The [full report](https://github.com/binaryCoder-101/contextanvil/blob/main/benchmarks/results/REPORT.md) covers budgets from 2,000 to 32,000 tokens, and every single answer is stored [next to it](https://github.com/binaryCoder-101/contextanvil/tree/main/benchmarks/results). You can [run it all yourself](https://github.com/binaryCoder-101/contextanvil/blob/main/benchmarks/README.md).
+[All results explained](https://binarycoder-101.github.io/contextanvil/benchmarks/): budgets from 2,000 to 32,000 tokens, what each part adds, and how it was measured. Every single answer is [stored here](https://github.com/binaryCoder-101/contextanvil/tree/main/benchmarks/results). You can [run it all yourself](https://github.com/binaryCoder-101/contextanvil/blob/main/benchmarks/README.md).
 
 ## Integrations
 
@@ -203,7 +203,7 @@ It needs no server and no API key, because the results for the built-in prompts 
 ## Design decisions, measured
 
 - **Greedy knapsack instead of a perfect one.** Choosing what goes into the prompt is a [knapsack problem](https://en.wikipedia.org/wiki/Knapsack_problem): get the most value into limited space. Finding the very best mix gets slow for large prompts, so ContextAnvil is greedy: best value per token first, plus three corrections. Compared with an exact solver on about 8,800 random small prompts, it reached 99.9% of the best value on average and never less than 87%. A targeted search for bad cases did find rare ones at 75%.
-- **Word matching holds up.** In these benchmarks, embeddings, a reranker, LLMLingua and chat summaries were all [level with plain BM25 or worse](https://github.com/binaryCoder-101/contextanvil/blob/main/benchmarks/results/ablations/REPORT.md), and slower. That is why they are off by default.
+- **Word matching holds up.** In these benchmarks, embeddings, a reranker, LLMLingua and chat summaries were all [level with plain BM25 or worse](https://binarycoder-101.github.io/contextanvil/benchmarks/#what-each-part-adds), and slower. That is why they are off by default.
 - **Scoring the tools is what counts.** With 2,000 tokens it is the difference between 94% and 29% right answers.
 - **The best document goes first.** An earlier version put the best ones at the start and the end. Best-first got 64% instead of 59%, with the same documents and 4,000 tokens.
 - **Free space stays free.** An item with a score of 0 is dropped even if there is room for it.

@@ -10,7 +10,7 @@ import { PageIntro } from "@/components/page-intro";
 import { Frame } from "@/components/window-bar";
 import { ablationTable, LINES, parseResults, SUITES, suiteChart } from "@/lib/benchmarks";
 import { formatTokens } from "@/lib/format";
-import { fileUrl } from "@/lib/links";
+import { docUrl } from "@/lib/links";
 // Copied from benchmarks/results/ before each build, by scripts/copy-data.mjs.
 import ablationData from "@/public/data/ablations.json";
 import mainData from "@/public/data/latest.json";
@@ -105,10 +105,10 @@ export default function BenchmarksPage() {
             </ul>
             <p className="mt-5">
               <a
-                href={fileUrl("benchmarks/results/REPORT.md")}
+                href={docUrl("benchmarks")}
                 className="underline underline-offset-4 hover:text-brand"
               >
-                Read the full report with all tables
+                See every table, and how it was measured
               </a>
             </p>
           </Reveal>

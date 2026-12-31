@@ -27,7 +27,7 @@ const COLUMNS = [
   {
     title: "Project",
     links: [
-      { label: "Benchmark report", href: fileUrl("benchmarks/results/REPORT.md") },
+      { label: "Benchmark details", href: docUrl("benchmarks") },
       { label: "Design decisions", href: docUrl("decisions") },
       { label: "Changelog", href: fileUrl("CHANGELOG.md") },
     ],
