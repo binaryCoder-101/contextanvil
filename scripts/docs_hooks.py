@@ -14,6 +14,7 @@ links to files outside docs/.
 
 from __future__ import annotations
 
+import posixpath
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -22,7 +23,7 @@ from typing import Any
 ROOT = Path(__file__).parents[1]
 ICONS = ROOT / "docs/.theme/.icons/lucide"
 CODE_BLOCK = re.compile(r"(^ *```.*?^ *```$)", re.DOTALL | re.MULTILINE)
-OUTSIDE_LINK = re.compile(r"\]\(\.\./([^)#\s]*)")
+LINK_UPWARD = re.compile(r"\]\((\.\./[^)#\s]*)")
 PICTURE = re.compile(r"(<!-- figure: \w+ -->)\s+!\[[^\]]*\]\([^)]*\)")
 
 # The icon of each page in the menu.
@@ -35,12 +36,13 @@ PAGE_ICONS = {
     "tracing.md": "activity",
     "configuration.md": "sliders-horizontal",
     "api.md": "braces",
+    "blog/launch.md": "newspaper",
     "benchmarks.md": "chart-column",
     "decisions.md": "scale",
     "deploying.md": "cloud-upload",
 }
 # Long pages about the project itself. Without this, a search finds them before the guides.
-LAST_IN_SEARCH = ("decisions.md", "deploying.md")
+LAST_IN_SEARCH = ("blog/launch.md", "decisions.md", "deploying.md")
 
 
 def on_page_markdown(markdown: str, *, page: Any, config: Any, **_: Any) -> str:
@@ -54,18 +56,24 @@ def on_page_markdown(markdown: str, *, page: Any, config: Any, **_: Any) -> str:
         page.meta["hide"] = ["toc"]
     else:
         page.meta["description"] = first_paragraph(markdown)
-    return readable(markdown, config["repo_url"])
+    return readable(markdown, name, config["repo_url"])
 
 
-def readable(markdown: str, repo_url: str) -> str:
-    """The page without what only GitHub or our tests understand."""
+def readable(markdown: str, name: str, repo_url: str) -> str:
+    """The page without what only GitHub or our tests understand. ``name`` is its file in docs/."""
+
+    def link(found: re.Match[str]) -> str:
+        path = posixpath.normpath(posixpath.join("docs", posixpath.dirname(name), found[1]))
+        # From docs/blog/, a link such as ../quickstart.md stays inside docs/.
+        return found[0] if path.startswith("docs/") else f"]({address(repo_url, path)}"
+
     parts = CODE_BLOCK.split(markdown)
     for i, part in enumerate(parts):
         if i % 2:  # the pattern has one group, so every second part is a code block
             parts[i] = re.sub(r"^( *```\w+) no-run$", r"\1", part, count=1, flags=re.MULTILINE)
         else:
             part = PICTURE.sub(r"\1", part)
-            parts[i] = OUTSIDE_LINK.sub(lambda m: f"]({address(repo_url, m[1])}", part)
+            parts[i] = LINK_UPWARD.sub(link, part)
     return "".join(parts)
 
 
@@ -141,7 +149,7 @@ def on_post_build(*, config: Any, **_: Any) -> None:
     lines = [f"# {config['site_name']}", "", f"> {config['site_description']}", "", "## Docs", ""]
     for title, name in pages(config["nav"]):
         markdown = (Path(config["docs_dir"]) / name).read_text(encoding="utf-8")
-        text = re.sub(r"<!--.*?-->\n*", "", readable(markdown, config["repo_url"]))
+        text = re.sub(r"<!--.*?-->\n*", "", readable(markdown, name, config["repo_url"]))
         (site / name).write_text(text, encoding="utf-8")
         lines.append(f"- [{title}]({config['site_url']}{name}): {first_paragraph(markdown)}")
     (site / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

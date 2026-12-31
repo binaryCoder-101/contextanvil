@@ -27,7 +27,7 @@ from contextanvil.config import (
 )
 
 DOCS = Path(__file__).parents[2] / "docs"
-PAGES = sorted(path.name for path in DOCS.glob("*.md"))
+PAGES = sorted(path.relative_to(DOCS).as_posix() for path in DOCS.rglob("*.md"))
 WITH_CODE = ("index.md", "quickstart.md", "concepts.md", "api.md")
 
 # Heading in configuration.md -> the model whose fields its table lists.
@@ -150,7 +150,7 @@ def test_links_lead_to_files_and_headings(page: str) -> None:
         if link.startswith(("http://", "https://")):
             continue
         name, _, anchor = link.partition("#")
-        target = DOCS / name if name else DOCS / page
+        target = (DOCS / page).parent / name if name else DOCS / page
         if not target.exists() or (anchor and anchor not in anchors(target)):
             broken.append(link)
     assert broken == []
@@ -227,3 +227,26 @@ def test_benchmark_page_shows_what_each_part_adds() -> None:
         ]
         for label, method in CHANGES.items()
     ]
+
+
+@pytest.mark.parametrize(
+    ("task", "point"),
+    [
+        ("tool_selection", "Choosing a tool"),
+        ("doc_qa", "Document questions"),
+        ("long_conversation", "Long chats"),
+        ("mixed_intent", "All of it mixed"),
+    ],
+)
+def test_launch_post_shows_the_committed_results(task: str, point: str) -> None:
+    found = results("latest.json")
+    ours, full = found[task, "contextanvil", 2000], found[task, "full", None]
+    line = next(x for x in read("blog/launch.md").splitlines() if x.startswith(f"- **{point}:**"))
+    fewer = 1 - ours["mean_prompt_tokens"] / full["mean_prompt_tokens"]
+    true = {f"{row['accuracy']:.0%}" for row in (ours, full)} | {f"{fewer:.0%}"}
+    true |= {f"{row['mean_prompt_tokens']:,.0f}" for row in (ours, full)}
+    said = set(re.findall(r"\d[\d,]*%?(?<!,)", line))
+    assert said
+    assert said <= true
+    if point == "Long chats":
+        assert ours["accuracy"] == full["accuracy"] == 1

@@ -94,5 +94,6 @@ there is nothing to leave out.
 > [!NOTE]
 > ContextAnvil is young. The first version came out in December 2026, and names may still change.
 
-You can also try it [in your browser](https://contextanvil.vercel.app/playground), read [why it is
-built this way](decisions.md), or see [how a version is published](deploying.md).
+You can also try it [in your browser](https://contextanvil.vercel.app/playground), read [what went wrong on
+the way](blog/launch.md) and [why it is built this way](decisions.md), or see [how a version is
+published](deploying.md).

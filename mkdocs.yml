@@ -22,6 +22,7 @@ nav:
       - Configuration: configuration.md
       - API: api.md
   - About the project:
+      - Launch post: blog/launch.md
       - Benchmarks: benchmarks.md
       - Decisions: decisions.md
       - Deploying: deploying.md

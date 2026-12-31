@@ -46,6 +46,13 @@ def test_links_to_files_outside_docs_lead_to_github() -> None:
     )
 
 
+def test_links_from_a_folder_in_docs_can_stay_inside_docs() -> None:
+    page = "[a](../quickstart.md#send-it) [b](../../examples)"
+    assert on_page_markdown(page, page=new_page("blog/launch.md"), config=CONFIG) == (
+        "[a](../quickstart.md#send-it) [b](https://github.com/me/repo/tree/main/examples)"
+    )
+
+
 def test_code_blocks_keep_their_links() -> None:
     page = "```markdown\n[a](../examples)\n```\n"
     assert on_page_markdown(page, page=new_page(), config=CONFIG) == page
@@ -70,7 +77,7 @@ def test_pages_about_the_project_come_last_in_the_search() -> None:
 
 
 def test_every_page_has_an_icon_that_exists() -> None:
-    assert set(PAGE_ICONS) == {path.name for path in DOCS.glob("*.md")}
+    assert set(PAGE_ICONS) == {path.relative_to(DOCS).as_posix() for path in DOCS.rglob("*.md")}
     for icon in PAGE_ICONS.values():
         assert (ICONS / f"{icon}.svg").is_file(), icon
 
@@ -135,7 +142,7 @@ def test_each_part_with_a_heading_becomes_a_tab() -> None:
 def test_every_marked_figure_exists() -> None:
     marked = {
         name
-        for path in DOCS.glob("*.md")
+        for path in DOCS.rglob("*.md")
         for name in re.findall(r"<!-- figure: (\w+) -->", path.read_text(encoding="utf-8"))
     }
     assert marked == set(docs_figures.FIGURES)
