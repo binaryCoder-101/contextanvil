@@ -148,7 +148,7 @@ test("the slider and the context window use the whole width above all three colu
 
   // The logo stands over the left edge of the content, and the last button over the right one.
   const logo = await place("header a");
-  const link = await place("header a[href*=github]");
+  const link = await place("header a.star-button");
   expect(Math.abs(logo.left - panel.left)).toBeLessThanOrEqual(1);
   expect(Math.abs(link.right - answers.right)).toBeLessThanOrEqual(1);
   // The two large numbers stand on one line.
@@ -649,12 +649,12 @@ for (const path of ["/", "/playground", "/benchmarks", "/how-it-works"]) {
 test("nothing in the header touches its neighbour, at any width", async ({ page }) => {
   await page.goto("/");
   // The number comes from GitHub. A build without a network has none, and that is fine.
-  const button = page.locator("header a[href*=github]");
+  const button = page.locator("header a.star-button");
   await expect(button).toHaveAccessibleName(/^GitHub( [\d.]+[KM]? stars?)?$/);
-  for (const width of [375, 390, 640, 720, 800, 1024]) {
+  for (const width of [320, 375, 390, 640, 720, 800, 1024]) {
     await page.setViewportSize({ width, height: 800 });
     const [logo, menu, theme, github] = await Promise.all(
-      ["a", "nav", "button", "a[href*=github]"].map(async (part) => {
+      ["a", "nav", "button", "a.star-button"].map(async (part) => {
         const box = await page.locator(`header ${part}`).first().boundingBox();
         return box ?? { x: 0, y: 0, width: 0, height: 0 };
       }),
@@ -662,8 +662,15 @@ test("nothing in the header touches its neighbour, at any width", async ({ page 
     if (!logo || !menu || !theme || !github) throw new Error("a part of the header is missing");
     expect(github.y, `${width}: one row`).toBeCloseTo(logo.y, 0);
     expect(theme.x, `${width}: logo`).toBeGreaterThan(logo.x + logo.width);
+    const docs = await page.locator("header nav a").last().boundingBox();
+    expect((docs?.x ?? width) + (docs?.width ?? 0), `${width}: whole menu`).toBeLessThan(
+      width - 12,
+    );
     // On a phone the menu has a row of its own.
-    if (width >= 640) expect(theme.x, `${width}: menu`).toBeGreaterThan(menu.x + menu.width);
+    if (width >= 640) {
+      expect(menu.x, `${width}: logo and menu`).toBeGreaterThan(logo.x + logo.width);
+      expect(theme.x, `${width}: menu`).toBeGreaterThan(menu.x + menu.width);
+    }
   }
 });
 
