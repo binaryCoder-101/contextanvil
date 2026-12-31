@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
   (`llms.txt`).
 
 ### Changed
+- The README, the links on PyPI and the main website lead to the documentation website.
 - The warning about estimated token counts, for example for Claude, no longer calls the model unknown. It
   says that the numbers are estimates and to leave some room in the budget.
 - The website and the README say that the library works with any model. The playground names `gpt-4o-mini` as

@@ -27,10 +27,10 @@ import { docUrl, GITHUB_URL, INSTALL_COMMAND } from "@/lib/links";
 import mainData from "@/public/data/latest.json";
 
 const FITS = [
-  { label: "Any model through LiteLLM", path: "docs/integrations.md" },
-  { label: "A node for LangGraph agents", path: "docs/integrations.md" },
-  { label: "A proxy for existing apps", path: "docs/proxy.md" },
-  { label: "Traces for OpenTelemetry", path: "docs/tracing.md" },
+  { label: "Any model through LiteLLM", path: "integrations" },
+  { label: "A node for LangGraph agents", path: "integrations" },
+  { label: "A proxy for existing apps", path: "proxy" },
+  { label: "Traces for OpenTelemetry", path: "tracing" },
 ];
 
 const PILL = "h-11 rounded-full px-5 text-base";
@@ -326,7 +326,7 @@ export default function LandingPage() {
                       </Link>
                     </Button>
                     <Button asChild size="lg" variant="outline" className={PILL}>
-                      <a href={docUrl("README.md")}>
+                      <a href={docUrl()}>
                         <BookOpen />
                         Read the docs
                       </a>

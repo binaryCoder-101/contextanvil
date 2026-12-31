@@ -16,6 +16,8 @@ IN_REPO = re.compile(
     r"https://(?:github\.com/binaryCoder-101/contextanvil/(?:blob|tree)"
     r"|raw\.githubusercontent\.com/binaryCoder-101/contextanvil)/main/"
 )
+# The documentation website has the pages of docs/.
+DOCS_SITE = re.compile(r"https://binarycoder-101\.github\.io/contextanvil/(?:([\w-]+)/)?")
 
 
 def block(language: str) -> str:
@@ -52,6 +54,8 @@ def test_links_lead_to_files_and_headings() -> None:
     targets = re.findall(r'\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"', README)
     links = {a or b for a, b in targets}
     assert [link for link in links if not link.startswith(("https://", "#"))] == []
+    in_repo = "https://github.com/binaryCoder-101/contextanvil/blob/main"
+    links = {DOCS_SITE.sub(lambda m: f"{in_repo}/docs/{m[1] or 'index'}.md", x) for x in links}
     local = {IN_REPO.sub("", link) for link in links if link[0] == "#" or IN_REPO.match(link)}
     assert len(local) > 10
     missing: list[str] = []
@@ -63,3 +67,16 @@ def test_links_lead_to_files_and_headings() -> None:
         ):
             missing.append(link)
     assert missing == []
+
+
+def test_website_links_to_pages_that_exist() -> None:
+    web = ROOT / "demo/web"
+    code = "\n".join(
+        path.read_text(encoding="utf-8")
+        for folder in ("app", "components")
+        for path in sorted((web / folder).rglob("*.tsx"))
+    )
+    linked = set(re.findall(r'docUrl\("([^"]*)"\)|path: "([^"]*)"', code))
+    pages = {a or b for a, b in linked}
+    assert len(pages) >= 5
+    assert [page for page in sorted(pages) if not (ROOT / f"docs/{page}.md").is_file()] == []

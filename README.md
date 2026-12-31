@@ -16,7 +16,7 @@ ContextAnvil is an open-source Python library that builds the prompt for your LL
 
 **No black box.** Every build comes with a report that lists each item, its score, and why it was kept, cut or dropped. It runs on your own computer and calls no language model by default. You send the finished prompt to any model you like: GPT, Claude, Gemini or one on your own computer.
 
-[Try it live](https://contextanvil.vercel.app/playground) · [Quickstart](#quickstart) · [Docs](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/index.md) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Design decisions](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/decisions.md)
+[Try it live](https://contextanvil.vercel.app/playground) · [Quickstart](#quickstart) · [Docs](https://binarycoder-101.github.io/contextanvil/) · [How it works](#how-it-works) · [Benchmarks](#benchmarks) · [Integrations](#integrations) · [Design decisions](https://binarycoder-101.github.io/contextanvil/decisions/)
 
 <p><img src="https://raw.githubusercontent.com/binaryCoder-101/contextanvil/main/docs/assets/demo.webp" alt="A prompt of 6,866 tokens is pressed to a budget of 2,000, then 4,000, then 1,000 tokens. Below, the model's answers with ContextAnvil, top-k search and cutting off." width="100%"></p>
 
@@ -95,7 +95,7 @@ More in [examples/](https://github.com/binaryCoder-101/contextanvil/tree/main/ex
 - **A budget that holds.** The finished prompt is counted as a whole. It stays within your number, or you get a clear error. (For Claude and GPT-6 the count is an estimate, see [limits](#limits).)
 - **A reason for every item.** Kept, shortened or dropped, with its score, its size and why.
 - **Same input, same prompt.** Identical to the last byte, so tests stay stable.
-- **Fast without a model.** The default setup adds [9 to 19 ms](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/benchmarks.md) for 50 documents, 80 tools and 40 messages.
+- **Fast without a model.** The default setup adds [9 to 19 ms](https://binarycoder-101.github.io/contextanvil/benchmarks/) for 50 documents, 80 tools and 40 messages.
 - **Kind to prompt caches.** Parts that rarely change come first, so providers can reuse them.
 - **Upgrades when you want them.** Embeddings, a reranker, LLMLingua and chat summaries are off by default, have a time limit, and fall back to the simple method if they fail. Optional [routing](https://github.com/binaryCoder-101/contextanvil/blob/main/examples/05_routing.py) gives small questions a small prompt.
 
@@ -163,9 +163,9 @@ graph.add_node("context", context_node(assembler, system="You are ...", tools=to
 python -m contextanvil.proxy --config contextanvil.yaml --port 8787
 ```
 
-**Your monitoring** (extra `otel`): every build as an [OpenTelemetry trace](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/tracing.md), for example in Langfuse.
+**Your monitoring** (extra `otel`): every build as an [OpenTelemetry trace](https://binarycoder-101.github.io/contextanvil/tracing/), for example in Langfuse.
 
-Extras go in square brackets: `pip install "contextanvil[llm]"`. The details are in [integrations](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/integrations.md) and [proxy](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/proxy.md).
+Extras go in square brackets: `pip install "contextanvil[llm]"`. The details are in [integrations](https://binarycoder-101.github.io/contextanvil/integrations/) and [proxy](https://binarycoder-101.github.io/contextanvil/proxy/).
 
 ## Configuration
 
@@ -186,7 +186,7 @@ scoring:
   tools_always_include: [search_help]
 ```
 
-All settings with their defaults are in [configuration](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/configuration.md). The other pages, from a longer quickstart to the API, are listed in the [documentation](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/index.md).
+All settings with their defaults are in [configuration](https://binarycoder-101.github.io/contextanvil/configuration/). The other pages, from a longer quickstart to the API, are listed in the [documentation](https://binarycoder-101.github.io/contextanvil/).
 
 ## Playground
 
@@ -208,7 +208,7 @@ It needs no server and no API key, because the results for the built-in prompts 
 - **The best document goes first.** An earlier version put the best ones at the start and the end. Best-first got 64% instead of 59%, with the same documents and 4,000 tokens.
 - **Free space stays free.** An item with a score of 0 is dropped even if there is room for it.
 
-All decisions, with the alternatives that lost, are in [docs/decisions.md](https://github.com/binaryCoder-101/contextanvil/blob/main/docs/decisions.md).
+All decisions, with the alternatives that lost, are in [design decisions](https://binarycoder-101.github.io/contextanvil/decisions/).
 
 ## Limits
 

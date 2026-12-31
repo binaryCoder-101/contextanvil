@@ -107,14 +107,14 @@ const STEPS: Step[] = [
 ];
 
 const DOCS = [
-  { path: "README.md", label: "Getting started", text: "Install it and build a first prompt." },
+  { path: "quickstart", label: "Getting started", text: "Install it and build a first prompt." },
   {
-    path: "docs/integrations.md",
+    path: "integrations",
     label: "Use it with LiteLLM or LangGraph",
     text: "Send the result to any model, or add a node to an agent.",
   },
   {
-    path: "docs/decisions.md",
+    path: "decisions",
     label: "Why it was built this way",
     text: "Every design choice, with what else was tried.",
   },

@@ -30,7 +30,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://contextanvil.vercel.app"
-Documentation = "https://github.com/binaryCoder-101/contextanvil/blob/main/docs/index.md"
+Documentation = "https://binarycoder-101.github.io/contextanvil/"
 Repository = "https://github.com/binaryCoder-101/contextanvil"
 Changelog = "https://github.com/binaryCoder-101/contextanvil/blob/main/CHANGELOG.md"
 Issues = "https://github.com/binaryCoder-101/contextanvil/issues"

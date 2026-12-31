@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { docUrl, GITHUB_URL } from "@/lib/links";
+import { docUrl, fileUrl, GITHUB_URL } from "@/lib/links";
 import { useWidePage } from "@/lib/use-wide-page";
 import { GitHubMark } from "./github-mark";
 import { Logo } from "./logo";
@@ -18,18 +18,18 @@ const COLUMNS = [
   {
     title: "Docs",
     links: [
-      { label: "Getting started", href: docUrl("README.md") },
-      { label: "LiteLLM and LangGraph", href: docUrl("docs/integrations.md") },
-      { label: "Proxy", href: docUrl("docs/proxy.md") },
-      { label: "Tracing", href: docUrl("docs/tracing.md") },
+      { label: "Getting started", href: docUrl("quickstart") },
+      { label: "LiteLLM and LangGraph", href: docUrl("integrations") },
+      { label: "Proxy", href: docUrl("proxy") },
+      { label: "Tracing", href: docUrl("tracing") },
     ],
   },
   {
     title: "Project",
     links: [
-      { label: "Benchmark report", href: docUrl("benchmarks/results/REPORT.md") },
-      { label: "Design decisions", href: docUrl("docs/decisions.md") },
-      { label: "Changelog", href: docUrl("CHANGELOG.md") },
+      { label: "Benchmark report", href: fileUrl("benchmarks/results/REPORT.md") },
+      { label: "Design decisions", href: docUrl("decisions") },
+      { label: "Changelog", href: fileUrl("CHANGELOG.md") },
     ],
   },
 ];
