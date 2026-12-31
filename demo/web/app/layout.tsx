@@ -36,6 +36,8 @@ export const metadata: Metadata = {
     ],
   },
   twitter: { card: "summary_large_image" },
+  // Proves to Google Search Console who owns the site. Google checks again later, so it has to stay.
+  verification: { google: "ciE3UQrFyUWj7cf2Fwm2VW2KKe_dDIYssinLZJMEIyY" },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
