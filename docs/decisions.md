@@ -945,3 +945,12 @@ summaries). 100 questions per suite at the largest size. Accuracy at 1,000 / 2,0
      nobody could learn from or check.
 213. **The launch post is a page of the documentation,** `docs/blog/launch.md`, in the menu under "About the project".
      *Rejected:* the blog plugin of MkDocs Material, which adds an overview, dates and authors for a single post.
+
+## After 0.1.0
+
+214. **Reserved room is never given away, met or not.** The local search (decision 18, step C) only protected a section
+     minimum that had been reached. With 60 tokens reserved and a single tool of 43, it never was, so the tool could be taken
+     out for two documents worth more together. Now this step never takes anything out of a section
+     if that leaves it below its minimum. The total score can be a little lower, which is what a reservation means. The warning about an unmet minimum
+     is written after the last step, because an earlier number can be out of date. A property test found it. *Rejected:*
+     lowering the minimum to what the section has, which would hide that the setting is too high.

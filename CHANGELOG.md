@@ -26,6 +26,11 @@ All notable changes to this project are documented here. The format follows
 - The website and the README say that the library works with any model. The playground names `gpt-4o-mini` as
   the model that its answers were recorded with.
 
+### Fixed
+- Room reserved for a section (`min`) could be given away again in prompts with up to 16 items, if the section
+  never reached its minimum. A tool could be left out although room was reserved for it.
+- The warning about a minimum that is not met shows the tokens that are really used.
+
 ## [0.1.0] - 2026-12-30
 
 The first version on PyPI.

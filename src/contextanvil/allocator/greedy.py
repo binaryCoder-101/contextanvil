@@ -172,10 +172,10 @@ def _check_feasible(state: _State) -> None:
         raise BudgetInfeasibleError(f"{message}. Pinned tokens by section: {breakdown}")
 
 
-def _meet_minimums(state: _State) -> tuple[set[int], list[str]]:
+def _meet_minimums(state: _State) -> set[int]:
+    """Upgrade the best-scored units of each section up to its minimum. Returns their indices."""
     units = state.units
     from_minimum: set[int] = set()
-    warnings: list[str] = []
     for section in Section:
         limit = state.limits.get(section)
         if limit is None or limit.min <= 0 or state.section_tokens[section] >= limit.min:
@@ -191,12 +191,18 @@ def _meet_minimums(state: _State) -> tuple[set[int], list[str]]:
             if j is not None:
                 state.apply(i, j)
                 from_minimum.add(i)
-        if state.section_tokens[section] < limit.min:
-            warnings.append(
-                f"{section.value} minimum of {limit.min} tokens not met "
-                f"({state.section_tokens[section]} used)."
-            )
-    return from_minimum, warnings
+    return from_minimum
+
+
+def _unmet_minimums(state: _State) -> tuple[str, ...]:
+    """A warning for every section below its minimum. Call it last: later steps add tokens."""
+    return tuple(
+        f"{section.value} minimum of {limit.min} tokens not met "
+        f"({state.section_tokens[section]} used)."
+        for section in Section
+        if (limit := state.limits.get(section)) is not None
+        and state.section_tokens[section] < limit.min
+    )
 
 
 def _greedy_pass(state: _State) -> None:
@@ -295,13 +301,8 @@ def _local_search(state: _State) -> _State:
                     continue
                 candidate = best.copy()
                 candidate.apply(i, j)
-                minimum = _section_min(best, unit.section)
-                if (
-                    candidate.section_tokens[unit.section]
-                    < minimum
-                    <= best.section_tokens[unit.section]
-                ):
-                    continue  # never break a section minimum that was met
+                if candidate.section_tokens[unit.section] < _section_min(best, unit.section):
+                    continue  # never take from a section's reserved room, even if it isn't full
                 _fill(candidate, frozen=i)  # refill the others; keep this unit where we put it
                 if candidate.utility > best.utility + 1e-12:
                     best = candidate
@@ -364,7 +365,7 @@ def allocate_greedy(
         raise ValueError("unit ids must be unique")
     base = _State(units, available, dict(limits or {}))
     _check_feasible(base)
-    from_minimum, warnings = _meet_minimums(base)
+    from_minimum = _meet_minimums(base)
 
     result = base.copy()
     _greedy_pass(result)
@@ -383,5 +384,5 @@ def allocate_greedy(
         tokens=result.total,
         utility=result.utility,
         section_tokens=dict(result.section_tokens),
-        warnings=tuple(warnings),
+        warnings=_unmet_minimums(result),
     )

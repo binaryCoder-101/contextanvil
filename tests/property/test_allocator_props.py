@@ -99,8 +99,29 @@ def test_budget_never_exceeded_or_infeasible(problem: Problem) -> None:
         assert used == result.section_tokens[section]
         if limit.max is not None:
             assert used <= limit.max
-        if used < limit.min:
-            assert any(section.value in w for w in result.warnings)
+        expected = f"{section.value} minimum of {limit.min} tokens not met ({used} used)."
+        assert (expected in result.warnings) == (used < limit.min)
+    assert len(result.warnings) <= len(problem.limits)
+
+
+@given(
+    units_strategy(max_units=8, max_tokens=100), st.integers(1, 100), st.data(), st.integers(0, 200)
+)
+def test_reserved_room_keeps_the_only_item(
+    others: list[AllocUnit], tokens: int, data: st.DataObject, more: int
+) -> None:
+    """Room reserved for a section is never given away while its only item fits into it."""
+    score = data.draw(st.floats(0.01, 1.0))
+    options = (
+        AllocOption(VariantKind.FULL, tokens, score),
+        AllocOption(VariantKind.DROPPED, 0, 0.0),
+    )
+    tool = AllocUnit("tool", Section.TOOLS, score, False, options)
+    units = [tool, *(u for u in others if u.section is not Section.TOOLS)]
+    pinned = sum(min(o.tokens for o in u.options) for u in units)
+    minimum = data.draw(st.integers(1, 200))
+    limits = {Section.TOOLS: SectionLimit(min=minimum)}
+    assert allocate_greedy(units, pinned + tokens + more, limits).choices[0] == 0
 
 
 @given(problems())

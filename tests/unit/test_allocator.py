@@ -166,6 +166,21 @@ def test_section_min_unmet_produces_warning() -> None:
     assert "minimum of 50" in result.warnings[0]
 
 
+def test_reserved_item_stays_when_the_minimum_is_larger_than_the_section() -> None:
+    # 60 tokens are reserved and the only tool has 43. The two documents are worth more together,
+    # so the local search used to take the tool out again, and the warning still said "43 used".
+    units = [
+        unit("tool", 43, 1.0, section=Section.TOOLS),
+        unit("d1", 22, 1.0),
+        unit("d2", 24, 0.8),
+    ]
+    for available in (46, 60, 64):
+        result = allocate_greedy(units, available, {Section.TOOLS: SectionLimit(min=60)})
+        assert result.choices == (0, 1, 1)
+        assert result.section_tokens[Section.TOOLS] == 43
+        assert result.warnings == ("tools minimum of 60 tokens not met (43 used).",)
+
+
 def test_deterministic_tie_breaking() -> None:
     units = [unit("b", 10, 0.5), unit("a", 10, 0.5)]
     first = allocate_greedy(units, 10)
